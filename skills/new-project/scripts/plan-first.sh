@@ -249,7 +249,7 @@ guard() {
   base=${1:?the base branch, such as origin/main}
   git rev-parse -q --verify "$base^{commit}" >/dev/null || stop "$base is not a commit"
   from=$(git merge-base "$base" HEAD) || stop "HEAD and $base share no history"
-  # --no-renames lists both names, so moving a file out of docs/ counts as adding it.
+  # --no-renames lists both names. Otherwise moving the check into docs/ would show only docs/.
   changed=$(git -c core.quotePath=false diff --name-only --no-renames "$from" HEAD)
 
   check=""; product=""; others=""
@@ -261,6 +261,8 @@ guard() {
     others="$others$file$NL"
     case "$file" in
       docs/* | proofs/* | scripts/plan-first.sh | scripts/proofs.sh | .github/workflows/plan-first.yml) ;;
+      # What "npx skills add" leaves in a project that installs its skills there.
+      .agents/skills/* | .claude/skills/* | skills-lock.json) ;;
       */*) product="$product$file$NL" ;;
       *.md | LICENSE | LICENSE.* | NOTICE | .gitignore | .gitattributes) ;;
       *) product="$product$file$NL" ;;

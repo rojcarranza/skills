@@ -49,6 +49,11 @@ class PlannedCases(unittest.TestCase):
     def test_7_the_first_change_that_adds_the_check(self):
         self.judge({"README.md": "Shop\n"}, CHECK, 0)
 
+    def test_skills_installed_in_the_project_are_no_product_code(self):
+        installed = {".agents/skills/new-project/scripts/proofs.sh": "\n", ".claude/skills/new-project": "\n", "skills-lock.json": "{}\n"}
+        self.judge(documents(DRAFT), installed, 0)
+        self.judge(documents(DRAFT), {".claude/hooks/run.sh": "\n"}, 1, ".claude/hooks/run.sh")
+
     def test_8_a_change_that_weakens_the_check_before_approval(self):
         weak = {"scripts/plan-first.sh": "exit 0\n"}
         self.judge({**CHECK, **documents(DRAFT)}, weak, 1, "scripts/plan-first.sh")
@@ -157,6 +162,11 @@ class ReadyForApproval(unittest.TestCase):
             ("docs/ARCHITECTURE.md", "| R2 |", "| second |", 2, "a rule is named R1, R2"),
             ("docs/ARCHITECTURE.md", "| R2 |", "| R1 |", 2, "listed twice"),
             ("docs/ARCHITECTURE.md", "TLA+", "tests", 2, "needs one tool"),
+            ("docs/ARCHITECTURE.md", "A customer never gets back more than they paid.", "Refunds", 2, "no plain words"),
+            ("docs/BUILD-PLAN.md", "## Pieces", "## Notes", 1, 'needs a "Pieces" table'),
+            ("docs/BUILD-PLAN.md", "| 3 | Ship", "| last | Ship", 2, "a piece has a number"),
+            ("docs/BUILD-PLAN.md", "| 3 | Ship", "| 2 | Ship", 2, "piece 2 is listed twice"),
+            ("docs/BUILD-PLAN.md", "| R2 |", "| the shipping rule |", 2, "names its rules as R1, R2"),
             ("docs/BUILD-PLAN.md", "| Rules |", "| Laws |", 2, 'no column named "rules"'),
             ("docs/BUILD-PLAN.md", "| [ ] | 3 |", "| yes | 3 |", 2, "needs [ ] or [x]"),
         ]:
@@ -191,6 +201,7 @@ class DuringTheBuild(unittest.TestCase):
         plan, design = "docs/BUILD-PLAN.md", "docs/ARCHITECTURE.md"
         tick = (plan, *TICK_1)
         rule_2 = "| R2 | An order ships only after it is paid. | TLA+ |\n"
+        piece_3 = "| [ ] | 3 | Ship an order | 1 | R2 | unit tests | the check passes |\n"
         for edits, code, word in [
             ([tick], 0, "ok"),
             ([], 1, "marks no piece done"),
@@ -200,6 +211,7 @@ class DuringTheBuild(unittest.TestCase):
             ([tick, (plan, "| R1 |", "| R2 |"), (plan, "| 1 | R2 | unit", "| 1 | R1, R2 | unit")], 0, "ok"),
             ([(plan, "| [ ] | 2 | Refund an order | 1 | R1 |", "| [x] | 2 | Refund an order | 1 | none |"),
               (plan, "| 1 | R2 |", "| 1 | R1, R2 |")], 1, "Piece 2 no longer names rule R1"),
+            ([tick, (plan, piece_3, ""), (plan, "| R1 |", "| R1, R2 |")], 1, "Piece 3 is gone"),
             ([tick, ("scripts/proofs.sh", "set -eu", "exit 0")], 1, "Change the check in a pull request of its own"),
         ]:
             with self.subTest(word=word, edits=edits):
@@ -225,12 +237,14 @@ class DuringTheBuild(unittest.TestCase):
         code, said = self.change(("scripts/proofs.sh", "set -eu", "set -eu # newer"))
         self.assertEqual(code, 0, said)
 
-    def test_moving_a_prototype_into_the_product_counts_as_code(self):
-        with Project({**documents(DRAFT), "docs/prototype/app.ts": "export const a = 1\n" * 20}) as project:
-            project.branch({"docs/prototype/app.ts": None, "src/app.ts": "export const a = 1\n" * 20})
-            code, said = project.run("plan-first.sh", "guard", "main")
-        self.assertEqual(code, 1, said)
-        self.assertIn("src/app.ts", said)
+    def test_moving_a_file_into_the_documents_counts_as_removing_it(self):
+        for moved in ("scripts/plan-first.sh", "src/app.ts"):
+            text = CHECK["scripts/plan-first.sh"]
+            with self.subTest(moved=moved), Project({**documents(DRAFT), moved: text}) as project:
+                project.branch({moved: None, "docs/old.txt": text})
+                code, said = project.run("plan-first.sh", "guard", "main")
+                self.assertEqual(code, 1, said)
+                self.assertIn(moved, said)
 
     def test_a_branch_from_before_the_approval_is_not_judged(self):
         with Project(documents(DRAFT)) as project:
