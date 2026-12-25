@@ -1,0 +1,28 @@
+# skills
+
+Agent skills that any coding agent can install, and what goes with them for Infinitary and Claude Code.
+
+## Commands
+
+- Tests: `python3 -m unittest discover -s tests`
+- Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'`
+- Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh`
+
+The first run of `test_proofs.py` fetches Lean and the TLA+ tools into `~/.cache/new-project`: 660 MB to download, 3.3 GB on disk.
+It needs Java 11 or newer.
+Every pull request runs the tests on Linux and macOS.
+
+## Rules the code does not show
+
+- Everything here is public. No private names, projects, addresses or computers, in files or in commits.
+- `skills/<name>/` is a whole skill: people install that folder alone, so nothing in it may point outside it.
+- `skills/new-project/scripts/` is copied into other people's projects. It stays plain POSIX shell with awk and Git, and works with both GNU and BSD tools.
+- A check that cannot read its input refuses. It never passes by default.
+- Each refusal of a check has a test that was seen failing with that refusal taken out.
+- `infinitary/<name>/` is a runbook. Infinitary accepts only text, JSON, HTML, CSS and pictures there, so programs stay in the skill.
+- The runbook repeats no rule of the skill. One text holds the process.
+- `commands/` holds commands a person starts by hand. They never go under `skills/`, or every agent would read them in every session.
+
+## Names
+
+Pull request titles and commits follow Conventional Commits, such as `feat(new-project): add the proof check`.

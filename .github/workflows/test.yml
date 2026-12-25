@@ -1,0 +1,39 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Lint the shell scripts
+        if: runner.os == 'Linux'
+        run: shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh
+      - name: Stage check, skill, workflow and runbook
+        run: |
+          python3 -m unittest discover -s tests -p 'test_plan_first.py'
+          python3 -m unittest discover -s tests -p 'test_repository.py'
+      - name: Proof check with Lean and TLA+
+        run: python3 -m unittest discover -s tests -p 'test_proofs.py'

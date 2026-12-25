@@ -1,0 +1,9 @@
+{
+  "id": "new-project",
+  "name": "New project",
+  "description": "Take a new idea to a released project with the new-project skill, one stage and one task at a time, with your merge as each approval.",
+  "author": "rojcarranza",
+  "version": "1.0.0",
+  "firstmate": "guide.md",
+  "firstmateWhen": "the captain names a new project or idea, asks which stage a project is at, or asks to plan or build one that has a VISION.md."
+}

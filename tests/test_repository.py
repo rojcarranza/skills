@@ -1,0 +1,145 @@
+"""What people install from here: the skill, its templates, the workflow and the runbook."""
+
+import json
+import os
+import pathlib
+import re
+import subprocess
+import tempfile
+import unittest
+
+from project import CHECK, ENV, ROOT, SKILL, Project, documents
+
+RUNBOOK = ROOT / "infinitary" / "new-project"
+# Infinitary refuses a runbook with any other kind of file (its 0.8 release).
+RUNBOOK_FILES = {
+    ".md", ".txt", ".json", ".html", ".css", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp",
+}
+
+
+def front_matter(file):
+    head = file.read_text().split("---\n")[1]
+    return dict(line.split(": ", 1) for line in head.splitlines() if ": " in line)
+
+
+def words(text):
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+
+class TheSkill(unittest.TestCase):
+    def test_an_agent_can_load_it(self):
+        """Intent: any agent that reads the Agent Skills format can load it (agentskills.io/specification)."""
+        for file in (ROOT / "skills").glob("*/SKILL.md"):
+            fields = front_matter(file)
+            self.assertEqual(fields["name"], file.parent.name)
+            self.assertLessEqual(len(fields["description"]), 1024)
+            self.assertLess(len(file.read_text().splitlines()), 200)
+
+    def test_every_file_it_names_is_in_the_folder(self):
+        """Intent: the skill is installed as one folder, so a file it sends an agent to is in it."""
+        for file in [SKILL / "SKILL.md", *(SKILL / "references").glob("*.md")]:
+            for name in re.findall(r"`((?:references|assets|scripts)/[^`<]*)`", file.read_text()):
+                self.assertTrue((SKILL / name).exists(), f"{file.name} names {name}")
+
+    def test_no_command_is_installed_as_a_skill(self):
+        """Intent: /firstmate stays out of the folders that agents read in every session."""
+        self.assertEqual([p.parent.name for p in ROOT.rglob("SKILL.md")], ["new-project"])
+
+
+class TheTemplates(unittest.TestCase):
+    """Intent: each planning document starts from its template, and the check can read it."""
+
+    def filled(self, name):
+        text = (SKILL / "assets" / name).read_text()
+        text = re.sub(r"\[NEEDS CLARIFICATION[^\]]*\]", "Nothing open.", text)
+        return text.replace("Status: draft", "Status: approved 2026-12-25").replace(
+            "<small, medium or large>", "medium"
+        )
+
+    def test_filled_templates_pass_the_check(self):
+        vision = self.filled("VISION.md").split("## Done when")[0]
+        filled = {
+            "VISION.md": vision,
+            "docs/PRD.md": self.filled("PRD.md"),
+            "docs/ARCHITECTURE.md": self.filled("ARCHITECTURE.md"),
+            "docs/BUILD-PLAN.md": self.filled("BUILD-PLAN.md"),
+        }
+        small = {"VISION.md": self.filled("VISION.md").replace("Size: medium", "Size: small")}
+        for files, next_piece in ((filled, "piece 1, <A thin slice from end to end"), (small, "(rules R1)")):
+            with Project({"README.md": "Shop\n"}) as project:
+                project.branch(files)
+                code, said = project.run("plan-first.sh", "guard", "main")
+                self.assertEqual(code, 0, said)
+                project.git("switch", "-q", "main")
+                project.git("merge", "-q", "change")
+                self.assertIn(next_piece, project.run("plan-first.sh", "status")[1])
+
+
+class TheWorkflow(unittest.TestCase):
+    """Intent: the check runs on every pull request, and one that edits a script is judged by the old copy.
+
+    Runs the workflow's own steps, in order, on a clone with an origin, as GitHub does.
+    """
+
+    def steps(self):
+        text = CHECK[".github/workflows/plan-first.yml"]
+        found = re.findall(r"^        run: (?:\|\n((?:          .*\n|\n)+)|(.*)\n)", text, re.M)
+        self.assertEqual(len(found), 3)
+        return [re.sub(r"^          ", "", block, flags=re.M) or line for block, line in found]
+
+    def pull_request(self, change):
+        no_rules = documents()
+        no_rules["docs/ARCHITECTURE.md"] = "# Design\n\nStatus: approved\n\n## Rules to prove\n\nNone: one page of text.\n"
+        no_rules["docs/BUILD-PLAN.md"] = no_rules["docs/BUILD-PLAN.md"].replace("| R1 |", "| none |").replace("| R2 |", "| none |")
+        with Project({**CHECK, **no_rules}) as project, tempfile.TemporaryDirectory() as temp:
+            project.git("update-ref", "refs/remotes/origin/main", "main")
+            project.branch(change(project))
+            said = ""
+            for step in self.steps():
+                done = subprocess.run(
+                    ["bash", "-e", "-c", step], cwd=project.path, capture_output=True, text=True,
+                    env={**ENV, "BASE": "origin/main", "RUNNER_TEMP": temp},
+                )
+                said += done.stdout + done.stderr
+                if done.returncode:
+                    return False, said
+            return True, said
+
+    def test_a_finished_piece_passes(self):
+        passed, said = self.pull_request(
+            lambda p: {"src/app.ts": "\n", **p.edit("docs/BUILD-PLAN.md", "| [ ] | 1 |", "| [x] | 1 |")}
+        )
+        self.assertTrue(passed, said)
+
+    def test_a_pull_request_that_empties_the_check_is_judged_by_the_old_one(self):
+        passed, said = self.pull_request(
+            lambda p: {"src/app.ts": "\n", "scripts/plan-first.sh": "exit 0\n", "scripts/proofs.sh": "exit 0\n"}
+        )
+        self.assertFalse(passed, said)
+        self.assertIn("Change the check in a pull request of its own", said)
+
+
+class TheRunbook(unittest.TestCase):
+    def test_infinitary_accepts_its_files(self):
+        """Intent: Infinitary refuses a runbook that holds a program or names no author and version."""
+        files = [p for p in RUNBOOK.rglob("*") if p.is_file()]
+        self.assertTrue(files)
+        for file in files:
+            self.assertIn(file.suffix, RUNBOOK_FILES)
+            self.assertFalse(file.is_symlink())
+        manifest = json.loads((RUNBOOK / "runbook.json").read_text())
+        self.assertTrue(manifest["author"] and manifest["version"])
+        self.assertTrue((RUNBOOK / manifest["firstmate"]).is_file())
+
+    def test_it_repeats_no_stage_rule(self):
+        """Intent: one text holds the process, so the runbook copies no run of ten words from it."""
+        guide = words((RUNBOOK / "guide.md").read_text())
+        held = {tuple(guide[i : i + 10]) for i in range(len(guide) - 9)}
+        for file in [SKILL / "SKILL.md", *(SKILL / "references").glob("*.md"), *(SKILL / "assets").glob("*.md")]:
+            text = words(file.read_text())
+            copied = [" ".join(text[i : i + 10]) for i in range(len(text) - 9) if tuple(text[i : i + 10]) in held]
+            self.assertEqual(copied, [], file.name)
+
+
+if __name__ == "__main__":
+    unittest.main()
