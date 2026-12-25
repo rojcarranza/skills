@@ -100,6 +100,7 @@ Clone this repository, then ask the first mate to add the runbook from the full 
 
 [`commands/firstmate.md`](commands/firstmate.md) is `/firstmate` for Claude Code: it passes your words to the first mate through `infinitary-axi`.
 Copy it to `~/.claude/commands/`. It runs when you type it, or when you ask for the "first mate".
+Typed, it sends your words at once. Started by Claude, it shows them and sends only after your yes.
 Claude Code reads its description in every session and can run the command on its own.
 
 ## Credits

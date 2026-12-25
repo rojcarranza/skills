@@ -69,7 +69,10 @@ class TheSkill(unittest.TestCase):
 
 class TheCommand(unittest.TestCase):
     def test_it_answers_to_first_mate(self):
-        """Intent: /firstmate also runs when the person says "first mate", not only when typed."""
+        """Intent: /firstmate also runs when the person says "first mate", and then asks for a yes before it sends.
+
+        The yes is Claude following the command's text, which only a live chat can show.
+        """
         fields = front_matter(ROOT / "commands" / "firstmate.md")
         self.assertNotIn("disable-model-invocation", fields)
         self.assertIn('"first mate"', fields["description"])
