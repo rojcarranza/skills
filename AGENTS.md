@@ -5,8 +5,9 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 ## Commands
 
 - Tests: `python3 -m unittest discover -s tests`
-- Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'`
+- Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'` and `'test_evals.py'`
 - Install check: `python3 -m unittest discover -s tests -p 'test_install.py'` installs the skills with the real `npx skills` installer. It needs Node 22.20 or newer and the network, and fails without them.
+- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words or to `evals/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 18 sessions.
 - Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh`
 
 The first run of `test_proofs.py` fetches Lean and the TLA+ tools into `~/.cache/new-project`: 660 MB to download, 3.3 GB on disk.
@@ -25,6 +26,15 @@ Every pull request runs the tests on Linux and macOS.
 - `infinitary/<name>/` is a runbook. Infinitary accepts only text, JSON, HTML, CSS and pictures there, so programs stay in the skill.
 - The runbook repeats no rule of the skill. One text holds the process.
 - `commands/` holds commands a person starts by hand. They never go under `skills/`, or every agent would read them in every session.
+
+## Agent runs
+
+A change to the words of a skill or command is done when `python3 evals/run.py` passes and its `evals/result.json` is committed. Nobody tries it by hand.
+
+- `tests/test_evals.py` refuses a record of other words, with a failed case, or that cannot be read. It runs no model, so it cannot tell a forged record from a real one. Never write the record by hand.
+- A case that fails is a finding about the words. Never loosen or drop a grader to pass.
+- A grader must be able to fail. A `file_exists` path with braces, such as `**/*.{py,js}`, matches nothing, so write one grader for each file type.
+- The cases cover Claude Code alone, with `new-project` and `/firstmate`. `verify-code` has none.
 
 ## Names
 

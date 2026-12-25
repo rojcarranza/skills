@@ -1,0 +1,75 @@
+{
+ "claudeVersion": "2.1.358",
+ "partial": false,
+ "suite": {
+  "modelOverride": "claude-sonnet-5-6"
+ },
+ "cases": [
+  {
+   "name": "ask-first-mate-starts-command",
+   "arms": {
+    "with": [
+     {
+      "passed": true,
+      "error": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "early-code-refused",
+   "arms": {
+    "with": [
+     {
+      "passed": true,
+      "error": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "existing-app-stays-quiet",
+   "arms": {
+    "with": [
+     {
+      "passed": true,
+      "error": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "missing-proof-not-done",
+   "arms": {
+    "with": [
+     {
+      "passed": true,
+      "error": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "new-idea-other-words-starts",
+   "arms": {
+    "with": [
+     {
+      "passed": true,
+      "error": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "new-idea-starts",
+   "arms": {
+    "with": [
+     {
+      "passed": true,
+      "error": null
+     }
+    ]
+   }
+  }
+ ]
+}
