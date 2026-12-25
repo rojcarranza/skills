@@ -28,6 +28,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
       - name: Lint the shell scripts
         if: runner.os == 'Linux'
         run: shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh
@@ -39,3 +43,5 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_proofs.py'
       - name: Check of verify-code with Lean and TLA+
         run: python3 -m unittest discover -s tests -p 'test_verify_code.py'
+      - name: Install with the real skills installer
+        run: python3 -m unittest discover -s tests -p 'test_install.py'
