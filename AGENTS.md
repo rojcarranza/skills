@@ -36,6 +36,7 @@ A change to the words of a skill or command is done when `python3 evals/run.py` 
 - A grader must be able to fail. A `file_exists` path with braces, such as `**/*.{py,js}`, matches nothing, so write one grader for each file type.
 - In Claude Code 2.1.358 the agents' shell in these runs cannot write to the project folder, and reports a command that succeeded as exit code 1. Code written through the shell alone leaves no file, and an exit code in a trace says nothing.
 - The cases cover Claude Code alone, with `new-project` and `/firstmate`. `verify-code` has none.
+- The `/firstmate` case checks only that the command starts, not that it waits for a yes before it sends.
 
 ## Names
 
