@@ -83,6 +83,8 @@ def main (args : List String) : IO UInt32 := do
   let ours (n : Name) : Bool := match env.getModuleIdxFor? n with
     | some i => env.header.moduleNames[i.toNat]!.getRoot == `Rules
     | none => false
+  -- Lean itself gives each type with two or more constructors a faster ctorIdx.
+  let leansOwn (n other : Name) : Bool := (isCtorIdxCore? env n).isSome && other == n ++ `_impl
   let bad (why : String) : IO UInt32 := do IO.println s!"bad {why}"; return 1
   let some c := env.find? rule | bad s!"no theorem is named {rule}"
   unless c matches .thmInfo _ do return ← bad s!"{rule} is not a theorem"
@@ -95,7 +97,7 @@ def main (args : List String) : IO UInt32 := do
   for name in env.header.moduleNames, data in env.header.moduleData do
     if name.getRoot == `Rules then
       for n in data.constNames do
-        if (Compiler.getImplementedBy? env n).isSome || isExtern env n then
+        if (Compiler.getImplementedBy? env n).any (!leansOwn n ·) || isExtern env n then
           return ← bad s!"{n} runs other code than the code that is proved"
   IO.println s!"ok {if axioms.isEmpty then "nothing" else ", ".intercalate (axioms.toList.map toString)}"
   return 0

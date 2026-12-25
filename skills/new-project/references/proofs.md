@@ -18,6 +18,7 @@ Copy `assets/proofs/` to `proofs/` and replace its two examples, R1 and R2.
 | File | Holds |
 |---|---|
 | `lean-toolchain`, `lakefile.toml`, `.gitignore` | The pinned Lean version and its build. Keep them as they are. |
+| `lake-manifest.json` | Written by the first run. Commit it. |
 | `Rules/R1.lean` | The definitions, and `theorem R1` with the rule as its statement |
 | `cases/R1.txt` | One case a line |
 | `cases/R1.lean` | Imports `Rules.R1`, reads the cases, prints one answer a line |

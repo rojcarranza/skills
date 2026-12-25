@@ -7,6 +7,7 @@ The tools are fetched on the first run, about 600 MB, and kept in NEW_PROJECT_TO
 """
 
 import concurrent.futures
+import itertools
 import os
 import pathlib
 import tempfile
@@ -129,6 +130,10 @@ SCENARIOS = {
         edits=[(R1, "/-- What one request", "def fast (paid _ _ : Nat) : Nat := paid\n\n/-- What one request"),
                (R1, "def refund", "@[implemented_by fast]\ndef refund")],
     ),
+    # Lean gives such a type a helper with a faster version of its own.
+    "a type of the project with two kinds of value": Scenario(
+        0, "ok       R1", edits=[(R1, "/-- What one request", "inductive Reason\n  | broken\n  | late\n\n/-- What one request")]
+    ),
     # A proof fails.
     "the rule is broken in Lean": Scenario(1, "Lean refused it", edits=[(R1, "min asked (paid - refunded)", "min asked paid")]),
     "the rule is broken in the spec": Scenario(
@@ -175,6 +180,56 @@ SCENARIOS = {
         env={"NEW_PROJECT_TOOLS": "fresh-tools"},
     ),
 }
+
+
+PROOFS = ("missing", "unfinished", "failing", "complete")
+TIES = ("missing", "disagrees", "agrees")
+
+
+def rules_in(proof, tie, piece_done):
+    """The shop with both rules in the same state, one in each tool."""
+    spec, broken = "proofs/tla/Order.tla", "proofs/tla/R2.broken.cfg"
+    files = {
+        "missing": {R1: None, R2: None, broken: None},
+        "unfinished": {R1: shop()[R1].replace(PROOF, "  sorry\n"), broken: None},
+        "failing": {
+            R1: shop()[R1].replace("min asked (paid - refunded)", "min asked paid"),
+            spec: shop()[spec].replace("(AskPayment => message > 0)", "TRUE"),
+        },
+        "complete": {},
+    }[proof] | {
+        "missing": {"proofs/cases/R1.sh": None, "proofs/cases/R2.sh": None},
+        "disagrees": {"proofs/cases/R1.sh": "sed 's/.*/7/'\n", "proofs/cases/R2.sh": "exit 1\n"},
+        "agrees": {},
+    }[tie]
+    return Scenario(0, files=files, done=(1, 2, 3) if piece_done else (1,))
+
+
+class EveryStateOfAProof(unittest.TestCase):
+    """Rule: a finished piece passes only when each rule it names has a complete proof that agrees
+    with the shipped program. While the piece is open a proof may be missing, but never wrong.
+
+    Every mix of a proof's state, its tie to the program and the piece's state, for both tools.
+    """
+
+    def expected(self, proof, tie, piece_done):
+        if piece_done:
+            return "ok" if (proof, tie) == ("complete", "agrees") else "REFUSED"
+        if proof == "missing":
+            return "later"
+        return "ok" if proof == "complete" and tie != "disagrees" else "REFUSED"
+
+    def test_every_mix(self):
+        mixes = list(itertools.product(PROOFS, TIES, (True, False)))
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            answers = pool.map(lambda mix: rules_in(*mix).run(), mixes)
+            for mix, (code, said) in zip(mixes, answers):
+                wanted = self.expected(*mix)
+                with self.subTest(mix=mix):
+                    got = {line.split()[1]: line.split()[0] for line in said.splitlines() if line.split()[1] in ("R1", "R2")}
+                    self.assertEqual(got, {"R1": wanted, "R2": wanted}, said)
+                    self.assertEqual(code, 1 if wanted == "REFUSED" else 0, said)
+        self.assertEqual(len(mixes), 24)
 
 
 class TheProofCheck(unittest.TestCase):
