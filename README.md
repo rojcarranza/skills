@@ -67,7 +67,8 @@ Stage 1 adds three files, and they run on every pull request:
 Clone this repository, then ask the first mate to add the runbook from the full path of that folder.
 
 [`commands/firstmate.md`](commands/firstmate.md) is `/firstmate` for Claude Code: it passes your words to the first mate through `infinitary-axi`.
-Copy it to `~/.claude/commands/`. It loads only when you type it.
+Copy it to `~/.claude/commands/`. It runs when you type it, or when you ask for the "first mate".
+Claude Code reads its description in every session and can run the command on its own.
 
 ## Credits
 

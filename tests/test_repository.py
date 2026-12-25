@@ -42,8 +42,16 @@ class TheSkill(unittest.TestCase):
                 self.assertTrue((SKILL / name).exists(), f"{file.name} names {name}")
 
     def test_no_command_is_installed_as_a_skill(self):
-        """Intent: /firstmate stays out of the folders that agents read in every session."""
+        """Intent: /firstmate is a Claude Code command, so no other agent installs it as a skill."""
         self.assertEqual([p.parent.name for p in ROOT.rglob("SKILL.md")], ["new-project"])
+
+
+class TheCommand(unittest.TestCase):
+    def test_it_answers_to_first_mate(self):
+        """Intent: /firstmate also runs when the person says "first mate", not only when typed."""
+        fields = front_matter(ROOT / "commands" / "firstmate.md")
+        self.assertNotIn("disable-model-invocation", fields)
+        self.assertIn('"first mate"', fields["description"])
 
 
 class TheTemplates(unittest.TestCase):
