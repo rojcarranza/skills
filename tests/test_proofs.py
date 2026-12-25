@@ -57,11 +57,16 @@ class Scenario:
 
     def run(self):
         with Project(self.files) as project:
-            stub = project.path / "stub" / "curl"
-            if stub.exists():
-                stub.chmod(0o755)
-                self.env["PATH"] = f"{stub.parent}{os.pathsep}{os.environ['PATH']}"
+            with_stubs(project, self.env)
             return project.run("proofs.sh", *self.args, env=self.env)
+
+
+def with_stubs(project, env):
+    stubs = project.path / "stub"
+    if stubs.exists():
+        for stub in stubs.iterdir():
+            stub.chmod(0o755)
+        env["PATH"] = f"{stubs}{os.pathsep}{os.environ['PATH']}"
 
 
 NOTHING = "/-- nothing -/\ntheorem R1 : 1 + 1 = 2 := rfl\n"
@@ -78,6 +83,11 @@ run_cmd liftCoreM do
       instantiateMVars t
     return e
   addDecl <| .thmDecl { name := `R1, levelParams := [], type, value := mkConst ``True.intro }
+"""
+
+# Stands in for the download, with the jar that the first run fetched.
+KEPT_JAR = f"""#!/bin/sh
+while [ $# -gt 1 ]; do [ "$1" != -o ] || cp '{TOOLS}'/tla2tools-*.jar "$2"; shift; done
 """
 
 SCENARIOS = {
@@ -179,6 +189,11 @@ SCENARIOS = {
         files={"stub/curl": '#!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" != -o ] || echo swapped >"$2"; shift; done\n'},
         env={"NEW_PROJECT_TOOLS": "fresh-tools"},
     ),
+    # Stands in for a full disk: the download arrives and cannot be put in its place.
+    "a download that cannot be kept": Scenario(
+        1, "REFUSED  R2   TLA+  could not write", args=("R2",),
+        files={"stub/curl": KEPT_JAR, "stub/mv": "#!/bin/sh\nexit 1\n"}, env={"NEW_PROJECT_TOOLS": "fresh-tools"},
+    ),
 }
 
 
@@ -203,6 +218,13 @@ def rules_in(proof, tie, piece_done):
         "agrees": {},
     }[tie]
     return Scenario(0, files=files, done=(1, 2, 3) if piece_done else (1,))
+
+
+def setUpModule():
+    # The first run fetches the tools, so the others find them in place.
+    code, said = SCENARIOS["every rule proved"].run()
+    if code:
+        raise RuntimeError(f"the proof check cannot run here:\n{said}")
 
 
 class EveryStateOfAProof(unittest.TestCase):
@@ -233,21 +255,27 @@ class EveryStateOfAProof(unittest.TestCase):
 
 
 class TheProofCheck(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        # The first run fetches the tools, so the others find them in place.
-        cls.answers = {"every rule proved": SCENARIOS["every rule proved"].run()}
-        rest = [name for name in SCENARIOS if name not in cls.answers]
-        with concurrent.futures.ThreadPoolExecutor(4) as pool:
-            cls.answers.update(zip(rest, pool.map(lambda name: SCENARIOS[name].run(), rest)))
-
     def test_each_scenario(self):
-        for name, scenario in SCENARIOS.items():
-            code, said = self.answers[name]
-            with self.subTest(name):
-                self.assertEqual(code, scenario.code, said)
-                for word in scenario.words:
-                    self.assertIn(word, said)
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            answers = pool.map(lambda scenario: scenario.run(), SCENARIOS.values())
+            for (name, scenario), (code, said) in zip(SCENARIOS.items(), answers):
+                with self.subTest(name):
+                    self.assertEqual(code, scenario.code, said)
+                    for word in scenario.words:
+                        self.assertIn(word, said)
+
+    def test_two_checks_that_fetch_the_tools_at_once(self):
+        """The two downloads wait for each other, so both are on the disk when either is moved."""
+        together = KEPT_JAR + 'echo >"$NEW_PROJECT_TOOLS/here.$$"\n' + (
+            'until [ "$(ls "$NEW_PROJECT_TOOLS" | grep -c here)" = 2 ]; do sleep 0.1; done\n'
+        )
+        with tempfile.TemporaryDirectory() as tools, Project({**shop(), "stub/curl": together}) as project:
+            env = {"NEW_PROJECT_TOOLS": tools}
+            with_stubs(project, env)
+            with concurrent.futures.ThreadPoolExecutor(2) as pool:
+                for code, said in pool.map(lambda _: project.run("proofs.sh", "R2", env=env), range(2)):
+                    self.assertEqual(code, 0, said)
+                    self.assertIn("no order of events breaks it", said)
 
     def test_the_summary_holds_the_plain_and_the_formal_words(self):
         with tempfile.NamedTemporaryFile("r") as page:

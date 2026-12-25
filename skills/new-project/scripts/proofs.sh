@@ -31,12 +31,13 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 trap 'exit 2' HUP INT TERM
 
+# Two checks may start at once on a new computer, so each fetches under a name of its own.
 fetch() { # url sha256 file
   mkdir -p "$(dirname "$3")"
-  curl -fsSL --retry 2 -o "$3.part" "$1" || { why="could not download $1"; return 1; }
-  if command -v sha256sum >/dev/null; then sum=$(sha256sum "$3.part"); else sum=$(shasum -a 256 "$3.part"); fi
-  [ "${sum%% *}" = "$2" ] || { rm -f "$3.part"; why="$1 does not match its pinned hash"; return 1; }
-  mv "$3.part" "$3"
+  curl -fsSL --retry 2 -o "$3.$$" "$1" || { why="could not download $1"; return 1; }
+  if command -v sha256sum >/dev/null; then sum=$(sha256sum "$3.$$"); else sum=$(shasum -a 256 "$3.$$"); fi
+  [ "${sum%% *}" = "$2" ] || { rm -f "$3.$$"; why="$1 does not match its pinned hash"; return 1; }
+  mv "$3.$$" "$3" || { why="could not write $3"; return 1; }
 }
 
 lean_ready=""
@@ -53,9 +54,14 @@ need_lean() {
         Darwin-x86_64) build=x86_64-apple-darwin sum=bc2d0b6e303237480fe03080469f758748775a3f84d84c979e6ecce0517f425e ;;
         *) why="no pinned Lean installer for this system; install elan and run the check again"; return 1 ;;
       esac
-      fetch "https://github.com/leanprover/elan/releases/download/v$ELAN_VERSION/elan-$build.tar.gz" "$sum" "$tools/elan.tar.gz" || return 1
-      tar -xzf "$tools/elan.tar.gz" -C "$work"
-      "$work/elan-init" -y --no-modify-path --default-toolchain none >"$work/elan.log" 2>&1 || { why="Lean's installer failed: $(tail -1 "$work/elan.log")"; return 1; }
+      fetch "https://github.com/leanprover/elan/releases/download/v$ELAN_VERSION/elan-$build.tar.gz" "$sum" "$work/elan.tar.gz" || return 1
+      mkdir -p "$tools"
+      { tar -xzf "$work/elan.tar.gz" -C "$work" &&
+        ELAN_HOME="$ELAN_HOME.$$" "$work/elan-init" -y --no-modify-path --default-toolchain none; } >"$work/elan.log" 2>&1 ||
+        { why="Lean's installer failed: $(tail -1 "$work/elan.log")"; return 1; }
+      if [ -x "$ELAN_HOME/bin/lake" ]; then rm -rf "$ELAN_HOME.$$"
+      else mv "$ELAN_HOME.$$" "$ELAN_HOME" || { why="could not write $ELAN_HOME"; return 1; }
+      fi
     fi
   fi
   [ -f proofs/lean-toolchain ] || { why="proofs/lean-toolchain is missing, so no Lean version is pinned"; return 1; }
@@ -114,7 +120,8 @@ need_tla() {
   jar=$file
 }
 
-# Each check sets why and fails, or sets said.
+# Each check sets said and succeeds, or sets why and fails. "set -e" is off inside them, since
+# their caller asks how they ended, so a step that may fail says so itself.
 lean_proof() {
   need_lean || return 1
   if ! (cd proofs && lake build "+Rules.$1") >"$work/build.log" 2>&1; then
@@ -149,11 +156,11 @@ lean_cases() {
     [ "$lines" = "$count" ] || { why="$count cases went in and the $side side gave $lines answers"; return 1; }
   done
   [ "$(sort -u "$work/lean.out" | awk 'END { print NR }')" -gt 1 ] || { why="every case has the same answer, so the cases show nothing"; return 1; }
-  differ=$(awk -v lean="$work/lean.out" -v program="$work/program.out" '
+  cmp -s "$work/lean.out" "$work/program.out" && { said="$said; $count cases agree with the shipped program"; return 0; }
+  why=$(awk -v lean="$work/lean.out" -v program="$work/program.out" '
     { getline a <lean; getline b <program
       if (a != b) { print "case \"" $0 "\": Lean says \"" a "\", the shipped program says \"" b "\""; exit } }' "$work/cases")
-  [ -z "$differ" ] || { why=$differ; return 1; }
-  said="$said; $count cases agree with the shipped program"
+  return 1
 }
 
 run_tlc() { # config, log
@@ -230,7 +237,8 @@ while IFS='	' read -r rule tool words <&3; do
   if [ $# -gt 0 ]; then case " $* " in *" $rule "*) ;; *) continue ;; esac; fi
   piece=$(printf '%s\n' "$due" | awk -F '\t' -v rule="$rule" '$1 == rule { print $2; exit }')
   if [ "$tool" = Lean ]; then source=proofs/Rules/$rule.lean; else source=proofs/tla/$rule.cfg; fi
-  why=""; said=""; result=ok
+  # Only a check that succeeded makes a rule ok. A step that failed without a word does not.
+  why=""; said=""; result=REFUSED
   if [ ! -f "$source" ]; then
     if [ -n "$piece" ]; then why="$source is missing, and piece $piece is marked done"
     else
@@ -239,14 +247,14 @@ while IFS='	' read -r rule tool words <&3; do
     fi
   elif [ "$tool" = Lean ]; then
     if lean_proof "$rule"; then
-      if [ -n "$piece" ] || [ -f "proofs/cases/$rule.sh" ]; then lean_cases "$rule" || true
-      else said="$said; not tied to the shipped program yet"; fi
+      if [ -n "$piece" ] || [ -f "proofs/cases/$rule.sh" ]; then if lean_cases "$rule"; then result=ok; fi
+      else result=ok; said="$said; not tied to the shipped program yet"; fi
     fi
   elif tla_proof "$rule"; then
-    if [ -n "$piece" ] || [ -f "proofs/cases/$rule.sh" ]; then tla_replay "$rule" || true
-    else said="$said; not replayed on the shipped code yet"; fi
+    if [ -n "$piece" ] || [ -f "proofs/cases/$rule.sh" ]; then if tla_replay "$rule"; then result=ok; fi
+    else result=ok; said="$said; not replayed on the shipped code yet"; fi
   fi
-  if [ -n "$why" ]; then result=REFUSED; said=$why; refused=yes; fi
+  if [ "$result" = REFUSED ]; then said=${why:-"the check stopped before it showed anything"}; refused=yes; fi
   printf '%-8s %-4s %-4s  %s\n' "$result" "$rule" "$tool" "$said"
   {
     printf '\n### %s: %s\n\n%s, %s: %s\n' "$rule" "$words" "$result" "$tool" "$said"
