@@ -1,6 +1,6 @@
 # skills
 
-Skills for coding agents. Each is a folder of plain instructions that Claude Code, Codex, Copilot, Gemini CLI, OpenCode and other agents read on demand.
+Skills for coding agents. Each is a folder of instructions and small scripts that Claude Code, Codex, Copilot, Gemini CLI, OpenCode and other agents read on demand.
 
 | Skill | What it does |
 |---|---|
@@ -49,14 +49,14 @@ Stage 1 adds three files, and they run on every pull request:
 |---|---|
 | `scripts/plan-first.sh` | `status` names the open stage. `guard` refuses early code, a rule changed beside code, and code that names no piece. |
 | `scripts/proofs.sh` | Runs every proof the design's rules have. |
-| `.github/workflows/plan-first.yml` | Runs both, with the base branch's copy, so a pull request cannot loosen its own check. |
+| `.github/workflows/plan-first.yml` | Runs both, with the base branch's copy, so a pull request that edits them is judged by the old ones. |
 
 `plan-first.sh` needs a shell, awk and Git. `proofs.sh` fetches Lean (660 MB, 3.3 GB on disk) and the TLA+ tools the first time a rule needs them, and TLA+ needs Java 11 or newer.
 
 ### Limits
 
 - GitHub stops a merge on a failed check only where the repository requires that check. A free account can require one only in a public repository.
-- A pull request can still edit the workflow file itself. The stage check refuses that beside other changes, but a pull request that removes the whole workflow shows no check at all, which only a required check stops.
+- GitHub runs the workflow file as the pull request has it, so a pull request can switch its own check off there. Look at any change to `.github/workflows/plan-first.yml` before you merge it.
 - No tool can tell whether a rule says what you meant. The check's summary shows your plain sentence beside the formal one.
 - The cases compare the program with Lean on the inputs somebody wrote down, not on every input.
 - Tested on Linux and macOS. Windows is untested.
