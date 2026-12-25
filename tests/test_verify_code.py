@@ -8,6 +8,7 @@ only when its check succeeded: no check passes by default.
 import itertools
 import os
 import pathlib
+import shutil
 import unittest
 
 from project import ROOT, SCRIPTS, Project
@@ -114,6 +115,18 @@ SCENARIOS = {
     "a check of a rule that is not listed": (1, ["R9.sh checks R9, which proofs/RULES.md does not list"], [],
                                              {"proofs/cases/R9.sh": "exit 0\n"}),
     "a test with no script": (1, ["nothing checks the rule"], [], {"proofs/cases/R4.sh": None}),
+    "a test that fails": (1, ["proofs/cases/R4.sh failed: no"], [], {"proofs/cases/R4.sh": "echo no; exit 1\n"}),
+    # A run of the app that shows nothing.
+    "a run with no script": (1, ["nothing drives the app"], [], {"proofs/cases/R3.sh": None}),
+    "no health check": (1, ["nothing shows the app is worth driving"], [], {"proofs/run/health.sh": None}),
+    "a health check that fails": (1, ["the health check failed, so the app was not driven: down"], [],
+                                  {"proofs/run/health.sh": "echo down; exit 1\n"}),
+    "a launch nothing stops": (1, ["nothing stops what launch.sh starts"], [], {"proofs/run/launch.sh": "exit 0\n"}),
+    "a launch that fails": (1, ["proofs/run/launch.sh failed: no port"], [],
+                            {"proofs/run/launch.sh": "echo no port; exit 1\n", "proofs/run/cleanup.sh": "exit 0\n"}),
+    "a cleanup that fails": (1, ["proofs/run/cleanup.sh failed, so the app may still run"], [],
+                             {"proofs/run/launch.sh": "exit 0\n", "proofs/run/cleanup.sh": "exit 1\n"}),
+    "a run that leaves no evidence": (1, ["left no evidence in proofs/evidence/R3"], [], {"proofs/cases/R3.sh": "exit 0\n"}),
     # The list of rules cannot be read, so nothing passes.
     "no list": (2, ["proofs/RULES.md is missing"], [], {"proofs/RULES.md": None}),
     "a list with no rule": (2, ["lists no rule"], [], {"proofs/RULES.md": "# Rules\n"}),
@@ -145,6 +158,13 @@ class TheCheck(Checked):
                 self.assertEqual(got, code, said)
                 for word in words:
                     self.assertIn(word, said)
+
+    def test_outside_a_repository_nothing_passes(self):
+        with Project(shop()) as project:
+            shutil.rmtree(project.path / ".git")
+            code, said = project.run(CHECK, env={"GIT_CEILING_DIRECTORIES": str(project.path.parent)})
+        self.assertEqual(code, 2, said)
+        self.assertIn("this is not a Git repository", said)
 
     def test_a_list_with_windows_line_ends(self):
         """Intent: it runs on Windows, where an editor may end lines with CRLF."""
