@@ -11,7 +11,7 @@
 #
 # Needs Git, curl and, for TLA+, Java 11 or newer. Lean and the TLA+ tools are fetched once into
 # NEW_PROJECT_TOOLS, by default ~/.cache/new-project, and checked against the hashes below.
-# Exit 0 means every proof asked for holds, 1 refused, 2 the check could not judge.
+# Exit 0 means no rule asked for is refused, though one may have no proof yet, 1 refused, 2 the check could not judge.
 set -eu
 
 ELAN_VERSION=4.5.0
@@ -216,21 +216,24 @@ rules=$(plan rules) || exit 2
 due=$(plan due) || exit 2
 pieces=$(plan pieces) || exit 2
 
-refused=""
+refused=""; proved=""
 for file in proofs/Rules/R[0-9]*.lean proofs/tla/R[0-9]*.cfg; do
   [ -f "$file" ] || continue
   rule=${file##*/}; rule=${rule%%.*}
   printf '%s\n' "$rules" | cut -f 1 | grep -qx "$rule" || { echo "Refused: $file proves $rule, which the design does not list."; refused=yes; }
 done
 
+# Ahead of every "ok" below, so a word that names no rule never ends in a pass.
+for rule in "$@"; do
+  # A rule is R and digits. grep would read anything else as a pattern, or as one name a line.
+  case "$rule" in "" | *[!R0-9]*) stop "the design lists no rule $rule" ;; esac
+  printf '%s\n' "$rules" | cut -f 1 | grep -qx "$rule" || stop "the design lists no rule $rule"
+done
+
 case "$rules" in
   "") [ -n "$refused" ] || echo "ok: the design lists no rules yet."; [ -z "$refused" ] || exit 1; exit 0 ;;
   none*) [ -n "$refused" ] || echo "ok: no rule to prove. $(printf '%s' "$rules" | cut -f 3)"; [ -z "$refused" ] || exit 1; exit 0 ;;
 esac
-
-for rule in "$@"; do
-  printf '%s\n' "$rules" | cut -f 1 | grep -qx "$rule" || stop "the design lists no rule $rule"
-done
 
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 printf '## Proofs\n\nNo tool can tell whether a rule says what you meant. Hold the plain words beside the formal ones.\n' >>"$summary"
@@ -256,6 +259,7 @@ while IFS='	' read -r rule tool words <&3; do
     if [ -n "$piece" ] || [ -f "proofs/cases/$rule.sh" ]; then if tla_replay "$rule"; then result=ok; fi
     else result=ok; said="$said; not replayed on the shipped code yet"; fi
   fi
+  [ "$result" != ok ] || proved=yes
   if [ "$result" = REFUSED ]; then said=${why:-"the check stopped before it showed anything"}; refused=yes; fi
   printf '%-8s %-4s %-4s  %s\n' "$result" "$rule" "$tool" "$said"
   {
@@ -266,4 +270,6 @@ while IFS='	' read -r rule tool words <&3; do
 done 3<"$work/rules"
 
 if [ -n "$refused" ]; then echo "Refused: a piece is not done while one of its rules is unproved."; exit 1; fi
-echo "ok: every proof asked for holds."
+if [ -n "$proved" ]; then echo "ok: every proof asked for holds."
+else echo "No proof is due yet, so no rule was checked."
+fi
