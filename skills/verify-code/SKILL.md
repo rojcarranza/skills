@@ -37,7 +37,7 @@ Exit 0 means passed, 1 refused, 2 that the check could not judge. A rule passes 
 ## Before the first file
 
 1. Ask the person once per project: **may `proofs/` be committed here?** Write the answer in `proofs/RULES.md` as `Commit proofs/: yes` or `no`. If it says one of these already, do not ask again.
-2. Where the answer is no, or there is none yet, add `proofs/` to the file that `git rev-parse --git-path info/exclude` names, so that nothing picks it up by accident.
+2. Where the answer is no, or there is none yet, add `proofs/` to the file that `git rev-parse --git-path info/exclude` names, so that nothing picks it up by accident. When the answer becomes yes, take that line out.
 3. **Never commit, stage or push.** You write files; the person commits them.
 4. Do not change product code unless the person asks. A broken rule is a finding, and you report it.
 

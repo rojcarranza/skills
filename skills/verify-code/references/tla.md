@@ -25,6 +25,7 @@ The check fetches the TLA+ tools itself and needs Java 11 or newer.
 ## Tie it to the code
 
 A spec says nothing about the program until the program replays it.
+A refusal counts only as the code's own refusal, or beside the same steps in a permitted order that succeed: a crash refuses nothing.
 Read the order TLC prints for the broken setup, and write `cases/R2.sh` to drive the real code through those steps, in that order, with its own functions or its own requests. Never copy its logic into the script.
 For a race, force the order with a hook, a barrier or a held lock. Do not hope for it with sleeps.
 

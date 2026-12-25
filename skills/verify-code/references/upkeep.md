@@ -9,6 +9,7 @@ Edit only `proofs/`. Never weaken a rule, a spec or a case to make it pass.
 
 1. `check.sh changed` names each rule whose covered files differ from its Checked commit.
 2. Run that rule's check as it is, before you change anything.
+   Where `changed` says the repository does not have a rule's commit, as after a squash merge, a rebase or a shallow clone, run the check against the current code, read the covered files whole, and record a new commit.
 3. Read every change to the covered files since that commit, and its commit message. Look also for moved code, and for new code that writes the same state: add its file to Covers.
 4. Decide what each change means.
    - It alters nothing the check describes: leave the check.

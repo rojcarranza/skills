@@ -275,13 +275,15 @@ touched() { # covers, commit
 }
 
 changed() {
-  found=0
+  found=0; lost=0
   while IFS='	' read -r rule tool words covers checked <&3; do
     if [ "$checked" = - ]; then echo "$rule was never checked: $words"; found=1; continue; fi
-    git rev-parse -q --verify "$checked^{commit}" >/dev/null || stop "$rule was checked at $checked, which this repository does not have"
-    files=$(touched "$covers" "$checked") || exit 2
+    git rev-parse -q --verify "$checked^{commit}" >/dev/null ||
+      { echo "check: $rule was checked at $checked, which this repository does not have" >&2; lost=1; continue; }
+    files=$(touched "$covers" "$checked") || { echo "check: $rule could not be compared" >&2; lost=1; continue; }
     [ -z "$files" ] || { echo "$rule changed since $checked: $(printf '%s\n' "$files" | sort -u | tr '\n' ' ')"; found=1; }
   done 3<"$work/rules"
+  [ "$lost" = 0 ] || exit 2
   [ "$found" = 1 ] || echo "ok: no covered file changed since its rule was checked."
   exit "$found"
 }
@@ -314,14 +316,14 @@ own_test() {
 read_rules >"$work/rules" || exit 2
 [ "${1:-}" != changed ] || changed
 for rule in "$@"; do
-  cut -f 1 "$work/rules" | grep -qx "$rule" || stop "proofs/RULES.md lists no rule $rule"
+  cut -f 1 "$work/rules" | grep -qxF -- "$rule" || stop "proofs/RULES.md lists no rule $rule"
 done
 
-refused=""
+refused=""; checked_any=""
 for file in proofs/Rules/R[0-9]*.lean proofs/tla/R[0-9]*.cfg proofs/cases/R[0-9]*.sh; do
   [ -f "$file" ] || continue
   rule=${file##*/}; rule=${rule%%.*}
-  cut -f 1 "$work/rules" | grep -qx "$rule" || { echo "Refused: $file checks $rule, which proofs/RULES.md does not list."; refused=yes; }
+  cut -f 1 "$work/rules" | grep -qxF -- "$rule" || { echo "Refused: $file checks $rule, which proofs/RULES.md does not list."; refused=yes; }
 done
 
 mkdir -p proofs/evidence
@@ -330,6 +332,7 @@ summary=${GITHUB_STEP_SUMMARY:-proofs/evidence/summary.md}
 printf '## Rules\n\nNo tool can tell whether a rule says what you meant. Hold the plain words beside the formal ones.\n' >>"$summary"
 while IFS='	' read -r rule tool words covers checked <&3; do
   if [ $# -gt 0 ]; then case " $* " in *" $rule "*) ;; *) continue ;; esac; fi
+  checked_any=yes
   log=proofs/evidence/$rule.log
   : >"$log"
   # Only a check that succeeded makes a rule ok. A step that failed without a word does not.
@@ -362,5 +365,6 @@ while IFS='	' read -r rule tool words covers checked <&3; do
   } >>"$summary"
 done 3<"$work/rules"
 
+[ -n "$checked_any" ] || stop "no rule was checked"
 if [ -n "$refused" ]; then echo "Refused: a rule did not pass its check."; exit 1; fi
 echo "ok: every rule asked for passed its check."

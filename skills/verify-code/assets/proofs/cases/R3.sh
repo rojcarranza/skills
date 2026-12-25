@@ -4,6 +4,10 @@
 # the check refuses a run that leaves nothing there.
 # Replace the commands with your app's own.
 set -eu
-answer=$(./bin/shop refund --paid 1000 --ask 1001 2>&1) && accepted=yes || accepted=no
-printf 'asked 1001 of 1000, accepted: %s\n%s\n' "$accepted" "$answer" >"$VERIFY_EVIDENCE/refund.txt"
-[ "$accepted" = no ]
+ask() {
+  answer=$(./bin/shop refund --paid 1000 --ask "$1" 2>&1) && accepted=yes || accepted=no
+  printf 'asked %s of 1000, accepted: %s\n%s\n' "$1" "$accepted" "$answer" >>"$VERIFY_EVIDENCE/refund.txt"
+}
+# An app that fails at everything refuses nothing: first see it do what is allowed.
+ask 1000; [ "$accepted" = yes ]
+ask 1001; [ "$accepted" = no ]

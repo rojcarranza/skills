@@ -9,9 +9,11 @@ import itertools
 import os
 import pathlib
 import shutil
+import signal
+import subprocess
 import unittest
 
-from project import ROOT, SCRIPTS, Project
+from project import ENV, ROOT, SCRIPTS, Project
 
 SKILL = ROOT / "skills" / "verify-code"
 CHECK = str(SKILL / "scripts" / "check.sh")
@@ -59,7 +61,7 @@ def shop():
     files.update({
         "proofs/RULES.md": RULES,
         "proofs/cases/R1.sh": "exec sh bin/refund.sh\n",
-        "proofs/cases/R2.sh": "! sh bin/ship.sh unpaid\n",
+        "proofs/cases/R2.sh": "sh bin/ship.sh paid && ! sh bin/ship.sh unpaid\n",
         "proofs/cases/R3.sh": USE,
         "proofs/cases/R4.sh": BOUNDED,
         "proofs/run/health.sh": 'test "$(echo "1 0 0" | sh bin/refund.sh)" = 0\n',
@@ -73,6 +75,43 @@ class Checked(unittest.TestCase):
     def check(self, files, *args, env=None):
         with Project(files) as project:
             return project.run(CHECK, *args, env={"VERIFY_TOOLS": TOOLS, **(env or {})})
+
+
+# A command-line shop that takes a refund up to what was paid, and one whose options were renamed.
+APP = """#!/bin/sh
+[ "$5" -le "$3" ] || { echo "refused: more than was paid"; exit 1; }
+"""
+RENAMED = """#!/bin/sh
+echo "unknown option $2" >&2; exit 2
+"""
+
+
+class TheExamples(unittest.TestCase):
+    """Intent: agents copy these scripts, and a check never passes by default."""
+
+    def test_an_app_that_only_fails_is_not_a_refusal(self):
+        for app, holds in ((APP, True), (RENAMED, False)):
+            with Project({"bin/shop": app}) as project:
+                (project.path / "bin" / "shop").chmod(0o755)
+                done = subprocess.run(["sh", str(STARTER / "cases" / "R3.sh")], cwd=project.path,
+                                      env={**ENV, "VERIFY_EVIDENCE": str(project.path)}, capture_output=True, text=True)
+            self.assertEqual(done.returncode == 0, holds, done.stdout + done.stderr)
+
+    def test_cleanup_fails_while_the_app_still_runs(self):
+        for app, stops in (("exec sleep 60", True), ("trap '' TERM; exec sleep 60", False)):
+            with Project({"proofs/evidence/.keep": ""}) as project:
+                pid_file = project.path / "proofs" / "evidence" / "server.pid"
+                subprocess.run(["sh", "-c", f'sh -c "{app}" >/dev/null 2>&1 & echo $! >proofs/evidence/server.pid; sleep 1'],
+                               cwd=project.path, check=True)
+                pid = int(pid_file.read_text())
+                try:
+                    done = subprocess.run(["sh", str(STARTER / "run" / "cleanup.sh")], cwd=project.path,
+                                          capture_output=True, text=True, timeout=60)
+                    self.assertEqual(done.returncode == 0, stops, done.stderr)
+                    self.assertEqual(pid_file.exists(), not stops)
+                finally:
+                    if not stops:
+                        os.kill(pid, signal.SIGKILL)
 
 
 class OneText(unittest.TestCase):
@@ -174,17 +213,26 @@ class TheCheck(Checked):
         self.assertEqual((code, "ok       R4" in said), (0, True), said)
 
     def test_a_rule_that_is_not_listed_is_no_pass(self):
-        code, said = self.check(shop(), "R7")
+        for asked in ("R7", "R[1-4]", "R."):
+            code, said = self.check(shop(), asked)
+            self.assertEqual(code, 2, said)
+            self.assertIn(f"lists no rule {asked}", said)
+
+    def test_no_pass_when_no_rule_was_checked(self):
+        """Intent: a check never passes by default. Two names in one argument match no rule."""
+        code, said = self.check(shop(), "R4\nR9")
         self.assertEqual(code, 2, said)
-        self.assertIn("lists no rule R7", said)
+        self.assertIn("no rule was checked", said)
 
     def test_it_commits_and_stages_nothing(self):
         """Intent, design point 8: the skill writes files and leaves every commit to the person."""
         with Project(shop()) as project:
-            before = project.git("rev-parse", "HEAD")
-            project.run(CHECK, "R3", "R4", env={"VERIFY_TOOLS": TOOLS})
-            self.assertEqual(project.git("rev-parse", "HEAD"), before)
-            self.assertEqual(project.git("status", "--porcelain"), "")
+            # Work in progress, which a check that staged or committed would pick up.
+            project.write({"bin/new.sh": "exit 0\n"})
+            before = project.git("rev-parse", "HEAD"), project.git("status", "--porcelain")
+            code, said = project.run(CHECK, "R3", "R4", env={"VERIFY_TOOLS": TOOLS})
+            self.assertEqual(code, 0, said)
+            self.assertEqual((project.git("rev-parse", "HEAD"), project.git("status", "--porcelain")), before)
 
 
 # Each part of a run of the app, in every state it can be in.
@@ -281,6 +329,19 @@ class WhatChanged(Checked):
                 code, said = project.run(CHECK, "changed")
                 self.assertEqual(code, 2, said)
                 self.assertIn(words, said)
+
+    def test_a_rule_it_cannot_judge_hides_no_other(self):
+        """Intent: after a squash merge a recorded commit is gone, and every other rule is still judged."""
+        with Project({"a.py": "one\n", "b.py": "one\n"}) as project:
+            commit = project.git("rev-parse", "HEAD").strip()
+            project.write({"proofs/RULES.md": self.listed("a.py", "0123456789")
+                           + f"| R2 | Two. | Test | nowhere.py | {commit} |\n| R3 | Three. | Test | b.py | {commit} |\n",
+                           "b.py": "two\n"})
+            code, said = project.run(CHECK, "changed")
+        self.assertEqual(code, 2, said)
+        for words in ("R1 was checked at 0123456789", "nowhere.py", "R3 changed since"):
+            self.assertIn(words, said)
+        self.assertNotIn("no covered file changed", said)
 
     def test_a_rule_never_checked_is_named(self):
         with Project({"a.py": "\n", "proofs/RULES.md": self.listed("a.py", "-")}) as project:

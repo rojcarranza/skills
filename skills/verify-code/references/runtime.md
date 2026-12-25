@@ -20,6 +20,7 @@ Never point a run at production, at real data or at the person's own accounts. U
 
 ## What counts
 
+- A refusal counts only beside a permitted action that succeeded in the same run, or as the app's own refusal. An app that crashes refuses nothing.
 - The real user path. Not an internal setter or an endpoint that exists for tests.
 - The action and the state it left, not the last screen alone.
 - The side effects too: files written, rows added, messages sent.
