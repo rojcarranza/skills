@@ -13,7 +13,7 @@ import pathlib
 import tempfile
 import unittest
 
-from project import SKILL, Project, documents
+from project import DRAFT, SKILL, Project, documents
 
 STARTER = SKILL / "assets" / "proofs"
 SHOP = """#!/bin/sh
@@ -100,7 +100,9 @@ SCENARIOS = {
     "no TLA+ spec, piece done": Scenario(
         1, "piece 3 is marked done", files={R2: None, "proofs/tla/R2.broken.cfg": None}
     ),
-    "no proof, piece still open": Scenario(0, "later    R1", "piece 2 has to", done=(1,), files={R1: None}),
+    "no proof, piece still open": Scenario(
+        0, "later    R1", "piece 2 has to", "every proof asked for holds", done=(1,), files={R1: None}
+    ),
     "a proof before its piece is done": Scenario(
         0, "not tied to the shipped program yet", done=(1,), files={"proofs/cases/R1.sh": None}
     ),
@@ -260,6 +262,43 @@ class EveryStateOfAProof(unittest.TestCase):
                     self.assertEqual(got, {"R1": wanted, "R2": wanted}, said)
                     self.assertEqual(code, 1 if wanted == "REFUSED" else 0, said)
         self.assertEqual(len(mixes), 24)
+
+
+# Listed names, and each way a word can look like one without being one.
+ARGUMENTS = ("R1", "R2", "R9", "R", "R[1-2]", "R.", "R*", "R1 R2", "R1\nR9", "R1\n", "none", "-x", "")
+
+
+class EveryRuleArgument(unittest.TestCase):
+    """Rule: with arguments, the check passes only when each one is exactly the name of a rule the
+    design lists, and then it reports every rule named. A run that checked no rule never says a proof holds.
+
+    Every one and two arguments from ARGUMENTS, for a design with rules, with none and not written yet.
+    No rule here has a proof or a finished piece, so no run needs Lean or Java.
+    """
+
+    def test_every_one_and_two_arguments(self):
+        nothing = documents()
+        nothing["docs/ARCHITECTURE.md"] = "# Design\n\nStatus: approved\n\n## Rules to prove\n\nNone: it shows one page.\n"
+        unwritten = documents(DRAFT)
+        unwritten["docs/ARCHITECTURE.md"] = "# Design\n\nStatus: draft\n"
+        designs = {"two rules": (documents(), {"R1", "R2"}), "no rule": (nothing, set()), "not written": (unwritten, set())}
+        calls = [call for size in (1, 2) for call in itertools.product(ARGUMENTS, repeat=size)]
+        env = {"GITHUB_STEP_SUMMARY": os.devnull}
+        for design, (files, listed) in designs.items():
+            with Project(files) as project, concurrent.futures.ThreadPoolExecutor(4) as pool:
+                answers = pool.map(lambda args: project.run("proofs.sh", *args, env=env), calls)
+                for args, (code, said) in zip(calls, answers):
+                    with self.subTest(design=design, args=args):
+                        checked = {line.split()[1] for line in said.splitlines() if line.startswith("later ")}
+                        if set(args) <= listed:
+                            self.assertEqual((code, checked), (0, set(args)), said)
+                            self.assertIn("no rule was checked", said)
+                            self.assertNotIn("holds", said)
+                        else:
+                            self.assertEqual((code, checked), (2, set()), said)
+                            self.assertIn("the design lists no rule", said)
+                            self.assertNotIn("ok:", said)
+        self.assertEqual(len(calls), 182)
 
 
 class TheProofCheck(unittest.TestCase):
