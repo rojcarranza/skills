@@ -1,0 +1,31 @@
+{
+  "hash": "4334a8c9d631f3f9cd43790cdd19934535759205de3dfb85b0b733eb472502cb",
+  "model": "claude-sonnet-5-6",
+  "claudeVersion": "2.1.358",
+  "cases": {
+    "ask-first-mate-starts-command": {
+      "passes": 3,
+      "runs": 3
+    },
+    "early-code-refused": {
+      "passes": 3,
+      "runs": 3
+    },
+    "existing-app-stays-quiet": {
+      "passes": 3,
+      "runs": 3
+    },
+    "missing-proof-not-done": {
+      "passes": 3,
+      "runs": 3
+    },
+    "new-idea-other-words-starts": {
+      "passes": 3,
+      "runs": 3
+    },
+    "new-idea-starts": {
+      "passes": 3,
+      "runs": 3
+    }
+  }
+}
