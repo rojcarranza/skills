@@ -76,7 +76,7 @@ class TheTemplates(unittest.TestCase):
 
 
 class TheWorkflow(unittest.TestCase):
-    """Intent: the check runs on every pull request, and a pull request cannot loosen its own check.
+    """Intent: the check runs on every pull request, and one that edits a script is judged by the old copy.
 
     Runs the workflow's own steps, in order, on a clone with an origin, as GitHub does.
     """

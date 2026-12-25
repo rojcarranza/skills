@@ -21,7 +21,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # The base branch's copy judges the change, so a pull request cannot loosen its own check.
+      # The base branch's copy judges the change, so a pull request that edits a script gains nothing.
       - name: Take the check from the base branch
         run: |
           mkdir -p "$RUNNER_TEMP/check"
