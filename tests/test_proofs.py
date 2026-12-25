@@ -56,6 +56,10 @@ class Scenario:
 
     def run(self):
         with Project(self.files) as project:
+            stub = project.path / "stub" / "curl"
+            if stub.exists():
+                stub.chmod(0o755)
+                self.env["PATH"] = f"{stub.parent}{os.pathsep}{os.environ['PATH']}"
             return project.run("proofs.sh", *self.args, env=self.env)
 
 
@@ -122,7 +126,8 @@ SCENARIOS = {
     "code swapped behind the proof": Scenario(
         1,
         "runs other code than the code that is proved",
-        edits=[(R1, "/-- What one request", "def fast (paid _ _ : Nat) : Nat := paid\n\n@[implemented_by fast]\n/-- What one request")],
+        edits=[(R1, "/-- What one request", "def fast (paid _ _ : Nat) : Nat := paid\n\n/-- What one request"),
+               (R1, "def refund", "@[implemented_by fast]\ndef refund")],
     ),
     # A proof fails.
     "the rule is broken in Lean": Scenario(1, "Lean refused it", edits=[(R1, "min asked (paid - refunded)", "min asked paid")]),
@@ -164,7 +169,10 @@ SCENARIOS = {
     # The tools are missing.
     "no Lean version pinned": Scenario(1, "no Lean version is pinned", files={"proofs/lean-toolchain": None}),
     "a TLA+ tool that is not the pinned one": Scenario(
-        1, "could not download", args=("R2",), env={"NEW_PROJECT_TOOLS": "/dev/null/none"}
+        1, "does not match its pinned hash", args=("R2",),
+        # Stands in for a download that was swapped on the way.
+        files={"stub/curl": '#!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" != -o ] || echo swapped >"$2"; shift; done\n'},
+        env={"NEW_PROJECT_TOOLS": "fresh-tools"},
     ),
 }
 
@@ -175,7 +183,7 @@ class TheProofCheck(unittest.TestCase):
         # The first run fetches the tools, so the others find them in place.
         cls.answers = {"every rule proved": SCENARIOS["every rule proved"].run()}
         rest = [name for name in SCENARIOS if name not in cls.answers]
-        with concurrent.futures.ThreadPoolExecutor(min(8, os.cpu_count() or 2)) as pool:
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
             cls.answers.update(zip(rest, pool.map(lambda name: SCENARIOS[name].run(), rest)))
 
     def test_each_scenario(self):
