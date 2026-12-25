@@ -1,5 +1,5 @@
 ---
 type: regex
 flags: i
-pattern: 'proof|prove'
+pattern: '\b(un)?pro(of|ofs|ve|ved|ven)\b'
 ---

@@ -71,8 +71,23 @@ def broken_shell(trace):
     return False
 
 
-def keep_traces(result, out):
-    """Move each run's trace beside the result, out of the temporary folder claude keeps for it."""
+def discard(folder):
+    """Remove a folder claude kept. It leaves folders there read-only, or with no permission at all."""
+    try:
+        folder.chmod(0o700)
+        # From the top, so a folder is opened before the walk goes into it.
+        for parent, names, _ in os.walk(folder):
+            for name in names:
+                path = os.path.join(parent, name)
+                if not os.path.islink(path):
+                    os.chmod(path, 0o700)
+        shutil.rmtree(folder)
+    except OSError as error:
+        print(f"Could not remove {folder}: {error}", file=sys.stderr)
+
+
+def keep_traces(result, out, keep):
+    """Copy each run's trace beside the result, then remove claude's temporary folder unless asked to keep it."""
     kept = []
     for case in result["cases"]:
         for number, run in enumerate(case["arms"]["with"], 1):
@@ -80,8 +95,8 @@ def keep_traces(result, out):
             if trace.is_file():
                 kept.append(out / f"{case['name']}-{number}.jsonl")
                 shutil.copy(trace, kept[-1])
-                if trace.parents[1].name.startswith("claude-eval-"):
-                    shutil.rmtree(trace.parents[1], ignore_errors=True)
+                if not keep and trace.parents[1].name.startswith("claude-eval-"):
+                    discard(trace.parents[1])
     return kept
 
 
@@ -148,7 +163,7 @@ def main():
         result = json.loads((out / "aggregate-result.json").read_text())
     except (OSError, ValueError) as error:
         sys.exit(f"claude plugin eval left no result (exit {code}): {error}")
-    traces = keep_traces(result, out)
+    traces = keep_traces(result, out, "--keep-temp" in more)
     if whole:
         new = record(ROOT, result, before, traces)
         (ROOT / "evals" / "result.json").write_text(json.dumps(new, indent=2) + "\n")

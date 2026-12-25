@@ -17,8 +17,13 @@ spec = importlib.util.spec_from_file_location("evals_run", ROOT / "evals" / "run
 run = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(run)
 
-# One whole run of each case, as claude plugin eval 2.1.358 reported it, cut to what record() reads.
-RESULT = json.loads((ROOT / "tests" / "data" / "eval-result.json").read_text())
+# One whole run of each case, shaped as claude plugin eval 2.1.358 reports it, cut to what record() reads.
+RESULT = {
+    "claudeVersion": "2.1.358",
+    "partial": False,
+    "suite": {"modelOverride": run.MODEL},
+    "cases": [{"name": name, "arms": {"with": [{"passed": True, "error": None}]}} for name in run.cases(ROOT)],
+}
 
 
 def record(root, result, ran_with=None, said="Stage 1 Idea", traces=None):
@@ -104,6 +109,31 @@ class TheCheck(unittest.TestCase):
             self.assertIn("cannot be read", "".join(run.refusals(self.root)), text[:60])
         file.unlink()
         self.assertIn("cannot be read", "".join(run.refusals(self.root)))
+
+
+class TheTraces(unittest.TestCase):
+    """Bug: claude leaves its temporary folder read-only, so removing it failed without a word."""
+
+    def kept(self, keep):
+        temp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: run.discard(temp))
+        folder = temp / "claude-eval-2fRbCP"
+        for name in ("out", "config", "sealed"):
+            (folder / name).mkdir(parents=True)
+        (folder / "out" / "trace.jsonl").write_text("{}\n")
+        # The modes claude 2.1.358 leaves behind.
+        (folder / "sealed").chmod(0)
+        folder.chmod(0o500)
+        result = {"cases": [{"name": "a", "arms": {"with": [{"tracePath": str(folder / "out" / "trace.jsonl")}]}}]}
+        traces = run.keep_traces(result, temp, keep)
+        self.assertEqual([trace.read_text() for trace in traces], ["{}\n"])
+        return folder.exists()
+
+    def test_the_folder_claude_leaves_is_removed(self):
+        self.assertFalse(self.kept(False))
+
+    def test_it_stays_when_the_person_asked_to_keep_it(self):
+        self.assertTrue(self.kept(True))
 
 
 class TheRecord(unittest.TestCase):
