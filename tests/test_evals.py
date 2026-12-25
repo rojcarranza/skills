@@ -112,7 +112,7 @@ class TheCheck(unittest.TestCase):
 
 
 class TheTraces(unittest.TestCase):
-    """Bug: claude leaves its temporary folder read-only, so removing it failed without a word."""
+    """claude leaves its temporary folder read-only, so a plain removal fails and leaves it in place."""
 
     def kept(self, keep):
         temp = pathlib.Path(tempfile.mkdtemp())
