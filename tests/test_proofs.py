@@ -166,6 +166,9 @@ SCENARIOS = {
         1, 'case "1000 400 601": Lean says "600", the shipped program says "601"',
         edits=[("bin/refund.sh", '"$asked" -lt "$left"', '"$asked" -le "$paid"')],
     ),
+    "a shipped program that ends without a line end": Scenario(
+        0, "12 cases agree", files={"proofs/cases/R1.sh": "printf %s \"$(sh bin/refund.sh)\"\n"}
+    ),
     "a shipped program that skips a case": Scenario(
         1, "12 cases went in and the program side gave 11 answers", edits=[("bin/refund.sh", "while read", "read -r _\nwhile read")]
     ),

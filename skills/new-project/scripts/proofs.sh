@@ -147,9 +147,9 @@ lean_cases() {
   tr -d '\r' <"proofs/cases/$1.txt" | grep -v '^[[:space:]]*$' >"$work/cases" || { why="proofs/cases/$1.txt holds no case"; return 1; }
   (cd proofs && lake env lean --run "cases/$1.lean") <"$work/cases" >"$work/lean.raw" 2>"$work/lean.err" || {
     why="proofs/cases/$1.lean failed: $(cat "$work/lean.err" "$work/lean.raw" | head -1)"; return 1; }
-  tr -d '\r' <"$work/lean.raw" >"$work/lean.out"
   sh "proofs/cases/$1.sh" <"$work/cases" >"$work/program.raw" 2>"$work/program.err" || { why="proofs/cases/$1.sh failed: $(tail -1 "$work/program.err")"; return 1; }
-  tr -d '\r' <"$work/program.raw" >"$work/program.out"
+  # Also ends the last line where a program did not.
+  for side in lean program; do awk '{ gsub(/\r/, ""); print }' "$work/$side.raw" >"$work/$side.out"; done
   count=$(awk 'END { print NR }' "$work/cases")
   for side in lean program; do
     lines=$(awk 'END { print NR }' "$work/$side.out")
