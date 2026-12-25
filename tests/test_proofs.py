@@ -192,6 +192,11 @@ SCENARIOS = {
         files={"stub/curl": '#!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" != -o ] || echo swapped >"$2"; shift; done\n'},
         env={"NEW_PROJECT_TOOLS": "fresh-tools"},
     ),
+    # Stands in for a second check that ends and takes TLC's unpacked modules with it.
+    "a shared temporary folder that another check empties": Scenario(
+        0, "ok       R2   TLA+  no order of events breaks it", args=("R2",),
+        env={"JAVA_TOOL_OPTIONS": "-Djava.io.tmpdir=/dev/null"},
+    ),
     # Stands in for a full disk: the download arrives and cannot be put in its place.
     "a download that cannot be kept": Scenario(
         1, "REFUSED  R2   TLA+  could not write", args=("R2",),

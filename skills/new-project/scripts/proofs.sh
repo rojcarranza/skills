@@ -163,10 +163,12 @@ lean_cases() {
   return 1
 }
 
+# TLC unpacks its own modules into Java's temporary folder and deletes them when it ends, so runs
+# that share the folder take them from each other.
 run_tlc() { # config, log
   rm -rf "$work/tla"; mkdir "$work/tla"
   cp proofs/tla/*.tla "$work/tla/"; cp "proofs/tla/$1" "$work/tla/run.cfg"
-  (cd "$work/tla" && java -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers auto -metadir "$work/tla/states" -config run.cfg "$spec") >"$2" 2>&1
+  (cd "$work/tla" && java -XX:+UseParallelGC -Djava.io.tmpdir="$work" -cp "$jar" tlc2.TLC -workers auto -metadir "$work/tla/states" -config run.cfg "$spec") >"$2" 2>&1
 }
 
 tla_proof() {
