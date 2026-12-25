@@ -1,4 +1,4 @@
-"""What people install from here: the skill, its templates, the workflow and the runbook."""
+"""What people install from here: the skills, its templates, the workflow and the runbook."""
 
 import json
 import os
@@ -36,14 +36,35 @@ class TheSkill(unittest.TestCase):
             self.assertLess(len(file.read_text().splitlines()), 200)
 
     def test_every_file_it_names_is_in_the_folder(self):
-        """Intent: the skill is installed as one folder, so a file it sends an agent to is in it."""
-        for file in [SKILL / "SKILL.md", *(SKILL / "references").glob("*.md")]:
-            for name in re.findall(r"`((?:references|assets|scripts)/[^`<]*)`", file.read_text()):
-                self.assertTrue((SKILL / name).exists(), f"{file.name} names {name}")
+        """Intent: a skill is installed as one folder, so a file it sends an agent to is in it."""
+        for skill in (ROOT / "skills").iterdir():
+            for file in [skill / "SKILL.md", *(skill / "references").glob("*.md")]:
+                for name in re.findall(r"`((?:references|assets|scripts)/[^`<]*)`", file.read_text()):
+                    self.assertTrue((skill / name).exists(), f"{skill.name}/{file.name} names {name}")
+
+    def test_verify_code_keeps_the_notices_of_what_it_adapts(self):
+        """Intent: the folder installed alone keeps the notices of Lauren Tan and Infinitary Labs, Inc."""
+        notices = (ROOT / "skills" / "verify-code" / "LICENSE").read_text()
+        for holder in ("Copyright (c) 2026 Lauren Tan", "Copyright (c) 2026 Infinitary Labs, Inc."):
+            self.assertIn(holder, notices)
+        self.assertIn("The above copyright notice and this permission notice shall be included", notices)
+
+    def test_verify_code_checks_out_with_line_ends_sh_can_run(self):
+        """Intent: it runs on Windows, where Git may turn a script's line ends into CRLF.
+
+        The folder alone, as installed, keeps its own rule.
+        """
+        skill = ROOT / "skills" / "verify-code"
+        files = {p.relative_to(skill).as_posix(): p.read_text() for p in skill.rglob("*") if p.is_file()}
+        scripts = sorted(name for name in files if name.endswith(".sh"))
+        self.assertIn("scripts/check.sh", scripts)
+        with Project(files) as project:
+            said = project.git("check-attr", "eol", "--", *scripts)
+        self.assertEqual(said.splitlines(), [f"{name}: eol: lf" for name in scripts])
 
     def test_no_command_is_installed_as_a_skill(self):
         """Intent: /firstmate is a Claude Code command, so no other agent installs it as a skill."""
-        self.assertEqual([p.parent.name for p in ROOT.rglob("SKILL.md")], ["new-project"])
+        self.assertEqual(sorted(p.parent.name for p in ROOT.rglob("SKILL.md")), ["new-project", "verify-code"])
 
 
 class TheCommand(unittest.TestCase):

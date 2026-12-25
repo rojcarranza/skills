@@ -5,15 +5,18 @@ Skills for coding agents. Each is a folder of instructions and small scripts tha
 | Skill | What it does |
 |---|---|
 | [`new-project`](skills/new-project/SKILL.md) | Takes a new idea to a released project, one approved stage at a time, with its state machines checked in TLA+ and its core rules proved in Lean 4. |
+| [`verify-code`](skills/verify-code/SKILL.md) | Checks code you already have against rules that must always hold, with TLA+, Lean 4 or a run of the real app. |
 
 ## Install
 
 ```bash
 npx skills add rojcarranza/skills --skill new-project -g
+npx skills add rojcarranza/skills --skill verify-code -g
 ```
 
 Without `-g` it goes into the current project alone. Add `-a claude-code`, `-a codex`, `-a github-copilot`, `-a gemini-cli` or `-a opencode` to pick one agent.
 Then tell your agent about the idea, or type `/new-project` in Claude Code.
+For `verify-code`, ask your agent to verify some code, or type `/verify-code`.
 
 ## new-project
 
@@ -61,6 +64,35 @@ Stage 1 adds three files, and they run on every pull request:
 - The cases compare the program with Lean on the inputs somebody wrote down, not on every input.
 - Tested on Linux and macOS. Windows is untested.
 
+## verify-code
+
+It works on a project that already has code, with no planning documents.
+The rules live in `proofs/RULES.md`, each in one plain sentence with its tool, the files it covers and the commit last checked.
+
+| Tool | Used for | What a pass means |
+|---|---|---|
+| TLA+ | Orders of events | No order breaks the rule in the spec, up to its size, and the code refuses the order that breaks a weaker design |
+| Lean 4 | Logic for every input | Proved for the definitions in Lean, which agree with the program on the cases |
+| Run | What only the running app shows | The app did it right in one run, and left evidence |
+| Test | A prover for the project's language, a bounded check or a property test | What that method says |
+
+```mermaid
+flowchart LR
+  W["Rule in plain words"] --> T["Pick the tool"] --> C["Write the check"]
+  C --> B["Break the code<br/>see it refuse"] --> R["Run on the code as it is"]
+  R -->|covered files change| U["in sync, updated,<br/>bug or blocked"]
+```
+
+The agent writes files and leaves every commit to you. It asks once per project whether `proofs/` may be committed.
+
+The check needs Git, a shell and, for TLA+, Java 11 or newer. Lean is fetched into `~/.cache/verify-code` the first time a rule needs it (660 MB, 3.3 GB on disk).
+
+Limits:
+
+- A Lean proof is about the Lean definitions. The cases tie it to the program on the inputs somebody wrote down.
+- A run of the app and a test show only the cases they ran. The check cannot tell that such a script can fail: the skill has the agent break the code and see it.
+- On Windows it runs in WSL and in Git Bash. Lean has no download for Windows itself, so in Git Bash a Lean rule needs [elan](https://github.com/leanprover/elan) installed, or WSL.
+
 ## For Infinitary
 
 [`infinitary/new-project`](infinitary/new-project/guide.md) is a one-page runbook that has the first mate run the stages as tasks, one at a time.
@@ -75,5 +107,7 @@ Claude Code reads its description in every session and can run the command on it
 `new-project` takes ideas from these projects and depends on none of them. Each stage file names its sources.
 
 [mattpocock/skills](https://github.com/mattpocock/skills), [obra/superpowers](https://github.com/obra/superpowers), [github/spec-kit](https://github.com/github/spec-kit), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec), [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD), [compound-engineering-plugin](https://github.com/EveryInc/compound-engineering-plugin), [gotalab/cc-sdd](https://github.com/gotalab/cc-sdd), [kunchenguid/vision](https://github.com/kunchenguid/vision), [cedar-spec](https://github.com/cedar-policy/cedar-spec), [etcd-io/raft](https://github.com/etcd-io/raft).
+
+`verify-code` adapts Lauren Tan's verification skills in [pstack](https://github.com/cursor/plugins/tree/3f7f415a493a0d5d42c8a178469f0146e8e7f6a1/pstack), the formal verification runbook of Infinitary, and the proof check of `new-project`. Its folder keeps their notices.
 
 MIT licensed.
