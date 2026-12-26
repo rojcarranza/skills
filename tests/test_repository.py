@@ -107,6 +107,26 @@ class TheTemplates(unittest.TestCase):
                 self.assertIn(next_piece, project.run("plan-first.sh", "status")[1])
 
 
+    def test_the_tables_of_the_joining_page_pass_the_check(self):
+        """Intent: an agent that copies the page's tables into a small project's one document can join it."""
+        page = (SKILL / "references" / "existing-code.md").read_text()
+        rules, pieces = (re.search(rf"## {name}\n\n((?:\|.*\n)+)", page)[1] for name in ("Covers", "Pieces"))
+        vision = (
+            "# Shop\n\nStatus: approved 2026-12-27\nSize: small\nJoined: 2026-12-27\n\n"
+            f"## Rules to prove\n\n{rules}\n## Pieces\n\n{pieces}"
+        )
+        code = {"src/refund.py": "1\n", "src/ship/van.py": "1\n", "src/orders/new.py": "1\n", "src/ui.py": "1\n"}
+        with Project(code) as project:
+            project.branch({"VISION.md": vision, **CHECK})
+            judged, said = project.run("plan-first.sh", "guard", "main")
+            self.assertEqual(judged, 0, said)
+            project.git("switch", "-q", "main")
+            project.git("merge", "-q", "change")
+            said = project.run("plan-first.sh", "status")[1]
+            self.assertIn("next is piece 2, Prove R1 (rules R1).", said)
+            self.assertIn("  R2  src/ship/,src/orders/*.py\n", said)
+
+
 class TheWorkflow(unittest.TestCase):
     """Intent: the check runs on every pull request, and one that edits a script is judged by the old copy.
 

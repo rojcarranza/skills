@@ -19,4 +19,14 @@ Never copy the skill's words here or into a brief.
 7. After the last piece, start the release stage. Close the parent when its retro merges.
 8. If the captain asks to build early, tell them which merge the build still waits for, and offer to have the open stage's crewmate write the skip for it.
 
+## A project that already has code
+
+1. File one task, "Bring <project> under new-project", in that project's repository.
+   Its brief gives the captain's own words and says: "Use the new-project skill. This project already has code, so follow its page for that."
+2. Let its merge wait for the captain. The merge card shows every rule's sentence, which code it covers, and which rules have no proof yet.
+3. Other tasks in that project keep running, before and after the merge. Those with an open pull request update their branch once it has merged.
+4. File one task for each open piece of its build plan, when the captain wants that proof or a fix needs it.
+   If a crewmate reports that its fix touches unproved code, give that same task the proof as well, or put the wait on the proof's task.
+   Only the captain lets such a fix go first.
+
 If a crewmate says it has no such skill, tell the captain. It installs with `npx skills add rojcarranza/skills -g`.

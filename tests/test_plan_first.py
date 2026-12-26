@@ -8,7 +8,7 @@ import concurrent.futures
 import itertools
 import unittest
 
-from project import APPROVED, CHECK, DRAFT, Project, documents
+from project import APPROVED, CHECK, DRAFT, OLD_CODE, Project, documents, joined_documents
 
 CODE = {"package.json": "{}\n", "src/app.ts": "export {}\n"}
 SMALL = (
@@ -255,6 +255,174 @@ class DuringTheBuild(unittest.TestCase):
             code, said = project.run("plan-first.sh", "guard", "main")
         self.assertEqual(code, 2, said)
         self.assertIn("Bring the branch up to date", said)
+
+
+class Joining(unittest.TestCase):
+    """Intent: a project that already has code goes through the same stages, and joining never stops its work."""
+
+    def join(self, edits=(), extra=None, start=None):
+        with Project({**OLD_CODE, "docs/notes.md": "Notes\n", **(start or {})}) as project:
+            files = {**joined_documents(), **CHECK, **(extra or {})}
+            for name, old, new in edits:
+                self.assertIn(old, files[name])
+                files[name] = files[name].replace(old, new)
+            project.branch(files)
+            return project.run("plan-first.sh", "guard", "main")
+
+    def test_the_documents_and_the_check_go_in_together(self):
+        code, said = self.join()
+        self.assertEqual(code, 0, said)
+
+    def test_the_last_document_brings_the_check(self):
+        merged = {k: v for k, v in joined_documents().items() if k != "docs/BUILD-PLAN.md"}
+        code, said = self.join(start=merged)
+        self.assertEqual(code, 0, said)
+
+    def test_what_the_joining_change_is_refused_for(self):
+        vision, design, plan = "VISION.md", "docs/ARCHITECTURE.md", "docs/BUILD-PLAN.md"
+        refund = "`src/refund.py`"
+        for edits, extra, code, word in [
+            ([], {"src/ui.py": "2\n"}, 1, "src/ui.py"),
+            ([(design, refund, "src/refunds.py")], None, 1, "R1 covers src/refunds.py, which matches no code file"),
+            ([(design, refund, "src/refund.py, lib/")], None, 1, "R1 covers lib/, which matches no code file"),
+            ([(design, refund, "docs/notes.md")], None, 1, "R1 covers docs/notes.md, which matches no code file"),
+            ([(design, refund, "../other")], None, 2, "Git cannot read the paths"),
+            ([(design, refund, ":!src/ui.py")], None, 2, "R1 has a path that starts with a colon"),
+            ([(design, refund, "")], None, 2, "R1 names no path under Covers"),
+            ([(design, "| Covers |", "| Files |")], None, 2, 'no column named "covers"'),
+            ([(vision, "Joined: 2026-12-27", "Joined: last week")], None, 2, 'a day after "Joined:"'),
+            ([(design, refund, "none")], None, 0, "ok"),
+            ([(design, refund, "none"), (plan, "| [ ] | 2 |", "| [x] | 2 |")], None, 1, "R1 is named by a finished piece and covers none"),
+        ]:
+            with self.subTest(word=word, edits=edits):
+                got, said = self.join(edits, extra)
+                self.assertEqual(got, code, said)
+                self.assertIn(word, said)
+
+    def test_status_lets_the_work_go_on_until_the_check_is_in(self):
+        """Once the base branch has the check, it refuses code, so "status" may not say that work goes on."""
+        joining, stop = "its fixes and features go on as usual", "Build nothing yet"
+        vision = joined_documents()["VISION.md"]
+        for base, here, says, never in [
+            (OLD_CODE, {"VISION.md": vision.replace(APPROVED, DRAFT)}, joining, stop),
+            (OLD_CODE, {"VISION.md": vision}, joining, stop),
+            ({**OLD_CODE, "VISION.md": vision}, {}, joining, stop),
+            ({**OLD_CODE, **CHECK}, {"VISION.md": vision}, stop, joining),
+            (OLD_CODE, {"VISION.md": documents()["VISION.md"]}, stop, joining),
+        ]:
+            with self.subTest(base=sorted(base), here=here), Project(base) as project:
+                project.branch(here)
+                code, said = project.run("plan-first.sh", "status")
+                self.assertEqual(code, 0, said)
+                self.assertIn(says, said)
+                self.assertNotIn(never, said)
+
+    def test_status_names_the_code_that_still_waits(self):
+        with Project({**OLD_CODE, **CHECK, **joined_documents()}) as project:
+            said = project.run("plan-first.sh", "status")[1]
+            self.assertIn("  R1  src/refund.py\n  R2  src/ship/*.py,src/dock*\n", said)
+            project.commit(project.edit("docs/BUILD-PLAN.md", "[ ]", "[x]"))
+            said = project.run("plan-first.sh", "status")[1]
+            self.assertIn("a fix or a feature needs no piece.", said)
+            self.assertNotIn("R1", said)
+
+
+class EveryMixAfterJoining(unittest.TestCase):
+    """Rule: in a joined project, a change to code whose rule has no proof yet waits for that proof, and no
+    other change waits. In a project that did not join, a change with code finishes a piece.
+
+    Bounded: every mix of joined or not, R1 proved before or not, each set of the four code files touched, and the
+    piece the change finishes, on the real script.
+    """
+
+    def judge(self, mix):
+        joined, proved_before, touched, finishes = mix
+        base = {**OLD_CODE, **CHECK, **(joined_documents() if joined else documents())}
+        plan = base["docs/BUILD-PLAN.md"]
+        if proved_before:
+            plan = plan.replace("| [ ] | 2 |", "| [x] | 2 |")
+        change = {name: "2\n" for name in touched}
+        if finishes:
+            change["docs/BUILD-PLAN.md"] = plan.replace(f"| [ ] | {finishes} |", f"| [x] | {finishes} |")
+        with Project({**base, "docs/BUILD-PLAN.md": plan}) as project:
+            project.branch(change)
+            code, said = project.run("plan-first.sh", "guard", "main")
+        unproved = {"src/refund.py"} if not proved_before and finishes != 2 else set()
+        if finishes != 3:
+            unproved |= {"src/ship/van.py", "src/dock.py"}
+        finishes_one = finishes in (1, 3) or finishes == 2 and not proved_before
+        passes = not unproved & set(touched) if joined else finishes_one
+        return mix, code, 0 if passes else 1, said
+
+    def test_every_mix(self):
+        touches = [mix for size in range(1, 5) for mix in itertools.combinations(OLD_CODE, size)]
+        mixes = list(itertools.product((True, False), (True, False), touches, (None, 1, 2, 3)))
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            for mix, code, expected, said in pool.map(self.judge, mixes):
+                with self.subTest(mix=mix):
+                    self.assertEqual(code, expected, said)
+        self.assertEqual(len(mixes), 240)
+
+
+class AfterJoining(unittest.TestCase):
+    """Intent: a change cannot take code out from under an unproved rule and edit it in one go."""
+
+    def change(self, files, edits=(), base=None):
+        with Project({**OLD_CODE, **CHECK, **(base or joined_documents())}) as project:
+            files = dict(files)
+            for name, old, new in edits:
+                text = files.get(name) or (project.path / name).read_text()
+                self.assertIn(old, text)
+                files[name] = text.replace(old, new)
+            project.branch(files)
+            return project.run("plan-first.sh", "guard", "main")
+
+    def test_changes_that_try_to_free_themselves(self):
+        design = "docs/ARCHITECTURE.md"
+        refund, ui = "`src/refund.py`", {"src/ui.py": "2\n"}
+        off_the_list = (design, refund, "src/ui.py")
+        moved = {"src/refund.py": None, "src/money.py": "1\n"}
+        added = (design, "src/dock* |", "src/dock* |\n| R3 | The screen never shows a wrong amount. | Lean | src/ui.py |")
+        named = ("docs/BUILD-PLAN.md", "| 1 | R2 |", "| 1 | R2, R3 |")
+        for files, edits, code, word in [
+            ({"src/refund.py": "2\n"}, [off_the_list], 1, "touches src/refund.py, and its rule R1 has no proof yet"),
+            (ui, [(design, refund, "src/dock.py")], 1, "R1 no longer covers src/refund.py"),
+            (ui, [(design, refund, "none")], 1, "R1 no longer covers src/refund.py"),
+            (ui, [(design, refund, "src/refund.py, src/dock.py")], 0, "ok"),
+            (ui, [added, named], 1, "touches src/ui.py, and its rule R3 has no proof yet"),
+            (moved, [(design, refund, "src/money.py")], 1, "R1 has no proof yet"),
+            (moved, [], 1, "R1 covers src/refund.py, which matches no code file"),
+            ({"src/ship/bike.py": "1\n"}, [], 1, "touches src/ship/bike.py, and its rule R2"),
+            ({}, [(design, refund, "src/dock.py")], 0, "ok"),
+        ]:
+            with self.subTest(files=files, edits=edits):
+                got, said = self.change(files, edits)
+                self.assertEqual(got, code, said)
+                self.assertIn(word, said)
+
+    def test_a_change_cannot_mark_its_own_project_joined(self):
+        """Intent: the line is read on the base branch only."""
+        joined = joined_documents()
+        mine = {name: joined[name] for name in ("VISION.md", "docs/ARCHITECTURE.md")}
+        code, said = self.change({"src/ui.py": "2\n", **mine}, base=documents())
+        self.assertEqual(code, 1, said)
+        self.assertIn("marks no piece done", said)
+
+    def test_a_hidden_joined_line_does_not_count(self):
+        base = documents()
+        base["VISION.md"] += "\n<!--\nJoined: 2026-12-27\n-->\n"
+        code, said = self.change({"src/ui.py": "2\n"}, base=base)
+        self.assertEqual(code, 1, said)
+        self.assertIn("marks no piece done", said)
+
+    def test_a_joined_project_keeps_its_rules_and_pieces(self):
+        rule_1 = "| R1 | A customer never gets back more than they paid. | Lean | `src/refund.py` |\n"
+        code, said = self.change(
+            {"src/ui.py": "2\n"}, [("docs/ARCHITECTURE.md", rule_1, ""), ("docs/BUILD-PLAN.md", "| R1 |", "| none |")]
+        )
+        self.assertEqual(code, 1, said)
+        self.assertIn("Rule R1 is gone", said)
+        self.assertIn("Piece 2 no longer names rule R1", said)
 
 
 if __name__ == "__main__":

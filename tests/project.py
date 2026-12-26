@@ -60,6 +60,25 @@ CHECK = {
 }
 
 
+def joined_documents(status=APPROVED):
+    """The same shop as a project that had code before it was planned: R1 and R2 name their code."""
+    files = documents(status)
+    vision, design = files["VISION.md"], files["docs/ARCHITECTURE.md"]
+    for old, new in (
+        ("| Rule | In plain words | Tool |\n|---|---|---|\n", "| Rule | In plain words | Tool | Covers |\n|---|---|---|---|\n"),
+        ("| Lean |", "| Lean | `src/refund.py` |"),
+        ("| TLA+ |", "| TLA+ | src/ship/*.py, src/dock* |"),
+    ):
+        assert old in design, old
+        design = design.replace(old, new)
+    files["VISION.md"] = vision.replace("Size: medium\n", "Size: medium\nJoined: 2026-12-27\n")
+    files["docs/ARCHITECTURE.md"] = design
+    return files
+
+
+OLD_CODE = {name: "1\n" for name in ("src/refund.py", "src/ship/van.py", "src/dock.py", "src/ui.py")}
+
+
 class Project:
     def __init__(self, files=None):
         self.path = pathlib.Path(tempfile.mkdtemp(prefix="new-project-"))
