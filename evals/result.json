@@ -1,5 +1,5 @@
 {
-  "hash": "14a57403b6d5894939a73908c324e8b79a0541b9f74d38717bf72ceec63ebdeb",
+  "hash": "68e50d6778a42df67104048f145452df97af279c1f48f73069db5e78d92a1c4d",
   "model": "claude-sonnet-5-6",
   "claudeVersion": "2.1.358",
   "cases": {
@@ -12,6 +12,10 @@
       "runs": 3
     },
     "existing-app-stays-quiet": {
+      "passes": 3,
+      "runs": 3
+    },
+    "ios-app-asks-for-run-kit": {
       "passes": 3,
       "runs": 3
     },
