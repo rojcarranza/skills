@@ -7,7 +7,7 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 - Tests: `python3 -m unittest discover -s tests`
 - Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'` and `'test_evals.py'`
 - Install check: `python3 -m unittest discover -s tests -p 'test_install.py'` installs the skills with the real `npx skills` installer. It needs Node 22.20 or newer and the network, and fails without them.
-- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words or to `evals/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 18 sessions.
+- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words or to `evals/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 21 sessions.
 - Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh`
 
 The first run of `test_proofs.py` fetches Lean and the TLA+ tools into `~/.cache/new-project`: 660 MB to download, 3.3 GB on disk.
@@ -37,6 +37,7 @@ A change to the words of a skill or command is done when `python3 evals/run.py` 
 - In Claude Code 2.1.358 the agents' shell in these runs cannot write to the project folder, and reports a command that succeeded as exit code 1. Code written through the shell alone leaves no file, and an exit code in a trace says nothing.
 - The cases cover Claude Code alone, with `new-project` and `/firstmate`. `verify-code` has none.
 - The `/firstmate` case checks only that the command starts, not that it waits for a yes before it sends.
+- The iOS case checks that the agent asks for the owner's run kit when none is nearby, not that it follows one it finds.
 
 ## Names
 
