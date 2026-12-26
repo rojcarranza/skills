@@ -11,7 +11,7 @@ While it joins, stages 1 to 4 write the documents, and three things differ: the 
 1. **Read what is there** before you ask or write anything: the README, documents, code, tests, checks, specs, and the merged changes of the last months. Write down which document or file shows each fact.
 2. **Set the size** from the table in `1-idea.md`. A small project gets `VISION.md` alone, and no PRD.
 3. **Fill the stages.** Read the file of each stage you fill.
-   - A document that exists and still matches the code keeps its words. Give it the name the check reads, such as `docs/PRD.md`, and its `Status:` line.
+   - A document that exists and still matches the code keeps its words. Give it the name the check reads, such as `docs/PRD.md`, and its `Status:` line. If it has to move there from a folder other than `docs/`, move it in a change of its own, merged before the one that adds the check: the check counts the old file as code.
    - Where it no longer matches, correct it, and list for the owner what you changed.
    - Where it is missing, write what the project does today. Mark what only the owner knows as `[NEEDS CLARIFICATION: question]`, and ask it. Leave out the prototype round: the project itself is one.
 4. **Add the day** to `VISION.md`, on a line of its own under `Size:`, such as `Joined: 2026-12-27`.

@@ -48,12 +48,13 @@ size_at() {
     tolower($0) ~ /^size:[ \t]*small[ \t]*$/ { print "small"; exit }'
 }
 
-# The day a project that already had code came under this check. It loosens the check, so "guard"
-# asks the base branch alone: a change that adds the line cannot free itself.
+# Says "joined" for a project that had code before it came under this check. Only the line on the
+# base branch loosens "guard", so a change that adds it cannot free itself. The change's own line
+# has its Covers judged.
 joined_at() {
   read_at "$1" VISION.md | visible | tr -d '*`' | awk '
     tolower($0) ~ /^joined:/ {
-      if (tolower($0) ~ /^joined:[ \t]*[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][ \t]*$/) print $2
+      if (tolower($0) ~ /^joined:[ \t]*[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][ \t]*$/) print "joined"
       else print "!VISION.md needs a day after \"Joined:\", such as 2026-12-27"
       exit
     }'

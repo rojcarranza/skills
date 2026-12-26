@@ -291,6 +291,7 @@ class Joining(unittest.TestCase):
             ([(design, refund, "")], None, 2, "R1 names no path under Covers"),
             ([(design, "| Covers |", "| Files |")], None, 2, 'no column named "covers"'),
             ([(vision, "Joined: 2026-12-27", "Joined: last week")], None, 2, 'a day after "Joined:"'),
+            ([(vision, "Joined: 2026", "Joined:2026"), (design, refund, "lib/")], None, 1, "R1 covers lib/, which matches no code file"),
             ([(design, refund, "none")], None, 0, "ok"),
             ([(design, refund, "none"), (plan, "| [ ] | 2 |", "| [x] | 2 |")], None, 1, "R1 is named by a finished piece and covers none"),
         ]:
