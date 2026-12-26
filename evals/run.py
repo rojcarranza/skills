@@ -6,7 +6,7 @@
     python3 evals/run.py --keep-temp        other options go to claude plugin eval, and write no record
     python3 evals/run.py --check            say whether the record still holds, without a session
 
-Each run is a Claude session on your own sign-in: 18 for the whole suite.
+Each run is a Claude session on your own sign-in: 21 for the whole suite.
 """
 
 import argparse
