@@ -75,7 +75,7 @@ Stage 1 adds three files, or the last document does in a project that joins. The
 | `scripts/proofs.sh` | Runs every proof the design's rules have. |
 | `.github/workflows/plan-first.yml` | Runs both, with the base branch's copy, so a pull request that edits them is judged by the old ones. |
 
-`plan-first.sh` needs a shell, awk and Git. `proofs.sh` fetches Lean (660 MB, 3.3 GB on disk) and the TLA+ tools the first time a rule needs them, and TLA+ needs Java 11 or newer.
+`plan-first.sh` needs a shell, awk and Git. `proofs.sh` fetches Lean (660 MB, 3.3 GB on disk) and the TLA+ tools the first time a rule needs them, and TLA+ needs Java 11 or newer. In Claude Code's sandbox on a Mac, that is a full JDK: with only a runtime, TLC needs a port the sandbox refuses.
 
 ### Limits
 
@@ -108,7 +108,7 @@ flowchart LR
 
 The agent writes files and leaves every commit to you. It asks once per project whether `proofs/` may be committed.
 
-The check needs Git, a shell and, for TLA+, Java 11 or newer. Lean is fetched into `~/.cache/verify-code` the first time a rule needs it (660 MB, 3.3 GB on disk).
+The check needs Git, a shell and, for TLA+, Java 11 or newer. In Claude Code's sandbox on a Mac, that is a full JDK: with only a runtime, TLC needs a port the sandbox refuses. Lean is fetched into `~/.cache/verify-code` the first time a rule needs it (660 MB, 3.3 GB on disk).
 
 Limits:
 

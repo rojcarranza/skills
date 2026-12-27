@@ -141,6 +141,11 @@ def refusing_own_temporary_folder(*allowed):
     return ["sandbox-exec", "-p", f"(version 1)(allow default){said}"]
 
 
+# The start of a command that macOS refuses every port, as Claude Code's sandbox does. Empty on other systems, where
+# that sandbox gives each command a network of its own, in which a program may listen.
+REFUSING_PORTS = ["sandbox-exec", "-p", "(version 1)(allow default)(deny network*)"] if sys.platform == "darwin" else []
+
+
 OLD_CODE = {name: "1\n" for name in ("src/refund.py", "src/ship/van.py", "src/dock.py", "src/ui.py")}
 
 
@@ -185,9 +190,9 @@ class Project:
         assert old in text, f"{old!r} is not in {name}"
         return {name: text.replace(old, new)}
 
-    def run(self, script, *args, env=None):
+    def run(self, script, *args, env=None, within=()):
         done = subprocess.run(
-            ["sh", str(SCRIPTS / script), *args],
+            [*within, "sh", str(SCRIPTS / script), *args],
             cwd=self.path,
             env={**ENV, **(env or {})},
             capture_output=True,

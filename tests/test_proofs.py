@@ -10,10 +10,11 @@ import concurrent.futures
 import itertools
 import os
 import pathlib
+import shutil
 import tempfile
 import unittest
 
-from project import CHECK, DRAFT, SKILL, Project, documents, run_workflow
+from project import CHECK, DRAFT, REFUSING_PORTS, SKILL, Project, documents, run_workflow
 
 STARTER = SKILL / "assets" / "proofs"
 SHOP = """#!/bin/sh
@@ -42,8 +43,8 @@ def shop(done=(1, 2, 3)):
 
 
 class Scenario:
-    def __init__(self, code, *words, done=(1, 2, 3), edits=(), files=None, args=(), env=None):
-        self.code, self.words = code, words
+    def __init__(self, code, *words, done=(1, 2, 3), edits=(), files=None, args=(), env=None, within=()):
+        self.code, self.words, self.within = code, words, within
         self.files = shop(done)
         for name, old, new in edits:
             assert old in self.files[name], f"{old!r} is not in {name}"
@@ -58,7 +59,7 @@ class Scenario:
     def run(self):
         with Project(self.files) as project:
             with_stubs(project, self.env)
-            return project.run("proofs.sh", *self.args, env=self.env)
+            return project.run("proofs.sh", *self.args, env=self.env, within=self.within)
 
 
 def with_stubs(project, env):
@@ -89,6 +90,9 @@ run_cmd liftCoreM do
 KEPT_JAR = f"""#!/bin/sh
 while [ $# -gt 1 ]; do [ "$1" != -o ] || cp '{TOOLS}'/tla2tools-*.jar "$2"; shift; done
 """
+
+# A Java that has no compiler, as one installed only to run programs.
+RUNTIME_ONLY = {"stub/java": f"#!/bin/sh\nexec '{shutil.which('java')}' --limit-modules java.se,jdk.unsupported \"$@\"\n"}
 
 SCENARIOS = {
     "every rule proved": Scenario(
@@ -198,6 +202,18 @@ SCENARIOS = {
     "a shared temporary folder that another check empties": Scenario(
         0, "ok       R2   TLA+  no order of events breaks it", args=("R2",),
         env={"JAVA_TOOL_OPTIONS": "-Djava.io.tmpdir=/dev/null"},
+    ),
+    # Intent: a TLA+ rule can be checked in Claude Code's sandbox on a Mac, or the check says what stops it there. TLC
+    # opens a port when it starts, which that sandbox refuses, and the check once blamed the spec for it.
+    "no port to listen on": Scenario(
+        0, "ok       R2   TLA+  no order of events breaks it", args=("R2",), within=REFUSING_PORTS,
+    ),
+    "a broken rule with no port to listen on": Scenario(
+        1, "TLC refused it: Error: Invariant R2 is violated", args=("R2",), within=REFUSING_PORTS,
+        edits=[(R2, "AskPayment = TRUE", "AskPayment = FALSE")],
+    ),
+    "a Java without a compiler": Scenario(
+        0, "ok       R2   TLA+  no order of events breaks it", args=("R2",), files=RUNTIME_ONLY,
     ),
     # Stands in for a full disk: the download arrives and cannot be put in its place.
     "a download that cannot be kept": Scenario(
@@ -310,6 +326,15 @@ class TheProofCheck(unittest.TestCase):
                     self.assertEqual(code, scenario.code, said)
                     for word in scenario.words:
                         self.assertIn(word, said)
+
+    @unittest.skipUnless(REFUSING_PORTS, "only macOS refuses a program its port in Claude Code's sandbox")
+    def test_a_refused_port_is_not_blamed_on_the_spec(self):
+        """Intent: where the check cannot do without the port, it says so and how the owner can allow it."""
+        code, said = Scenario(1, args=("R2",), files=RUNTIME_ONLY, within=REFUSING_PORTS).run()
+        self.assertEqual(code, 1, said)
+        self.assertIn("REFUSED  R2   TLA+  TLC could not start: ", said)
+        self.assertIn("sandbox.network.allowLocalBinding", said)
+        self.assertNotIn("TLC refused it", said)
 
     def test_two_checks_that_fetch_the_tools_at_once(self):
         """The two downloads wait for each other, so both are on the disk when either is moved."""
