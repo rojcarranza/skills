@@ -11,6 +11,8 @@
 #
 # Needs Git, curl and, for TLA+, Java 11 or newer. Lean and the TLA+ tools are fetched once into
 # NEW_PROJECT_TOOLS, by default ~/.cache/new-project, and checked against the hashes below.
+# NEW_PROJECT_PLAN names a commit to read the rules and pieces from. Without it they are read from the files here,
+# which a .gitattributes file can make other than the committed text.
 # Exit 0 means no rule asked for is refused, though one may have no proof yet, 1 refused, 2 the check could not judge.
 set -eu
 
@@ -24,7 +26,7 @@ ALLOWED_AXIOMS="propext Classical.choice Quot.sound"
 stop() { echo "proofs: $*" >&2; exit 2; }
 
 here=$(cd "$(dirname "$0")" && pwd)
-plan() { sh "$here/plan-first.sh" "$@"; }
+plan() { sh "$here/plan-first.sh" "$1" "${NEW_PROJECT_PLAN:-}"; }
 cd "$(git rev-parse --show-toplevel)" || stop "this is not a Git repository"
 tools=${NEW_PROJECT_TOOLS:-${XDG_CACHE_HOME:-$HOME/.cache}/new-project}
 # macOS's mktemp ignores TMPDIR unless it is given a path, and a sandbox may allow no other temporary folder.

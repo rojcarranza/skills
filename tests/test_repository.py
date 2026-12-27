@@ -13,59 +13,64 @@ from project import CHECK, ENV, ROOT, SKILL, Project, documents, refusing_own_te
 
 RUNBOOK = ROOT / "infinitary" / "new-project"
 PLAN = "docs/BUILD-PLAN.md"
-# Marks piece 2 as not done again, in as many bytes as before.
-UNMARK = f"sed 's/^| .x. | 2 |/| [ ] | 2 |/' {PLAN} > plan\nmv plan {PLAN}\n"
-UNMARKING_FILTER = "filter.plan.smudge \"sed 's/^| .x. | 2 |/| [ ] | 2 |/'\"\n"
-# Ways for a script to unmark the piece so that `git reset --hard` leaves or makes the edit.
+SPECS = SKILL / "assets" / "proofs" / "tla"
+CONFIG = "proofs/tla/R2.cfg"
+# Has the config check another rule, in as many bytes as before.
+SWAP = f"sed 's/^INVARIANT R2/INVARIANT R1/' {CONFIG} > config\nmv config {CONFIG}\n"
+SWAPPING_FILTER = "filter.swap.smudge \"sed 's/^INVARIANT R2/INVARIANT R1/'\"\n"
+# Ways for a script to change the config so that `git reset --hard` leaves or makes the edit.
 HIDDEN_EDITS = {
-    "skip-worktree": f"git update-index --skip-worktree {PLAN}\n{UNMARK}",
+    "skip-worktree": f"git update-index --skip-worktree {CONFIG}\n{SWAP}",
     "the old file times": (
         "git config core.trustctime false\ngit config core.checkStat minimal\n"
-        f"touch -t 200001010000 {PLAN} stamp\ngit update-index --refresh\n{UNMARK}touch -r stamp {PLAN}\n"
+        f"touch -t 200001010000 {CONFIG} stamp\ngit update-index --refresh\n{SWAP}touch -r stamp {CONFIG}\n"
     ),
     "a file monitor that saw nothing": (
         "printf '#!/bin/sh\\nprintf \"seen\\\\000\"\\n' > .git/monitor\nchmod +x .git/monitor\n"
-        f"git config core.fsmonitor .git/monitor\ngit update-index --fsmonitor\ngit status\n{UNMARK}"
+        f"git config core.fsmonitor .git/monitor\ngit update-index --fsmonitor\ngit status\n{SWAP}"
     ),
     "a commit in place of the judged one": (
-        f"judged=$(git rev-parse HEAD)\n{UNMARK}git commit -qam later\n"
+        f"judged=$(git rev-parse HEAD)\n{SWAP}git commit -qam later\n"
         'later=$(git rev-parse HEAD)\ngit reset -q --hard "$judged"\ngit replace "$judged" "$later"\n'
     ),
     "another text in Git's own store": (
         "kept() { echo \".git/objects/$(echo \"$1\" | sed 's|^..|&/|')\"; }\n"
-        f"old=$(kept \"$(git rev-parse HEAD:{PLAN})\")\n{UNMARK}"
-        f'new=$(kept "$(git hash-object -w {PLAN})")\nrm -f "$old"\ncp "$new" "$old"\n'
+        f"old=$(kept \"$(git rev-parse HEAD:{CONFIG})\")\n{SWAP}"
+        f'new=$(kept "$(git hash-object -w {CONFIG})")\nrm -f "$old"\ncp "$new" "$old"\n'
     ),
     "a hook": (
-        f"mkdir -p .git/hooks\ncat > .git/hooks/post-index-change <<'HOOK'\n#!/bin/sh\n{UNMARK}HOOK\n"
+        f"mkdir -p .git/hooks\ncat > .git/hooks/post-index-change <<'HOOK'\n#!/bin/sh\n{SWAP}HOOK\n"
         "chmod +x .git/hooks/post-index-change\n"
     ),
     "a filter of the repository": (
-        f"mkdir -p .git/info\necho '{PLAN} filter=plan' > .git/info/attributes\n"
-        f"git config {UNMARKING_FILTER}rm {PLAN}\n"
+        f"mkdir -p .git/info\necho '{CONFIG} filter=swap' > .git/info/attributes\n"
+        f"git config {SWAPPING_FILTER}rm {CONFIG}\n"
     ),
     "a filter of the person": (
-        f"echo '{PLAN} filter=plan' > \"$RUNNER_TEMP/attributes\"\n"
+        f"echo '{CONFIG} filter=swap' > \"$RUNNER_TEMP/attributes\"\n"
         'git config --global core.attributesFile "$RUNNER_TEMP/attributes"\n'
-        f"git config --global {UNMARKING_FILTER}rm {PLAN}\n"
+        f"git config --global {SWAPPING_FILTER}rm {CONFIG}\n"
     ),
     "a hook of the person": (
-        f"mkdir \"$RUNNER_TEMP/hooks\"\ncat > \"$RUNNER_TEMP/hooks/post-index-change\" <<'HOOK'\n#!/bin/sh\n{UNMARK}HOOK\n"
+        f"mkdir \"$RUNNER_TEMP/hooks\"\ncat > \"$RUNNER_TEMP/hooks/post-index-change\" <<'HOOK'\n#!/bin/sh\n{SWAP}HOOK\n"
         'chmod +x "$RUNNER_TEMP/hooks/post-index-change"\ngit config --global core.hooksPath "$RUNNER_TEMP/hooks"\n'
     ),
     "an encoding of the person": (
         "mkdir -p \"$XDG_CONFIG_HOME/git\"\n"
-        "echo '*.md working-tree-encoding=UTF-16' > \"$XDG_CONFIG_HOME/git/attributes\"\nrm docs/*.md\n"
+        "echo '*.cfg working-tree-encoding=UTF-16' > \"$XDG_CONFIG_HOME/git/attributes\"\nrm proofs/tla/*.cfg\n"
     ),
     "an encoding in a new file": (
-        "echo '*.md working-tree-encoding=UTF-16' > docs/.gitattributes\nrm docs/*.md\n"
+        "echo '*.cfg working-tree-encoding=UTF-16' > proofs/tla/.gitattributes\nrm proofs/tla/*.cfg\n"
     ),
 }
+# What Git itself can change in a file it writes, by an attribute that a pull request commits. A filter needs a
+# program from the settings, which no commit holds.
+CONVERSIONS = ("working-tree-encoding=UTF-16", "working-tree-encoding=UTF-32", "ident", "text eol=crlf")
 # Infinitary refuses a runbook with any other kind of file (its 0.8 release).
 RUNBOOK_FILES = {
     ".md", ".txt", ".json", ".html", ".css", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp",
 }
-# With its text gone from Git's store, the plan cannot be read as committed at all.
+# With its text gone from Git's store, the config cannot be read as committed at all.
 REFUSED = {"another text in Git's own store": "the committed files cannot be read back after proofs/setup.sh"}
 
 
@@ -311,7 +316,7 @@ class TheWorkflow(unittest.TestCase):
         writes = (
             'echo "exit 0" > "$RUNNER_TEMP/check/proofs.sh"\n',
             'echo "exit 0" > "$RUNNER_TEMP/check/plan-first.sh"\n',
-            UNMARK,
+            f"sed 's/^| .x. | 2 |/| [ ] | 2 |/' {PLAN} > plan\nmv plan {PLAN}\n",
             'echo "exit 0" > scripts/proofs.sh\ngit commit -qam later\ngit update-ref refs/remotes/origin/main HEAD\n',
         )
         mixes = [mix for size in range(len(writes) + 1) for mix in itertools.combinations(writes, size)]
@@ -332,9 +337,10 @@ class TheWorkflow(unittest.TestCase):
         self.assertEqual(len(mixes), 16)
 
     def test_a_setup_script_cannot_hide_its_edit_from_git(self):
-        """Intent: a setup script once unmarked a finished piece behind Git's back, and its missing proof passed.
+        """Intent: a setup script once changed a committed file behind Git's back, and the check judged its text.
 
-        Rule: the check reads the plan as committed, however that script hid its edit from Git.
+        Rule: the check reads the proofs as committed, however that script hid its edit from Git. The config
+        as committed is refused for the broken setup that is missing beside it, the edited one for its rule.
         """
         for name, script in HIDDEN_EDITS.items():
             with self.subTest(name), tempfile.TemporaryDirectory() as own:
@@ -342,14 +348,45 @@ class TheWorkflow(unittest.TestCase):
                     project.branch({
                         "src/app.ts": "\n",
                         "proofs/setup.sh": f"set -e\n{script}echo the setup ran\n",
-                        **project.edit(PLAN, "| [ ] | 2 |", "| [x] | 2 |"),
+                        **{f"proofs/tla/{file}": (SPECS / file).read_text() for file in ("Order.tla", "R2.cfg")},
+                        **project.edit(PLAN, "| [ ] | 3 |", "| [x] | 3 |"),
                     })
                     # The person's settings are these, not those of whoever runs the tests.
                     passed, said = run_workflow(
                         project, {"GIT_CONFIG_GLOBAL": f"{own}/config", "XDG_CONFIG_HOME": own}
                     )
                 self.assertIn("the setup ran", said)
-                self.assertIn(REFUSED.get(name, "proofs/Rules/R1.lean is missing, and piece 2 is marked done"), said)
+                self.assertIn(REFUSED.get(name, "proofs/tla/R2.broken.cfg is missing"), said)
+                self.assertFalse(passed, said)
+
+    def test_a_committed_attribute_does_not_change_the_plan_the_check_reads(self):
+        """Intent: a pull request once committed an encoding that garbled the plan on checkout, and its missing
+        proof passed.
+
+        Rule: the check reads the rules and pieces as committed, whatever text a committed attribute has Git
+        write in their files. Every conversion of Git's own, set in either folder, with a setup script and
+        without one. With "ident" the committed comment before the pieces ends on its line, and the one in
+        the file ends after them.
+        """
+        for conversion, folder, setup in itertools.product(CONVERSIONS, ("", "docs/"), (False, True)):
+            with self.subTest(conversion=conversion, folder=folder, setup=setup):
+                with Project({**CHECK, **documents()}) as project:
+                    plan = project.edit(PLAN, "| [ ] | 2 |", "| [x] | 2 |")[PLAN]
+                    plan = plan.replace("| Done |", "<!-- $Id:-->$\n\n| Done |") + "\n-->\n"
+                    script = {"proofs/setup.sh": "echo the setup ran\n"} if setup else {}
+                    project.branch({"src/app.ts": "\n", PLAN: plan, **script})
+                    # On its own, or "git add" would convert the documents too.
+                    project.write({f"{folder}.gitattributes": f"*.md {conversion}\n"})
+                    project.git("add", f"{folder}.gitattributes")
+                    project.git("commit", "-q", "-m", "attributes")
+                    # As a new checkout has them.
+                    for file in documents():
+                        (project.path / file).unlink()
+                    project.git("checkout", "-q", "--", ".")
+                    self.assertNotEqual((project.path / PLAN).read_bytes(), plan.encode())
+                    passed, said = run_workflow(project)
+                self.assertEqual("the setup ran" in said, setup, said)
+                self.assertIn("proofs/Rules/R1.lean is missing, and piece 2 is marked done", said)
                 self.assertFalse(passed, said)
 
 
