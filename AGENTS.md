@@ -5,9 +5,9 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 ## Commands
 
 - Tests: `python3 -m unittest discover -s tests`
-- Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'` and `'test_evals.py'`
+- Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'`, `'test_evals.py'` and `'test_onboard.py'`
 - Install check: `python3 -m unittest discover -s tests -p 'test_install.py'` installs the skills with the real `npx skills` installer. It needs Node 22.20 or newer and the network, and fails without them.
-- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words or to `evals/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 24 sessions.
+- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words or to `evals/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 30 sessions.
 - Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh`
 
 The first run of `test_proofs.py` fetches Lean and the TLA+ tools into `~/.cache/new-project`: 660 MB to download, 3.3 GB on disk.
@@ -21,6 +21,7 @@ Every pull request runs the tests on Linux and macOS.
 - `skills/<name>/` is a whole skill: people install that folder alone, so nothing in it may point outside it.
 - The pinned tools and check functions in `skills/verify-code/scripts/check.sh` are those of `skills/new-project/scripts/proofs.sh`. Change both together.
 - `skills/new-project/scripts/` is copied into other people's projects. It and `skills/verify-code/scripts/` stay plain POSIX shell with awk and Git, and works with both GNU and BSD tools.
+- `skills/onboard/scripts/book.sh` runs in other people's projects under the same shell rules, and its page works opened from a file: no server, no key, no network.
 - A check that cannot read its input refuses. It never passes by default.
 - Each refusal of a check has a test that was seen failing with that refusal taken out.
 - `infinitary/<name>/` is a runbook. Infinitary accepts only text, JSON, HTML, CSS and pictures there, so programs stay in the skill.
@@ -35,7 +36,8 @@ A change to the words of a skill or command is done when `python3 evals/run.py` 
 - A case that fails is a finding about the words. Never loosen or drop a grader to pass.
 - A grader must be able to fail. A `file_exists` path with braces, such as `**/*.{py,js}`, matches nothing, so write one grader for each file type.
 - In Claude Code 2.1.358 the agents' shell in these runs cannot write to the project folder, and reports a command that succeeded as exit code 1. Code written through the shell alone leaves no file, and an exit code in a trace says nothing.
-- The cases cover Claude Code alone, with `new-project` and `/firstmate`. `verify-code` has none.
+- The cases cover Claude Code alone, with `new-project`, `onboard` and `/firstmate`. `verify-code` has none.
+- The `onboard` cases check that a wish for a book starts it, that it waits for a yes on the chapters, and that a plain question does not start it. No case builds a book, because the shell there cannot write.
 - The `/firstmate` case checks only that the command starts, not that it waits for a yes before it sends.
 - The joining case checks that the agent reads the joining page, writes the day and the finished first piece, and lets the waiting fix go on. It does not check that a rule or a path is the right one.
 - The iOS case checks that the agent asks for the owner's run kit when none is nearby, not that it follows one it finds.

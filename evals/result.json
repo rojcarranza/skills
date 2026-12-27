@@ -1,9 +1,13 @@
 {
-  "hash": "8b3f42a65833e7cd14df4a51cf90a800946838da10f8d10a82a2bc05c8286eb2",
+  "hash": "b9298e4707a748a379f0f15a44c67992473b27b2a099def1dfab56412e4cb4a2",
   "model": "claude-sonnet-5-6",
   "claudeVersion": "2.1.358",
   "cases": {
     "ask-first-mate-starts-command": {
+      "passes": 3,
+      "runs": 3
+    },
+    "book-request-starts-onboard": {
       "passes": 3,
       "runs": 3
     },
@@ -32,6 +36,10 @@
       "runs": 3
     },
     "new-idea-starts": {
+      "passes": 3,
+      "runs": 3
+    },
+    "question-about-code-stays-quiet": {
       "passes": 3,
       "runs": 3
     }
