@@ -446,16 +446,16 @@ class SeveralAtOnce(unittest.TestCase):
                 self.assertEqual("REFUSED  R3" in done.stderr, not repaired, done.stderr)
 
     def test_as_many_at_once_as_the_computer_allows(self):
-        """Four processors take two parts at once, two take one, and half of 8 GB holds one TLC."""
+        """Intent: rules run on all processors. Two take two parts at once, one takes one, and half of 8 GB holds one TLC."""
         # Each waits for the other for up to 30 seconds, so they pass only when they run together.
         meet = ('echo >"$MEET/$$"\ntries=0\nuntil [ "$(ls "$MEET" | wc -l)" -ge 2 ]; do\n'
                 '  tries=$((tries + 1)); [ "$tries" -lt 300 ] || { echo alone; exit 1; }; sleep 0.1\ndone\n')
         with tempfile.TemporaryDirectory() as place:
-            with computer(several(2, cases={"R1": meet, "R2": meet}), processors=4, MEET=place) as (project, env, _):
+            with computer(several(2, cases={"R1": meet, "R2": meet}), processors=2, MEET=place) as (project, env, _):
                 code, said = check(project.path, env)
                 self.assertEqual(code, 0, said)
         alone = 'mkdir "$CASES_LOG.lock" || exit 1\nsleep 0.3\nrmdir "$CASES_LOG.lock"\n'
-        with computer(several(4, cases={f"R{n}": alone for n in range(1, 5)}), processors=2) as (project, env, _):
+        with computer(several(4, cases={f"R{n}": alone for n in range(1, 5)}), processors=1) as (project, env, _):
             code, said = check(project.path, env)
             self.assertEqual(code, 0, said)
         with computer(several(4), gigabytes=8, TLC_TAKES="0.3") as (project, env, folder):
@@ -466,7 +466,7 @@ class SeveralAtOnce(unittest.TestCase):
         """By the last run's seconds, on a computer that runs one part at a time."""
         takes = {"R1": 0, "R2": 1.2, "R3": 2.4}
         cases = {rule: f'echo {rule} >>"$CASES_LOG"\nsleep {seconds}\n' for rule, seconds in takes.items()}
-        with computer(several(3, cases=cases), processors=2) as (project, env, folder):
+        with computer(several(3, cases=cases), processors=1) as (project, env, folder):
             for _ in range(2):
                 (folder / "cases.log").unlink(missing_ok=True)
                 code, said = check(project.path, env)

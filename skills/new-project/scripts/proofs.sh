@@ -4,7 +4,7 @@
 #
 #   proofs.sh [--fresh] [rule]...    check every rule, or only the ones named
 #
-# Several rules are checked at once, as many as half the processors and half the memory allow, the longest first.
+# Several rules are checked at once, up to one for each processor and within half the memory, the longest first.
 # So a rule's cases must not need a port, a file or a folder that another rule's cases use at the same time.
 #
 # A design proof is TLC on both setups, or Lean's build, audit and kernel check. One that passed is saved in the tools
@@ -576,7 +576,7 @@ done 3<"$base/rules"
 # In megabytes, as measured on a project's proofs and replays.
 proof_memory=2300 cases_memory=600
 half_memory=$({ sysctl -n hw.memsize || awk '$1 == "MemTotal:" { print $2 * 1024 }' /proc/meminfo; } 2>/dev/null | awk 'NR == 1 { print int($1 / 2097152) }') || half_memory=""
-half_processors=$(($(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2) / 2))
+processors=$(getconf _NPROCESSORS_ONLN 2>/dev/null) || processors=1
 : "${half_memory:=0}"
 
 # One part always runs, however small the computer is. A part that is too big for what is free holds back those after
@@ -609,7 +609,7 @@ while [ -n "$waiting$running" ]; do
     if [ "$kind" = cases ] && [ "$tool" = Lean ] && [ ! -f "$base/$rule/proof.ok" ]; then left="$left $job"; continue; fi
     # Lake's builds in one folder write over each other.
     if [ "$kind" = proof ] && [ -s "$base/$rule/doubt" ] && [ -n "$lake" ]; then left="$left $job"; continue; fi
-    if [ "$count" -gt 0 ] && { [ "$count" -ge "$half_processors" ] || [ $((used + needs)) -gt "$half_memory" ]; }; then full=yes; fi
+    if [ "$count" -gt 0 ] && { [ "$count" -ge "$processors" ] || [ $((used + needs)) -gt "$half_memory" ]; }; then full=yes; fi
     if [ -n "$full" ]; then left="$left $job"; continue; fi
     [ ! -s "$base/$rule/doubt" ] || [ "$kind" != proof ] || lake=$job
     start "$kind" "$rule" "$tool"
