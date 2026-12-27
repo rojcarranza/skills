@@ -1,0 +1,14 @@
+#!/bin/sh
+# Stands in for macOS's mktemp in the agent runs. Given no path, that one uses the person's own temporary
+# folder whatever TMPDIR says, and the runs' sandbox refuses that folder.
+value=""
+for word; do
+  if [ -n "$value" ]; then value=""; continue; fi
+  case $word in
+    --*) ;;
+    -*[pt]) value=follows ;;
+    -*) ;;
+    *) exec /usr/bin/mktemp "$@" ;;
+  esac
+done
+exec /usr/bin/mktemp -p "${TMPDIR:-/tmp}" "$@"

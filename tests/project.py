@@ -1,10 +1,12 @@
 """A made-up project in a throwaway Git repository, for the checks to judge."""
 
+import json
 import os
 import pathlib
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -125,6 +127,18 @@ def run_workflow(project, env=None):
             if done.returncode:
                 return False, said
     return True, said
+
+
+def refusing_own_temporary_folder(*allowed):
+    """The start of a command that macOS refuses the person's own temporary folder, but for the folders named,
+    as Claude Code's sandbox does. Empty on other systems, whose mktemp follows TMPDIR."""
+    if sys.platform != "darwin":
+        return []
+    own = subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], check=True, capture_output=True, text=True).stdout.strip()
+    # The last rule that fits a path decides.
+    rules = [("deny", own), *(("allow", folder) for folder in allowed)]
+    said = "".join(f"({word} file-write* (subpath {json.dumps(os.path.realpath(path))}))" for word, path in rules)
+    return ["sandbox-exec", "-p", f"(version 1)(allow default){said}"]
 
 
 OLD_CODE = {name: "1\n" for name in ("src/refund.py", "src/ship/van.py", "src/dock.py", "src/ui.py")}

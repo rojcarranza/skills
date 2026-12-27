@@ -40,6 +40,7 @@ def words_hash(root):
     files = [*(root / "skills").rglob("*.md"), *(root / "commands").rglob("*.md")]
     files += [root / ".claude-plugin" / "plugin.json", root / "evals" / "run.py"]
     files += [p for case in cases(root) for p in (root / "evals" / case).rglob("*")]
+    files += (root / "eval-path").rglob("*")
     digest = hashlib.sha256()
     for name, file in sorted((p.relative_to(root).as_posix(), p) for p in files):
         if file.is_file() and not file.name.startswith("."):
@@ -75,6 +76,20 @@ def broken_shell(trace):
                 if BROKEN_SHELL.search(json.dumps(block.get("content"))):
                     return True
     return False
+
+
+def environment(given):
+    """The runs' environment, from the one this script was given."""
+    # A program that runs Claude Code may set these. A shell prefix or shell fails every command in the sandbox,
+    # and so does a long temporary folder, whose sockets cannot be made.
+    dropped = ("CLAUDE_CODE_SHELL_PREFIX", "CLAUDE_CODE_SHELL", "CLAUDE_CODE_TMPDIR")
+    env = {k: v for k, v in given.items() if k not in dropped}
+    # A login shell outside /bin or /usr may be hidden from the sandbox.
+    env["SHELL"] = "/bin/bash"
+    if sys.platform == "darwin":
+        # Not in evals/, which the sandbox hides from the runs.
+        env["PATH"] = f"{ROOT / 'eval-path'}{os.pathsep}{env['PATH']}"
+    return env
 
 
 def temp_folder(temp, home):
@@ -170,12 +185,7 @@ def main():
         command += ["--case", options.case]
     command += more
     whole = not (options.case or options.runs or more)
-    # A program that runs Claude Code may set these. A shell prefix or shell fails every command in the sandbox,
-    # and so does a long temporary folder, whose sockets cannot be made.
-    dropped = ("CLAUDE_CODE_SHELL_PREFIX", "CLAUDE_CODE_SHELL", "CLAUDE_CODE_TMPDIR")
-    env = {k: v for k, v in os.environ.items() if k not in dropped}
-    # A login shell outside /bin or /usr may be hidden from the sandbox.
-    env["SHELL"] = "/bin/bash"
+    env = environment(os.environ)
     temp = temp_folder(tempfile.gettempdir(), pathlib.Path.home())
     if temp:
         env["TMPDIR"] = temp

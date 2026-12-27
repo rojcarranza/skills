@@ -31,7 +31,8 @@ top=$(git rev-parse --show-toplevel 2>/dev/null) || stop "this is not a Git repo
 cd "$top" || stop "cannot enter $top"
 now=$(git rev-parse --verify -q 'HEAD^{commit}') || stop "this repository has no commit yet"
 book=onboard-book
-work=$(mktemp -d)
+# macOS's mktemp ignores TMPDIR unless it is given a path, and a sandbox may allow no other temporary folder.
+work=$(mktemp -d "${TMPDIR:-/tmp}/book.XXXXXX") || stop "cannot make a temporary folder in ${TMPDIR:-/tmp}"
 trap 'rm -rf "$work"' EXIT
 trap 'exit 2' HUP INT TERM
 tab=$(printf '\t')

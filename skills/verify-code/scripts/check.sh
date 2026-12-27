@@ -34,7 +34,8 @@ top=$(git rev-parse --show-toplevel) || stop "this is not a Git repository"
 cd "$top" || stop "cannot enter $top"
 [ -f proofs/RULES.md ] || stop "proofs/RULES.md is missing, so there is no rule to check"
 tools=${VERIFY_TOOLS:-${XDG_CACHE_HOME:-$HOME/.cache}/verify-code}
-work=$(mktemp -d)
+# macOS's mktemp ignores TMPDIR unless it is given a path, and a sandbox may allow no other temporary folder.
+work=$(mktemp -d "${TMPDIR:-/tmp}/check.XXXXXX") || stop "cannot make a temporary folder in ${TMPDIR:-/tmp}"
 launched=""
 # The app is stopped whatever ends the check, a failed step or an interrupt included.
 stop_app() {

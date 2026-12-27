@@ -33,7 +33,7 @@ jobs:
           node-version: 24
       - name: Lint the shell scripts
         if: runner.os == 'Linux'
-        run: shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh
+        run: shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp
       - name: Stage check, skill, workflow and runbook
         run: |
           python3 -m unittest discover -s tests -p 'test_plan_first.py'

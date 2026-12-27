@@ -6,12 +6,14 @@ is stale, shows a failed case or cannot be read is refused.
 
 import importlib.util
 import json
+import os
 import pathlib
 import shutil
+import subprocess
 import tempfile
 import unittest
 
-from project import ROOT
+from project import ROOT, refusing_own_temporary_folder
 
 spec = importlib.util.spec_from_file_location("evals_run", ROOT / "evals" / "run.py")
 run = importlib.util.module_from_spec(spec)
@@ -53,7 +55,7 @@ class TheCheck(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = pathlib.Path(temp.name)
-        for folder in ("skills", "commands", "evals", ".claude-plugin"):
+        for folder in ("skills", "commands", "evals", "eval-path", ".claude-plugin"):
             shutil.copytree(ROOT / folder, self.root / folder, ignore=shutil.ignore_patterns("results", "__pycache__"))
         three = json.loads(json.dumps(RESULT))
         for case in three["cases"]:
@@ -70,9 +72,10 @@ class TheCheck(unittest.TestCase):
     def test_any_change_to_the_words_or_cases_is_refused(self):
         stale = ["the skill words, commands or cases changed since the runs"]
         covered = [p for p in self.root.rglob("*") if p.is_file() and p.name != "result.json"
-                   and (p.suffix == ".md" or p.relative_to(self.root).parts[0] in ("evals", ".claude-plugin"))]
+                   and (p.suffix == ".md" or p.relative_to(self.root).parts[0] in ("evals", "eval-path", ".claude-plugin"))]
         for expected in ("skills/new-project/SKILL.md", "skills/verify-code/SKILL.md", "commands/firstmate.md",
-                         "evals/run.py", "evals/early-code-refused/fixture.sh", ".claude-plugin/plugin.json"):
+                         "evals/run.py", "evals/early-code-refused/fixture.sh", "eval-path/mktemp",
+                         ".claude-plugin/plugin.json"):
             self.assertIn(self.root / expected, covered)
         for file in covered:
             held = file.read_bytes()
@@ -196,6 +199,27 @@ class TheTemporaryFolder(unittest.TestCase):
         for private in ("/var/folders/ab/T", "/home/someone/tmp", "/tmpfiles"):
             self.assertIsNone(run.temp_folder(private, self.home), private)
         self.assertFalse((self.home / ".cache").exists())
+
+    def test_a_plain_mktemp_makes_it_where_the_runs_may_write(self):
+        """On a Mac the sandbox refused what a plain mktemp makes, and one agent's trial then ran in the owner's
+        project. These are the ways to call it with no path."""
+        env = {**run.environment(os.environ), "TMPDIR": str(self.home)}
+        sandbox = refusing_own_temporary_folder(self.home)
+        for words in ("", "-d", "-q -d", "-dq", "-t trial.XXXXXX", "-d -t trial.XXXXXX", "-dt trial.XXXXXX"):
+            with self.subTest(words):
+                done = subprocess.run([*sandbox, "sh", "-c", f"mktemp {words}"], env=env, capture_output=True, text=True)
+                made = pathlib.Path(done.stdout.strip())
+                self.assertEqual((done.returncode, made.parent), (0, self.home), done.stderr)
+                self.assertEqual(made.is_dir(), "d" in words)
+
+    def test_mktemp_keeps_to_a_path_it_is_given(self):
+        env = {**run.environment(os.environ), "TMPDIR": str(self.home / "other")}
+        (self.home / "other").mkdir()
+        for words in (f"-d {self.home}/a.XXXXXX", "-d a.XXXXXX", f"-d -p {self.home} a.XXXXXX", f"-dp {self.home} a.XXXXXX"):
+            with self.subTest(words):
+                done = subprocess.run(["sh", "-c", f"mktemp {words}"], env=env, cwd=self.home, capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(self.home.joinpath(done.stdout.strip()).parent, self.home)
 
 
 if __name__ == "__main__":

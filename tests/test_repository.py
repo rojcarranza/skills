@@ -2,10 +2,14 @@
 
 import itertools
 import json
+import os
+import pathlib
 import re
+import subprocess
+import tempfile
 import unittest
 
-from project import CHECK, ROOT, SKILL, Project, documents, run_workflow
+from project import CHECK, ENV, ROOT, SKILL, Project, documents, refusing_own_temporary_folder, run_workflow
 
 RUNBOOK = ROOT / "infinitary" / "new-project"
 # Infinitary refuses a runbook with any other kind of file (its 0.8 release).
@@ -126,6 +130,63 @@ class TheTemplates(unittest.TestCase):
             self.assertIn("  R2  src/ship/,src/orders/*.py\n", said)
 
 
+def no_rules():
+    files = documents()
+    files["docs/ARCHITECTURE.md"] = "# Design\n\nStatus: approved\n\n## Rules to prove\n\nNone: one page of text.\n"
+    files["docs/BUILD-PLAN.md"] = files["docs/BUILD-PLAN.md"].replace("| R1 |", "| none |").replace("| R2 |", "| none |")
+    return files
+
+
+class TheTemporaryFolder(unittest.TestCase):
+    """Intent: an agent can run these scripts in Claude Code's sandbox. On a Mac it allows TMPDIR and refuses the
+    person's own temporary folder, where each script ended with "mkdtemp failed"."""
+
+    RULES = "| Rule | In plain words | Tool | Covers | Checked |\n|---|---|---|---|---|\n| R1 | It adds up. | Test | a | - |\n"
+    # For each script: its arguments, a project it accepts, and what it then says.
+    SCRIPTS = {
+        "new-project/scripts/proofs.sh": ([], no_rules(), "ok: no rule to prove."),
+        "verify-code/scripts/check.sh": (
+            [], {"a": "1\n", "proofs/RULES.md": RULES, "proofs/cases/R1.sh": "true\n"},
+            "ok: every rule asked for passed its check.",
+        ),
+        "onboard/scripts/book.sh": (["start", "Shop"], {"README.md": "Shop\n"}, "onboard-book"),
+    }
+
+    def run_with(self, tmpdir, script):
+        """Runs a script on its project with this TMPDIR, None for unset, and says how it ended."""
+        args, files, _ = self.SCRIPTS[script]
+        env = {name: value for name, value in ENV.items() if name != "TMPDIR"}
+        if tmpdir is not None:
+            env["TMPDIR"] = tmpdir
+        with Project(files) as project:
+            allowed = [project.path, *([tmpdir] if tmpdir else [])]
+            done = subprocess.run(
+                [*refusing_own_temporary_folder(*allowed), "sh", str(ROOT / "skills" / script), *args],
+                cwd=project.path, env=env, capture_output=True, text=True,
+            )
+        return done.returncode, done.stdout + done.stderr
+
+    def test_a_script_runs_where_only_tmpdir_is_allowed(self):
+        for script, (_, _, words) in self.SCRIPTS.items():
+            with tempfile.TemporaryDirectory() as folder:
+                spaced = pathlib.Path(folder, "a b")
+                spaced.mkdir()
+                for tmpdir in (folder, f"{folder}/", str(spaced), "", None):
+                    with self.subTest(script=script, tmpdir=tmpdir):
+                        code, said = self.run_with(tmpdir, script)
+                        self.assertEqual(code, 0, said)
+                        self.assertIn(words, said)
+                        self.assertEqual([os.listdir(folder), os.listdir(spaced)], [["a b"], []], "it left a folder")
+
+    def test_a_tmpdir_that_is_not_there_stops_a_script(self):
+        """Exit 2: the script could not judge, which is no refusal of the project."""
+        for script in self.SCRIPTS:
+            with self.subTest(script), tempfile.TemporaryDirectory() as folder:
+                code, said = self.run_with(f"{folder}/gone", script)
+                self.assertEqual(code, 2, said)
+                self.assertIn(f"cannot make a temporary folder in {folder}/gone", said)
+
+
 class TheWorkflow(unittest.TestCase):
     """Intent: the check runs on every pull request, and one that edits a script is judged by the old copy."""
 
@@ -134,22 +195,16 @@ class TheWorkflow(unittest.TestCase):
             project.branch(change(project))
             return run_workflow(project)
 
-    def no_rules(self):
-        files = documents()
-        files["docs/ARCHITECTURE.md"] = "# Design\n\nStatus: approved\n\n## Rules to prove\n\nNone: one page of text.\n"
-        files["docs/BUILD-PLAN.md"] = files["docs/BUILD-PLAN.md"].replace("| R1 |", "| none |").replace("| R2 |", "| none |")
-        return files
-
     def test_a_finished_piece_passes(self):
         passed, said = self.pull_request(
-            self.no_rules(),
+            no_rules(),
             lambda p: {"src/app.ts": "\n", **p.edit("docs/BUILD-PLAN.md", "| [ ] | 1 |", "| [x] | 1 |")},
         )
         self.assertTrue(passed, said)
 
     def test_a_pull_request_that_empties_the_check_is_judged_by_the_old_one(self):
         passed, said = self.pull_request(
-            self.no_rules(),
+            no_rules(),
             lambda p: {"src/app.ts": "\n", "scripts/plan-first.sh": "exit 0\n", "scripts/proofs.sh": "exit 0\n"},
         )
         self.assertFalse(passed, said)
