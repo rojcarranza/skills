@@ -25,7 +25,7 @@ Skills that any coding agent can install: `new-project` plans a project and prov
 | R7 | The proof check of `new-project` refuses when it cannot read its input, and never passes by default. | Lean | `skills/new-project/scripts/proofs.sh`, `skills/new-project/scripts/plan-first.sh` |
 | R8 | The check of `verify-code` refuses when it cannot read its input, and never passes by default. | Lean | `skills/verify-code/scripts/check.sh` |
 | R9 | The check of the record of agent runs refuses when it cannot read its input, and never passes by default. | Lean | `evals/run.py`, `tests/test_evals.py` |
-| R10 | `verify-code` passes a rule only when the rule's check is there and succeeds. | Lean | `skills/verify-code/scripts/check.sh` |
+| R10 | The check of `verify-code` passes a rule only when the rule's check is there and succeeds. | Lean | `skills/verify-code/scripts/check.sh` |
 
 ## Pieces
 
