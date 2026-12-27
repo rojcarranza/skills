@@ -300,6 +300,26 @@ class Joining(unittest.TestCase):
                 self.assertEqual(got, code, said)
                 self.assertIn(word, said)
 
+    def test_a_spec_that_the_projects_own_script_runs(self):
+        """Intent: such a project can join with that spec's rule proved, as existing-code.md says."""
+        spec, script = "docs/models/Order.tla", "scripts/check-models.sh"
+        base = {**OLD_CODE, spec: "Order\n", script: f"tlc {spec}\n"}
+        move = {spec: None, "proofs/tla/Order.tla": "Order\n", script: "tlc proofs/tla/Order.tla\n"}
+        joining = {**joined_documents(), **CHECK, "proofs/tla/R2.cfg": "INVARIANT R2\n", "proofs/cases/R2.sh": "exit 0\n"}
+        advice = f"Merge the change to these files before it, on its own:\n    {script}\n"
+        for first, then, code, word in [
+            ({}, {**move, **joining}, 1, advice),
+            (move, joining, 0, "ok: this change holds planning files only"),
+            # Here the base branch already refuses code, so that merge could not come first.
+            (CHECK, {**move, **joining}, 1, f"nothing may be built yet. Not planning files:\n    {script}\n"),
+        ]:
+            with self.subTest(first=sorted(first)), Project(base) as project:
+                project.commit(first)
+                project.branch(then)
+                got, said = project.run("plan-first.sh", "guard", "main")
+                self.assertEqual(got, code, said)
+                self.assertIn(word, said)
+
     def test_status_lets_the_work_go_on_until_the_check_is_in(self):
         """Once the base branch has the check, it refuses code, so "status" may not say that work goes on."""
         joining, stop = "its fixes and features go on as usual", "Build nothing yet"

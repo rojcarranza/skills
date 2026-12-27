@@ -21,7 +21,7 @@ While it joins, stages 1 to 4 write the documents, and three things differ: the 
 8. **Add the check** in the change that brings the last document, as `1-idea.md` says under "Add the check". Never add it earlier: it would refuse every fix until all documents are merged.
 9. Run `sh scripts/plan-first.sh guard origin/main` and `sh scripts/proofs.sh`, ask for approval, then stop.
 
-One change may bring all the documents, so the owner approves them with one merge. It holds documents, `proofs/` and the check alone.
+One change may bring all the documents, so the owner approves them with one merge. It holds documents, `proofs/` and the check alone. Any other file that has to change, such as a script, changes in a merge before it.
 A branch that was open before that merge has to be brought up to date with the main branch. The check says so.
 
 ## Covers
@@ -54,6 +54,11 @@ In that piece:
 1. Move the spec into `proofs/tla/`. Never copy it: two copies drift apart.
 2. Point the script or workflow that ran it at the new place. Its extra setups go along.
 3. Add what `proofs.md` asks: the rule under its own number, the two configs, and the replay on the shipped code.
+
+To have the rule proved on the day the project joins, split these steps over two changes:
+
+- **Before the joining change**, in a change of its own that is merged first: steps 1 and 2, and any new test the replay calls. `guard` refuses a changed script or test in the joining change, even a script that only follows the moved spec.
+- **In the joining change**: step 3. Piece 1 names the rule.
 
 ## After it joined
 
