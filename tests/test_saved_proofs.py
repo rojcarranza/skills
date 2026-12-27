@@ -317,13 +317,12 @@ class OnlyAWholePassIsSaved(unittest.TestCase):
             self.assertIn("could not be saved", said)
         self.assertTrue(list((folder / "saved").glob("new.R2.*/said")))
 
-    def test_two_checks_at_once_save_what_both_can_use(self):
-        """Just before each check moves its result into place, another has put the same one there."""
+    def test_a_result_that_another_check_saved_meanwhile_stays_whole(self):
+        """Just before the check moves its result into place, another has put the same one there."""
         project, folder = self.shop()
         path = stub(folder / "stub", "mv", 'case "$1" in *saved/new.*) [ -e "$2" ] || cp -R "$1" "$2" ;; esac\nexec "$REAL" "$@"\n')
-        with concurrent.futures.ThreadPoolExecutor(2) as pool:
-            for code, said in pool.map(lambda _: check(project, environment(folder, PATH=path)), range(2)):
-                self.assertEqual(code, 0, said)
+        code, said = check(project, environment(folder, PATH=path))
+        self.assertEqual((code, how(said)), (0, {"R1": "ran", "R2": "ran"}), said)
         code, said = check(project, environment(folder))
         self.assertEqual((code, how(said)), (0, {"R1": "reused", "R2": "reused"}), said)
 
