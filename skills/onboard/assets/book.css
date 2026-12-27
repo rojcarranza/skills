@@ -48,8 +48,8 @@ code { font: .85em var(--mono); background: var(--code); border-radius: 4px; pad
 pre { margin: 0 0 14px; background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 16px; font: 14px/1.6 var(--mono); overflow-x: auto; tab-size: 4; }
 table { border-collapse: collapse; width: 100%; font: 15px/1.5 var(--plain); margin: 0 0 14px; }
 th, td { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); }
-/* "anywhere" lets a narrow column cut a short word in two; this breaks only a word wider than its cell. */
-td code { overflow-wrap: break-word; }
+/* "anywhere" lets a narrow column cut a short word in two; "break-word" does not, but then the table can grow past the screen, so only a table that scrolls in its own box has it. */
+.scroll td code { overflow-wrap: break-word; }
 .scroll { overflow-x: auto; }
 .pair { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 4px 24px; align-items: center; }
 .pair.long { grid-template-columns: minmax(0, 1fr); }

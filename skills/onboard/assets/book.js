@@ -58,7 +58,7 @@
     line.append(...named.slice(0, named.length > 3 ? 2 : 3));
     if (passage.dataset.since) line.append(make("span", {}, "First used in ", ...sourceLinks({ commit: passage.dataset.since })));
     if (named.length > 3) line.append(make("details", {}, make("summary", {}, `${named.length - 2} more places`), ...named.slice(2)));
-    // A question that ends a passage makes no claim, so the source stands before it.
+    // The source also covers the answer of a question that ends the passage, but it stands before the question, with the text the reader has just read.
     const last = passage.lastElementChild;
     passage.insertBefore(line, last && last.classList.contains("try") ? last : null);
     const why = passage.querySelector(".why");

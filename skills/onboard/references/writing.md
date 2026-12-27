@@ -63,6 +63,8 @@ A question:
 </div>
 ```
 
+An answer is a claim too: its passage names the lines it rests on in `data-src`, so the answer goes out of date with them.
+
 Put a wide table inside `<div class="scroll">`.
 
 ## The chapter that says where to change things
