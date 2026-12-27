@@ -631,7 +631,7 @@ class Updating(unittest.TestCase):
             for name, value in (
                 ("diff.noprefix", "true"), ("diff.mnemonicPrefix", "true"), ("diff.context", "9"), ("diff.interHunkContext", "9"),
                 ("diff.renames", "copies"), ("diff.external", "false"), ("color.ui", "always"),
-                ("diff.relative", "true"),
+                ("diff.relative", "true"), ("grep.patternType", "fixed"),
             ):
                 book.git("config", name, value)
             self.assertEqual(book.ok("status"), said)

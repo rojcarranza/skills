@@ -320,8 +320,9 @@ ask_git() {
     while IFS= read -r path; do set -- "$@" "$path"; done <<PATHS
 $(awk -F '\t' -v c="$commit" '$1 == c { print $2 }' "$work/wanted")
 PATHS
-    # Exit 1 only says that no file has a line to count.
-    git_plain grep --no-color -c -I '' "$commit" -- "$@" >"$work/counts" || [ $? -eq 1 ] || stop "Git could not count lines"
+    # Exit 1 only says that no file has a line to count. Some builds of Git refuse an empty pattern, and
+    # without -G a person's grep.patternType could make ^ a plain character.
+    git_plain grep --no-color -c -I -G '^' "$commit" -- "$@" >"$work/counts" || [ $? -eq 1 ] || stop "Git could not count lines"
     awk -v c="$commit" '{ line = substr($0, length(c) + 2); at = length(line); while (substr(line, at, 1) != ":") at--
       print c "\t" substr(line, 1, at - 1) "\t" substr(line, at + 1) }' "$work/counts" >>"$work/lines"
     [ "$commit" != "$now" ] || continue
