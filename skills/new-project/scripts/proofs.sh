@@ -463,8 +463,8 @@ start() { # proof or cases, rule, tool
     took=$(($(date +%s) - from))
     # The last run's time sets the order of the next, and nothing else.
     if [ -z "$CI" ] && [ -f "$base/$2/$1.ok" ]; then { mkdir -p "$tools/times" && echo "$took" >"$tools/times/$(cat "$base/$2/id").$1"; } 2>/dev/null || true; fi
-    echo "$took" >"$base/$2/$1.took" || true
-    mv "$base/$2/$1.took" "$base/$2/$1.ended"
+    { echo "$took" >"$base/$2/$1.took"; } 2>/dev/null || true
+    rm -f "$base/$2/$1.open"
   ) &
 }
 
@@ -474,13 +474,15 @@ expected() { # proof or cases, rule, tool, seconds when it never ran
   echo "$last $1:$2:$3"
 }
 
+seconds() { cat "$1.took" 2>/dev/null || echo "?"; }
+
 # Says how a rule ended, once each of its parts has.
 report() { # rule
   own=$base/$1
   [ ! -f "$own/result" ] || return 0
   tool=$(cat "$own/tool")
-  if [ -f "$own/proof.ended" ]; then spent="proof ran in $(cat "$own/proof.ended") s"
-  elif [ -d "$own/saved" ]; then spent="proof reused"
+  if [ -d "$own/saved" ]; then spent="proof reused"
+  elif [ ! -f "$own/proof.open" ]; then spent="proof ran in $(seconds "$own/proof") s"
   else return 0
   fi
   if [ -s "$own/doubt" ]; then spent="$spent, as each time: $(cat "$own/doubt")"
@@ -492,8 +494,8 @@ report() { # rule
     result=ok
     if [ "$tool" = Lean ]; then said="$(cat "$own/proof.ok"); not tied to the shipped program yet"
     else said="$(cat "$own/proof.ok"); not replayed on the shipped code yet"; fi
-  elif [ -f "$own/cases.ended" ]; then
-    spent="$spent; cases ran in $(cat "$own/cases.ended") s"
+  elif [ ! -f "$own/cases.open" ]; then
+    spent="$spent; cases ran in $(seconds "$own/cases") s"
     if [ -f "$own/cases.ok" ]; then result=ok; said="$(cat "$own/proof.ok")$(cat "$own/cases.ok")"
     else said=$(cat "$own/cases.no" 2>/dev/null) || said=""; fi
   else return 0
@@ -537,8 +539,8 @@ ran=0; reused=0
 while IFS='	' read -r rule tool words <&3; do
   own=$base/$rule
   mkdir "$own"
-  # Made now, since a part renames its own to say that it ended, and in a full folder it could make no file.
-  : >"$own/proof.took"; : >"$own/cases.took"
+  # A part removes its own when it ends. In a full folder it could make no file to say so.
+  : >"$own/proof.open"; : >"$own/cases.open"
   printf '%s\n' "$tool" >"$own/tool"; : >"$own/doubt"
   sum=$(printf '%s\n' "$rule $tool $words" | sums); echo "${sum%% *}" >"$own/id"
   piece=$(printf '%s\n' "$due" | awk -F '\t' -v rule="$rule" '$1 == rule { print $2; exit }')
@@ -584,8 +586,13 @@ used=0; count=0; lake=""
 while [ -n "$waiting$running" ]; do
   still=""
   for job in $running; do
+    process=${job##*:}; job=${job%:*}
     kind=${job%%:*}; rule=${job#*:}; rule=${rule%:*}
-    if [ ! -f "$base/$rule/$kind.ended" ]; then still="$still $job"; continue; fi
+    if [ -f "$base/$rule/$kind.open" ]; then
+      if kill -0 "$process" 2>/dev/null; then still="$still $job:$process"; continue; fi
+      # Asked again, since it may have ended between the two questions.
+      [ ! -f "$base/$rule/$kind.open" ] || stop "a part of $rule's check was stopped before it ended"
+    fi
     count=$((count - 1))
     if [ "$kind" = proof ]; then used=$((used - proof_memory)); else used=$((used - cases_memory)); fi
     [ "$lake" != "$job" ] || lake=""
@@ -597,7 +604,7 @@ while [ -n "$waiting$running" ]; do
     if [ -n "$full" ]; then left="$left $job"; continue; fi
     kind=${job%%:*}; tool=${job##*:}; rule=${job#*:}; rule=${rule%:*}
     # The proof failed, so its cases show nothing more.
-    if [ "$kind" = cases ] && [ -f "$base/$rule/proof.ended" ] && [ ! -f "$base/$rule/proof.ok" ]; then continue; fi
+    if [ "$kind" = cases ] && [ ! -f "$base/$rule/proof.open" ] && [ ! -f "$base/$rule/proof.ok" ]; then continue; fi
     if [ "$kind" = proof ]; then needs=$proof_memory; else needs=$cases_memory; fi
     if [ "$kind" = cases ] && [ "$tool" = Lean ] && [ ! -f "$base/$rule/proof.ok" ]; then left="$left $job"; continue; fi
     # Lake's builds in one folder write over each other.
@@ -605,8 +612,8 @@ while [ -n "$waiting$running" ]; do
     if [ "$count" -gt 0 ] && { [ "$count" -ge "$half_processors" ] || [ $((used + needs)) -gt "$half_memory" ]; }; then full=yes; fi
     if [ -n "$full" ]; then left="$left $job"; continue; fi
     [ ! -s "$base/$rule/doubt" ] || [ "$kind" != proof ] || lake=$job
-    running="$running $job"; count=$((count + 1)); used=$((used + needs))
     start "$kind" "$rule" "$tool"
+    running="$running $job:$!"; count=$((count + 1)); used=$((used + needs))
   done
   waiting=$left
   [ -z "$running" ] || sleep 0.2

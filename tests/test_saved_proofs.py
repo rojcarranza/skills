@@ -482,6 +482,14 @@ class SeveralAtOnce(unittest.TestCase):
                 done = subprocess.run(["sh", "scripts/proofs.sh"], cwd=project.path, env=env, capture_output=True, text=True, timeout=240)
         self.assertEqual(sorted(lines(done.stdout)), ["R1", "R2"], done.stdout + done.stderr)
 
+    def test_a_part_that_is_killed_stops_the_check(self):
+        """As when a computer out of memory ends it: the part never says that it ended."""
+        kill = 'kill -9 "$(ps -o ppid= -p $PPID | tr -d " ")"\n'
+        with computer(several(2, cases={"R1": kill})) as (project, env, _):
+            done = subprocess.run(["sh", "scripts/proofs.sh"], cwd=project.path, env=env, capture_output=True, text=True, timeout=240)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("a part of R1's check was stopped before it ended", done.stderr)
+
     def test_a_stopped_check_leaves_nothing_running(self):
         with tempfile.TemporaryDirectory() as temp:
             wait = 'echo $$ >"$CASES_LOG.$$"\nsleep 60\n'
