@@ -7,8 +7,8 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 - Tests: `python3 -m unittest discover -s tests`
 - Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'`, `'test_evals.py'` and `'test_onboard.py'`
 - Install check: `python3 -m unittest discover -s tests -p 'test_install.py'` installs the skills with the real `npx skills` installer. It needs Node 22.20 or newer and the network, and fails without them.
-- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words or to `evals/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 33 sessions.
-- Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh`
+- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words, to `evals/` or to `eval-path/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 33 sessions.
+- Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp`
 
 The first run of `test_proofs.py` fetches Lean and the TLA+ tools into `~/.cache/new-project`: 660 MB to download, 3.3 GB on disk.
 `test_verify_code.py` does the same into `~/.cache/verify-code`, unless `VERIFY_TOOLS` names another folder.
@@ -22,6 +22,7 @@ Every pull request runs the tests on Linux and macOS.
 - The pinned tools and check functions in `skills/verify-code/scripts/check.sh` are those of `skills/new-project/scripts/proofs.sh`. Change both together.
 - `skills/new-project/scripts/` is copied into other people's projects. It and `skills/verify-code/scripts/` stay plain POSIX shell with awk and Git, and works with both GNU and BSD tools.
 - `skills/onboard/scripts/book.sh` runs in other people's projects under the same shell rules, and its page works opened from a file: no server, no key, no network.
+- macOS's `mktemp` ignores `TMPDIR` unless it is given a path, and Claude Code's sandbox refuses the folder it uses then. A script gives it one: `mktemp -d "${TMPDIR:-/tmp}/name.XXXXXX"`.
 - A check that cannot read its input refuses. It never passes by default.
 - Each refusal of a check has a test that was seen failing with that refusal taken out.
 - `infinitary/<name>/` is a runbook. Infinitary accepts only text, JSON, HTML, CSS and pictures there, so programs stay in the skill.
@@ -36,6 +37,7 @@ A change to the words of a skill or command is done when `python3 evals/run.py` 
 - A case that fails is a finding about the words. Never loosen or drop a grader to pass.
 - A grader must be able to fail. A `file_exists` path with braces, such as `**/*.{py,js}`, matches nothing, so write one grader for each file type.
 - Claude Code 2.1.358 forbids the agents' shell in these runs to write anywhere in `/tmp`, also in the run's own folders there. `evals/run.py` then moves the temporary folder into `~/.cache`. A plain `claude plugin eval` does not, so code written through the shell alone leaves no file.
+- On a Mac, `evals/run.py` puts `eval-path/` first on the runs' `PATH`. Its `mktemp` makes a file or folder in `TMPDIR` when an agent names no path. A person's own sandboxed session has no such `mktemp`, so these runs do not show what an agent does when a plain one fails.
 - The shell can commit and switch branches there, and a file grader reads only the folder as the run leaves it. A case that grades a written file says that the owner makes the commits.
 - The cases cover Claude Code alone, with `new-project`, `onboard` and `/firstmate`. `verify-code` has none.
 - The `onboard` cases check that a wish for a book starts it, that it waits for a yes on the chapters, and that a plain question does not start it. No case builds a book.
