@@ -228,7 +228,7 @@
       link.addEventListener("click", (event) => {
         if (!ready()) { event.preventDefault(); return; }
         link.href = `claude-cli://open?repo=${encodeURIComponent(data.repo)}&q=${encodeURIComponent(message())}`;
-        note.textContent = "Claude Code opens with your words filled in. Press Enter there to send them.";
+        note.textContent = "Claude Code opens with your words filled in. Check that it opened in this project, then press Enter. If it did not, copy them instead.";
       });
       go.append(link);
     }
