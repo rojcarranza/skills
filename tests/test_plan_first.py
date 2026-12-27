@@ -266,6 +266,7 @@ class EveryRowGitHubDraws(unittest.TestCase):
             "<!-- Piece 1\ncame first. -->\nPiece 1 came first.\n",
             "```sh\nls | sort\n```\nPiece 1 came first.\n",
             "</details>\n",
+            "### Why this order\nPiece 1 came first.\n",
             "\nPiece 1 came first <!-- as the\nowner asked --> of all.\n",
             "\nRun `ls | sort` and write \\| for a bar.\n",
         ):
@@ -286,6 +287,98 @@ class EveryRowGitHubDraws(unittest.TestCase):
                 code, said = project.run("plan-first.sh", "guard", "main")
                 self.assertEqual(code, 2, said)
                 self.assertIn(words, said)
+
+
+class EveryTableOfASection(unittest.TestCase):
+    """Rule: each table that stands under a heading with "Rules to prove" or "Pieces", or under a sub-heading of it,
+    is read, or the check refuses the document. A table under any other heading is no table of rules.
+
+    Intent: AGENTS.md, "A check that cannot read its input refuses". The check stopped at the first heading after a
+    table, so a rule in a second table under a sub-heading was left out without a word.
+
+    The words in a first-level heading may be the project's name, such as "Masterpieces". Under it, a table that lacks
+    the columns counts only straight below that heading.
+    """
+
+    HEADER = "| Rule | In plain words | Tool |\n|---|---|---|\n"
+    OTHER = "| Risk | Answer |\n|---|---|\n| Rain | A tent. |\n"
+
+    def judge(self, project, headings):
+        parts, above, listed, refused = [], [], [], False
+        for number, (level, named, table) in enumerate(headings, 1):
+            parts.append(f"{'#' * level} {'Rules to prove' if named else 'Stock'}\n")
+            above = [one for one in above if one[0] < level] + [(level, named)]
+            if table == "rules":
+                parts.append(f"{self.HEADER}| R{number} | The shop keeps this promise. | Lean |\n")
+                if any(words for _, words in above):
+                    listed.append(f"R{number}")
+            elif table == "other":
+                parts.append(self.OTHER)
+                refused = refused or named or any(words and deep > 1 for deep, words in above)
+        project.write({"docs/ARCHITECTURE.md": DRAFT + "\n" + "\n".join(parts)})
+        code, said = project.run("plan-first.sh", "rules")
+        got = (code, [line.split("\t")[0] for line in said.splitlines()] if code == 0 else [])
+        return headings, got, (2, []) if refused else (0, listed), said
+
+    def test_every_three_headings(self):
+        """Bounded: three headings, each of level 1 to 3, with or without the words. The second stands above no table, a
+        table of rules or another one, and the third above a table of rules or another one."""
+        heading = lambda *tables: list(itertools.product((1, 2, 3), (True, False), tables))
+        mixes = list(itertools.product(heading("none"), heading("none", "rules", "other"), heading("rules", "other")))
+
+        def share(number):
+            with Project() as project:
+                return [self.judge(project, headings) for headings in mixes[number::8]]
+
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            judged = [one for part in pool.map(share, range(8)) for one in part]
+        for headings, got, expected, said in judged:
+            with self.subTest(headings=headings):
+                self.assertEqual(got, expected, said)
+        self.assertEqual(len(judged), 1296)
+
+    def test_a_finished_piece_under_a_sub_heading_owes_its_proof(self):
+        table = "| # | Done | Piece | Rules |\n|---|---|---|---|\n"
+        text = f"## Pieces\n\n{table}| 1 | [ ] | Refund | R1 |\n\n### Shipping\n\n{table}| 2 | [x] | Ship | R2 |\n"
+        with Project({"docs/BUILD-PLAN.md": text}) as project:
+            self.assertEqual(project.run("plan-first.sh", "due"), (0, "R2\t2\n"))
+
+    def test_a_table_under_a_sub_heading_counts_whatever_stands_before_it(self):
+        table = f"{self.HEADER}| R1 | Stock is never below zero. | Lean |\n"
+        for before in (
+            "## Rules to prove\n\nNone: it shows one page.\n\n### Stock\n\n",
+            f"# Shop - rules to prove\n\n## Stock\n\n{self.OTHER}\n",
+        ):
+            with self.subTest(before=before), Project({"docs/ARCHITECTURE.md": before + table}) as project:
+                self.assertEqual(project.run("plan-first.sh", "rules"), (0, "R1\tLean\tStock is never below zero.\n"))
+
+    def test_the_refusal_names_the_line(self):
+        text = f"## Rules to prove\n\n{self.HEADER}\n```text\na\nb\n```\n\n### Stock\n\n{self.OTHER}"
+        with Project({"docs/ARCHITECTURE.md": text}) as project:
+            code, said = project.run("plan-first.sh", "rules")
+        self.assertEqual(code, 2, said)
+        self.assertIn('docs/ARCHITECTURE.md line 13 starts a table under "rules to prove" that has no column named "rule"', said)
+
+    def test_the_code_of_a_rule_under_a_sub_heading_waits_for_the_proof(self):
+        """The rule stands under a section, and under a title that holds the words."""
+        covered = "| Rule | In plain words | Tool | Covers |\n|---|---|---|---|\n| R3 | The screen never shows a wrong amount. | Lean | src/ui.py |\n"
+        uncovered = f"{self.HEADER}| R3 | The screen never shows a wrong amount. | Lean |\n"
+        for title in ("# Shop - design", "# Shop - rules to prove"):
+            for table, code, words in (
+                (covered, 1, "touches src/ui.py, and its rule R3 has no proof yet"),
+                (uncovered, 2, 'has no column named "covers"'),
+            ):
+                files = joined_documents()
+                design = files["docs/ARCHITECTURE.md"]
+                self.assertIn("# Shop - design\n", design)
+                if title != "# Shop - design":
+                    design = design.replace("# Shop - design", title).replace("## 10.1 Rules to prove\n", "")
+                files["docs/ARCHITECTURE.md"] = f"{design}\n### Screen\n\n{table}"
+                with self.subTest(title=title, words=words), Project({**OLD_CODE, **CHECK, **files}) as project:
+                    project.branch({"src/ui.py": "2\n"})
+                    got, said = project.run("plan-first.sh", "guard", "main")
+                    self.assertEqual(got, code, said)
+                    self.assertIn(words, said)
 
 
 class DuringTheBuild(unittest.TestCase):
