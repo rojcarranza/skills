@@ -438,8 +438,9 @@ class SeveralAtOnce(unittest.TestCase):
 
     def test_as_many_at_once_as_the_computer_allows(self):
         """Four processors take two parts at once, two take one, and half of 8 GB holds one TLC."""
-        # Each waits for the other, so they end only when they run together.
-        meet = 'echo >"$MEET/$$"\nuntil [ "$(ls "$MEET" | wc -l)" -ge 2 ]; do sleep 0.1; done\n'
+        # Each waits for the other for up to 30 seconds, so they pass only when they run together.
+        meet = ('echo >"$MEET/$$"\ntries=0\nuntil [ "$(ls "$MEET" | wc -l)" -ge 2 ]; do\n'
+                '  tries=$((tries + 1)); [ "$tries" -lt 300 ] || { echo alone; exit 1; }; sleep 0.1\ndone\n')
         with tempfile.TemporaryDirectory() as place:
             with computer(several(2, cases={"R1": meet, "R2": meet}), processors=4, MEET=place) as (project, env, _):
                 code, said = check(project.path, env)
