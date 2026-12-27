@@ -76,6 +76,34 @@ def joined_documents(status=APPROVED):
     return files
 
 
+# Ways to write a table's row, by hand or by mistake.
+ROW_FORMS = {
+    "between its |": "| {row} |",
+    "no first |": "{row} |",
+    "no last |": "| {row}",
+    "no outer |": "{row}",
+    "indented, no first |": "  {row} |",
+    "after an empty line, no first |": "\n{row} |",
+    "no | at all": "{rule} holds.",
+    "in a list": "- {row} |",
+    "in a comment": "<!--\n| {row} |\n-->",
+    "in a comment of one line": "<!-- | {row} | -->",
+    "in a code block": "\n```text\n| {row} |\n```",
+    "after a comment that never closes": "<!-- later\n| {row} |",
+    "after text with a comment that never closes": "\nLater: <!-- maybe\n\n| {row} |",
+    "right under text with a comment that never closes": "\nLater: <!-- maybe\n| {row} |",
+    "with a comment that never closes": "| {row} | <!-- maybe",
+    "in a code block that never closes": "\n```text\n| {row} |",
+    "in a comment that ends in a code block": "<!-- later\n| {row} |\n\n```mermaid\nflowchart LR\n  A --> B\n```",
+}
+# A line without any | is a row only right under a row, so not after these.
+ENDS_THE_TABLE = {"in a comment", "in a comment of one line", "in a code block", "in a comment that ends in a code block"}
+
+
+def written(form, rule, row):
+    return ROW_FORMS[form].format(rule=rule, row=f"{rule} | {row}") + "\n"
+
+
 OLD_CODE = {name: "1\n" for name in ("src/refund.py", "src/ship/van.py", "src/dock.py", "src/ui.py")}
 
 
