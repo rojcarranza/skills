@@ -1,0 +1,38 @@
+# Vision
+
+Status: approved 2026-12-27
+Size: small
+Joined: 2026-12-27
+
+Skills that any coding agent can install: `new-project` plans a project and proves its rules before it calls a piece done, and `verify-code` checks rules in code that already exists.
+
+## Done when
+
+- [x] Each skill installs alone with `npx skills add`.
+- [x] Every pull request runs the tests on Linux and macOS.
+- [x] A change to the words of a skill or command has a committed record of agent runs that passed.
+
+## Rules to prove
+
+| Rule | In plain words | Tool | Covers |
+|---|---|---|---|
+| R1 | A new project's change with product code is refused until its planning documents are approved on the main branch. | Lean | `skills/new-project/scripts/plan-first.sh`, `skills/new-project/assets/plan-first.yml` |
+| R2 | A rule to prove is changed or dropped only by a pull request that holds no product code. | Lean | `skills/new-project/scripts/plan-first.sh` |
+| R3 | A piece is not accepted as done while one of its rules has a proof that is missing, unfinished or failing. | Lean | `skills/new-project/scripts/proofs.sh`, `skills/new-project/scripts/plan-first.sh` |
+| R4 | In a project that joined with code, a change to code whose rule has no proof yet is refused until the rule is proved. | Lean | `skills/new-project/scripts/plan-first.sh` |
+| R5 | A pull request cannot free itself from the check with its own approvals, its own `Joined:` line or its own copy of the check scripts. | Lean | `skills/new-project/scripts/plan-first.sh`, `skills/new-project/assets/plan-first.yml` |
+| R6 | A check that cannot read its input refuses, and never passes by default. | Lean | `skills/new-project/scripts/plan-first.sh`, `skills/new-project/scripts/proofs.sh`, `skills/verify-code/scripts/check.sh`, `evals/run.py` |
+| R7 | `verify-code` passes a rule only when the rule's check is there and succeeds. | Lean | `skills/verify-code/scripts/check.sh` |
+
+## Pieces
+
+| Done | # | Piece | Needs | Rules | Check | Done when |
+|---|---|---|---|---|---|---|
+| [x] | 1 | The code as it was | - | none | `python3 -m unittest discover -s tests` | it joined |
+| [ ] | 2 | Prove R1 | 1 | R1 | `sh scripts/proofs.sh R1` | the check passes |
+| [ ] | 3 | Prove R2 | 1 | R2 | `sh scripts/proofs.sh R2` | the check passes |
+| [ ] | 4 | Prove R3 | 1 | R3 | `sh scripts/proofs.sh R3` | the check passes |
+| [ ] | 5 | Prove R4 | 1 | R4 | `sh scripts/proofs.sh R4` | the check passes |
+| [ ] | 6 | Prove R5 | 1 | R5 | `sh scripts/proofs.sh R5` | the check passes |
+| [ ] | 7 | Prove R6 | 1 | R6 | `sh scripts/proofs.sh R6` | the check passes |
+| [ ] | 8 | Prove R7 | 1 | R7 | `sh scripts/proofs.sh R7` | the check passes |
