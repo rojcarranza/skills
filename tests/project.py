@@ -2,6 +2,7 @@
 
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -102,6 +103,28 @@ ENDS_THE_TABLE = {"in a comment", "in a comment of one line", "in a code block",
 
 def written(form, rule, row):
     return ROW_FORMS[form].format(rule=rule, row=f"{rule} | {row}") + "\n"
+
+
+def run_workflow(project, env=None):
+    """Runs the workflow's own steps, in order, on the branch that is checked out, as GitHub does on a
+    pull request into main. Says whether every step passed, and what they printed."""
+    found = re.findall(
+        r"^        run: (?:\|\n((?:          .*\n|\n)+)|(.*)\n)", CHECK[".github/workflows/plan-first.yml"], re.M
+    )
+    assert len(found) == 3, found
+    project.git("update-ref", "refs/remotes/origin/main", "main")
+    said = ""
+    with tempfile.TemporaryDirectory() as temp:
+        for block, line in found:
+            done = subprocess.run(
+                ["bash", "-e", "-c", re.sub(r"^          ", "", block, flags=re.M) or line],
+                cwd=project.path, capture_output=True, text=True,
+                env={**ENV, "BASE": "origin/main", "RUNNER_TEMP": temp, **(env or {})},
+            )
+            said += done.stdout + done.stderr
+            if done.returncode:
+                return False, said
+    return True, said
 
 
 OLD_CODE = {name: "1\n" for name in ("src/refund.py", "src/ship/van.py", "src/dock.py", "src/ui.py")}
