@@ -372,18 +372,133 @@ class TheProofCheck(unittest.TestCase):
         self.assertIn('needs a "Rules to prove" section', said)
 
 
+def new_file(project, file, text):
+    project.write({file: text})
+
+
+def ignored_file(project, file, text):
+    project.commit({".gitignore": f"{file}\n"})
+    project.write({file: text})
+
+
+def link(project, name, to):
+    (project.path / name).symlink_to(os.path.relpath(project.path / to, (project.path / name).parent))
+
+
+def committed_link(project, file, text):
+    link(project, file, "made")
+    project.commit({})
+    project.write({"made": text})
+
+
+def committed_link_to_its_folder(project, file, text):
+    folder = os.path.dirname(file)
+    (project.path / folder).rename(project.path / "made")
+    link(project, folder, "made")
+    project.commit({})
+    project.write({file: text})
+
+
+def new_link_to_its_folder(project, file, text):
+    committed_link_to_its_folder(project, file, text)
+    project.git("rm", "-q", "--cached", os.path.dirname(file))
+    project.git("commit", "-q", "-m", "no link")
+
+
+# How a proof's file can be there while the commit lacks it.
+WAYS = (new_file, ignored_file, committed_link, committed_link_to_its_folder, new_link_to_its_folder)
+
+
+class TheJudgedCommit(unittest.TestCase):
+    """Intent: a finished piece passes only on proofs its commit holds. A setup script once wrote the missing
+    replay while the check ran, and the piece passed."""
+
+    def test_a_proof_file_the_commit_lacks_is_refused(self):
+        """Bounded: each file the check reads for a Lean and a TLA+ rule, in each of the ways above."""
+        files = {
+            **shop(), "proofs/lakefile.lean": "import Lake\n", "proofs/Rules/Money/Cent.lean": "def cent := 1\n",
+            "proofs/tla/Money.tla": "---- MODULE Money ----\n====\n",
+        }
+        read = [file for file in files if file.startswith("proofs/") and file != "proofs/.gitignore"]
+        self.assertEqual(len(read), 13, read)
+        for file, way in itertools.product(read, WAYS):
+            with self.subTest(file=file, way=way.__name__), Project(files) as project:
+                project.commit({file: None})
+                way(project, file, files[file])
+                self.assertEqual((project.path / file).read_text(), files[file])
+                # No tool is fetched when the refusal is gone.
+                code, said = project.run("proofs.sh", env={"NEW_PROJECT_PLAN": "HEAD", "NEW_PROJECT_TOOLS": "/dev/null/none"})
+                self.assertIn(f"Refused: the commit does not hold {file},", said)
+                self.assertEqual(code, 1, said)
+
+    def test_a_folder_it_cannot_list_stops_the_check(self):
+        """Intent: a check that cannot read its input never passes by default (AGENTS.md)."""
+        with Project(shop()) as project:
+            folder = project.path / "proofs" / "Rules"
+            folder.chmod(0o300)
+            code, said = project.run("proofs.sh", env={"NEW_PROJECT_PLAN": "HEAD", "NEW_PROJECT_TOOLS": "/dev/null/none"})
+            folder.chmod(0o700)
+        self.assertIn("cannot list proofs/Rules", said)
+        self.assertEqual(code, 2, said)
+
+    def test_a_link_to_a_file_of_the_commit_passes(self):
+        """Intent: such a proof is in the commit, so two folders can share one file."""
+        files = shop()
+        files["tests/replay.sh"] = files.pop("proofs/cases/R2.sh")
+        with Project(files) as project:
+            link(project, "proofs/cases/R2.sh", "tests/replay.sh")
+            project.commit({})
+            code, said = project.run("proofs.sh", "R2", env={"NEW_PROJECT_PLAN": "HEAD", "NEW_PROJECT_TOOLS": TOOLS})
+        self.assertIn("the shipped code passes the replay", said)
+        self.assertEqual(code, 0, said)
+
+
 class TheWorkflow(unittest.TestCase):
+    def pull_request(self, rule, setup, files):
+        """Finishes the piece of one rule, with the files of its proof and a setup script."""
+        other, piece = ("R2", 2) if rule == "R1" else ("R1", 3)
+        change = {name: text for name, text in shop(done=(1, piece)).items() if other not in name}
+        change.update({"proofs/setup.sh": f"set -e\n{setup}echo the setup ran\n", **files})
+        with Project({**CHECK, **documents()}) as project:
+            project.branch({name: text for name, text in change.items() if text is not None})
+            passed, said = run_workflow(project, {"NEW_PROJECT_TOOLS": TOOLS})
+        self.assertIn("the setup ran", said)
+        return passed, said
+
     def test_a_case_uses_what_the_setup_script_installed(self):
         """Intent: proofs/setup.sh installs what the shipped program needs on the check's computer
-        (references/proofs.md), so a pull request that adds one with its proof passes."""
-        change = {name: text for name, text in shop(done=(1, 2)).items() if "R2" not in name and "/tla/" not in name}
-        change["proofs/setup.sh"] = "mkdir -p node_modules\ncp bin/refund.sh node_modules/refund.sh\n"
-        change["proofs/cases/R1.sh"] = "exec sh node_modules/refund.sh\n"
-        with Project({**CHECK, **documents()}) as project:
-            project.branch(change)
-            passed, said = run_workflow(project, {"NEW_PROJECT_TOOLS": TOOLS})
+        (references/proofs.md), so a pull request that adds one with its proof passes. The packages of a Lean
+        project and a file beside the cases stay too."""
+        places = ("node_modules", "proofs/cases", "proofs/.lake/packages")
+        passed, said = self.pull_request(
+            "R1",
+            "".join(f"mkdir -p {place}\ncp bin/refund.sh {place}/refund.sh\n" for place in places),
+            {"proofs/cases/R1.sh": "".join(f"cmp {place}/refund.sh bin/refund.sh && " for place in places)
+             + "exec sh node_modules/refund.sh\n"},
+        )
         self.assertIn("cases agree with the shipped program", said)
         self.assertTrue(passed, said)
+
+    def test_a_replay_the_setup_script_writes_is_refused(self):
+        """Intent: a finished piece passes only on proofs its commit holds."""
+        passed, said = self.pull_request("R2", "mkdir -p proofs/cases\necho 'exit 0' > proofs/cases/R2.sh\n", {"proofs/cases/R2.sh": None})
+        self.assertIn("Refused: the commit does not hold proofs/cases/R2.sh,", said)
+        self.assertFalse(passed, said)
+
+    def test_a_proof_the_setup_script_compiles_is_refused(self):
+        """Intent: a finished piece passes only on proofs its commit holds. A setup script once compiled another
+        proof with the note of the unfinished one in the commit, and Lake took it for that one."""
+        proof, trace = shop()[R1], "proofs/.lake/build/lib/lean/Rules/R1.trace"
+        self.assertIn(PROOF, proof)
+        build = "sh scripts/proofs.sh R1 >/dev/null 2>&1 || true\n"
+        passed, said = self.pull_request(
+            "R1",
+            f"{build}cp {trace} note\nsed 's/^  sorry$/  unfold refund; omega/' {R1} > proof\nmv proof {R1}\n"
+            f"{build}cp note {trace}\n",
+            {R1: proof.replace(PROOF, "  sorry\n")},
+        )
+        self.assertIn("REFUSED  R1   Lean  the proof is unfinished (sorry)", said)
+        self.assertFalse(passed, said)
 
 
 if __name__ == "__main__":
