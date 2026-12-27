@@ -8,7 +8,7 @@ import concurrent.futures
 import itertools
 import unittest
 
-from project import APPROVED, CHECK, DRAFT, OLD_CODE, Project, documents, joined_documents
+from project import APPROVED, CHECK, DRAFT, ENDS_THE_TABLE, OLD_CODE, ROW_FORMS, Project, documents, joined_documents, written
 
 CODE = {"package.json": "{}\n", "src/app.ts": "export {}\n"}
 SMALL = (
@@ -182,6 +182,110 @@ class ReadyForApproval(unittest.TestCase):
             project.branch({**documents(), "docs/ARCHITECTURE.md": design, "docs/BUILD-PLAN.md": plan})
             code, said = project.run("plan-first.sh", "guard", "main")
         self.assertEqual(code, 0, said)
+
+
+class EveryRowGitHubDraws(unittest.TestCase):
+    """Rule: each row that GitHub draws in the table of rules or pieces is read, or the check refuses the document.
+
+    Intent: AGENTS.md, "A check that cannot read its input refuses". A rule in a row without its first "|", or
+    behind a comment that never closed, was left out without a word, and so was the proof a finished piece owed.
+    """
+
+    READ = {"between its |", "no first |", "no last |", "no outer |", "indented, no first |", "after an empty line, no first |"}
+    HIDDEN = {"in a comment", "in a comment of one line", "in a code block"}
+
+    def test_every_two_rows_in_every_form(self):
+        """Bounded: rules R1 and R2, each in every form, above a plain R3, under a header with and without its outer |."""
+        headers = ("| Rule | In plain words | Tool |\n|---|---|---|\n", "Rule | In plain words | Tool\n---|---|---\n")
+        mixes = list(itertools.product(headers, ROW_FORMS, ROW_FORMS))
+        with Project() as project:
+            for header, first, second in mixes:
+                rows = "".join(
+                    written(form, rule, "The shop keeps this promise. | Lean")
+                    for form, rule in ((first, "R1"), (second, "R2"), ("between its |", "R3"))
+                )
+                project.write({"docs/ARCHITECTURE.md": f"# Design\n\n{APPROVED}\n## Rules to prove\n\n{header}{rows}"
+                               "\n## Risks\n\n<!-- One line for each. -->\n"})
+                read, hidden = self.READ, self.HIDDEN
+                if first in ENDS_THE_TABLE:
+                    hidden = hidden | {"no | at all"}
+                if first == second == "in a code block that never closes":
+                    # The second one closes the first, with R1 in it.
+                    read, hidden = {second}, {first}
+                with self.subTest(header=header[:6], R1=first, R2=second):
+                    code, said = project.run("plan-first.sh", "rules")
+                    if first in read | hidden and second in read | hidden:
+                        listed = ["R1"] * (first in read - hidden) + ["R2"] * (second in read) + ["R3"]
+                        self.assertEqual((code, [line.split("\t")[0] for line in said.splitlines()]), (0, listed), said)
+                    else:
+                        self.assertEqual(code, 2, said)
+        self.assertEqual(len(mixes), 578)
+
+    def test_a_finished_piece_owes_its_proof_however_its_row_is_written(self):
+        files = documents()
+        plan = files["docs/BUILD-PLAN.md"].replace("| [ ] | 3 |", "[x] | 3 |")
+        with Project({**files, "docs/BUILD-PLAN.md": plan}) as project:
+            self.assertEqual(project.run("plan-first.sh", "due"), (0, "R2\t3\n"))
+
+    def test_code_of_a_rule_without_its_first_pipe_waits_for_the_proof(self):
+        files = joined_documents()
+        rule_2 = "| R2 | An order ships only after it is paid. |"
+        self.assertIn(rule_2, files["docs/ARCHITECTURE.md"])
+        files["docs/ARCHITECTURE.md"] = files["docs/ARCHITECTURE.md"].replace(rule_2, rule_2[2:])
+        with Project({**OLD_CODE, **CHECK, **files}) as project:
+            project.branch({"src/dock.py": "2\n"})
+            code, said = project.run("plan-first.sh", "guard", "main")
+        self.assertEqual(code, 1, said)
+        self.assertIn("touches src/dock.py, and its rule R2 has no proof yet", said)
+
+    def test_the_refusal_names_the_line(self):
+        table = "## Pieces\n\n| # | Done | Piece | Rules |\n|---|---|---|---|\n| 1 | [x] | Refund | R1 |\n"
+        for text, words in {
+            f"<!-- draft\n{table}": "docs/BUILD-PLAN.md line 1 opens a comment that never closes",
+            f"{table}<!-- later\n| 2 | [x] | Ship | R2 |\n<!-- note -->\n": "line 6 opens a comment that is still open where line 8 opens another",
+            f"{table}<!-- later\n\n```mermaid\nflowchart LR\n  1 --> 2\n```\n": "line 6 opens a comment that ends inside a code block",
+            f"{table}| 2 | [x] | Ship | R2 | <!-- later\n-->\n": "line 6 opens a comment inside a row and does not close it there",
+            f"{table}\nNext: <!-- ship\n\n| 2 | [x] | Ship | R2 |\n\nPaid --> shipped\n": "line 7 opens a comment inside a text and does not close it there",
+            f"Text <!-- later\n## Pieces\nPaid --> shipped\n\n{table[11:]}": "line 1 opens a comment inside a text and does not close it there",
+            f"## Pieces\nText <!-- later\n{table[11:]}-->\n": "line 2 opens a comment inside a text and does not close it there",
+            f"{table}\n~~~\n| 2 | [x] | Ship | R2 |\n": "docs/BUILD-PLAN.md line 7 opens a code block that never closes",
+        }.items():
+            with self.subTest(words=words), Project({"docs/BUILD-PLAN.md": text}) as project:
+                code, said = project.run("plan-first.sh", "pieces")
+                self.assertEqual(code, 2, said)
+                self.assertIn(words, said)
+
+    def test_text_beside_the_table_is_no_row(self):
+        """Intent: a document that GitHub draws well is not refused for a list, a note or a command near its table."""
+        table = "## Pieces\n\n| # | Done | Piece | Rules |\n|---|---|---|---|\n| 1 | [x] | Refund | R1 |\n"
+        for beside in (
+            "- Piece 1 came first.\n",
+            "1. Piece 1 came first.\n",
+            "> Piece 1 came first.\n",
+            "---\nPiece 1 came first.\n",
+            "<!-- Piece 1\ncame first. -->\nPiece 1 came first.\n",
+            "```sh\nls | sort\n```\nPiece 1 came first.\n",
+            "</details>\n",
+            "\nPiece 1 came first <!-- as the\nowner asked --> of all.\n",
+            "\nRun `ls | sort` and write \\| for a bar.\n",
+        ):
+            with self.subTest(beside=beside), Project({"docs/BUILD-PLAN.md": table + beside}) as project:
+                self.assertEqual(project.run("plan-first.sh", "pieces"), (0, "1\tdone\tR1\tRefund\n"))
+
+    def test_a_joined_line_behind_a_comment_left_open(self):
+        """Intent: such a project would be judged as one that never joined, and its rules' code would be free."""
+        for size, after, words in (
+            ("Size: medium\n<!-- for now\n", "", "VISION.md line 5 opens a comment that never closes"),
+            ("Size: medium <!-- for now\n", "\nPaid --> shipped\n", "VISION.md line 4 opens a comment inside a text"),
+        ):
+            files = joined_documents()
+            self.assertIn("Size: medium\nJoined:", files["VISION.md"])
+            files["VISION.md"] = files["VISION.md"].replace("Size: medium\n", size) + after
+            with self.subTest(size=size), Project({**OLD_CODE, **CHECK, **files}) as project:
+                project.branch({"src/refund.py": "2\n", **project.edit("docs/BUILD-PLAN.md", *TICK_1)})
+                code, said = project.run("plan-first.sh", "guard", "main")
+                self.assertEqual(code, 2, said)
+                self.assertIn(words, said)
 
 
 class DuringTheBuild(unittest.TestCase):

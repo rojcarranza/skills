@@ -233,9 +233,18 @@ read_rules() {
     function trim(text) { gsub(/^[ \t]+|[ \t]+$/, "", text); return text }
     function bad(why) { print "check: proofs/RULES.md line " NR ": " why >"/dev/stderr"; failed = 1; exit 2 }
     { sub(/\r$/, "") }
-    !/^[ \t]*\|/ { next }
+    # GitHub draws each line under a row as one more row, up to an empty line or the start of another block.
+    # Further down, a line that names a rule before a | is a row somebody meant to add.
+    !/^[ \t]*\|/ {
+      closed = index($0, "-->")
+      comment = /^[ \t]*<!--/ && closed && substr($0, closed + 3) ~ /^[ \t]*$/
+      text = /^[ \t]*$/ || /^[ \t]*(#+[ \t]|>|-->|<[^|]*$|[-+*][ \t]|[0-9]+[.)][ \t]|```|~~~|[-_*][-_* \t]*$)/
+      if (!comment && (rows && !text || /^[^A-Za-z0-9]*R[0-9]+[^A-Za-z0-9|]*\|/))
+        bad("a row starts with |, and an empty line ends the table")
+      rows = 0; next
+    }
     {
-      line = trim($0)
+      rows = 1; line = trim($0)
       if (line ~ /^[-|: \t]+$/) next
       if (split(line, cell, "|") != 7 || trim(cell[7]) != "") bad("a row has five cells, between | characters")
       for (i = 2; i <= 6; i++) cell[i] = trim(cell[i])

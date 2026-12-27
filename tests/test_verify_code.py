@@ -13,7 +13,7 @@ import signal
 import subprocess
 import unittest
 
-from project import ENV, ROOT, SCRIPTS, Project
+from project import ENDS_THE_TABLE, ENV, ROOT, ROW_FORMS, SCRIPTS, Project, written
 
 SKILL = ROOT / "skills" / "verify-code"
 CHECK = str(SKILL / "scripts" / "check.sh")
@@ -299,6 +299,66 @@ CHANGES = {
     "a new file a pattern covers, committed": (True, lambda p: p.commit({"src/c.py": "new\n"})),
 }
 COVERS = ["src/a.py", "src/*.py", "src", "lib.py, src/a.py"]
+
+
+class EveryRowGitHubDraws(Checked):
+    """Rule: each row that GitHub draws in the table of rules is read, or the check refuses the list.
+
+    Intent: AGENTS.md, "A check that cannot read its input refuses". A rule in a row without its first "|" was left
+    out, and the check said that every rule asked for passed.
+    """
+
+    # Here a comment or a code block hides no row between its |, so one that never closes hides none either.
+    READ = {"between its |", "in a comment", "in a code block", "after a comment that never closes",
+            "after text with a comment that never closes", "right under text with a comment that never closes",
+            "in a code block that never closes",
+            "in a comment that ends in a code block"}
+    LEFT_OUT = {"in a comment of one line"}
+
+    def test_every_two_rows_in_every_form(self):
+        """Bounded: rules R1 and R2, each in every form, above a plain R3."""
+        header = "# Rules\n\n| Rule | In plain words | Tool | Covers | Checked |\n|---|---|---|---|---|\n"
+        mixes = list(itertools.product(ROW_FORMS, ROW_FORMS))
+        with Project() as project:
+            for first, second in mixes:
+                forms = (("R1", first), ("R2", second), ("R3", "between its |"))
+                project.write({"proofs/RULES.md": header + "".join(written(form, rule, "Holds. | Test | a.sh | -") for rule, form in forms)})
+                left_out = self.LEFT_OUT | ({"no | at all"} if first in ENDS_THE_TABLE else set())
+                with self.subTest(R1=first, R2=second):
+                    # With no commit recorded, "changed" names every rule it read.
+                    code, said = project.run(CHECK, "changed")
+                    if first in self.READ | self.LEFT_OUT and second in self.READ | left_out:
+                        listed = [f"{rule} was never checked: Holds." for rule, form in forms if form in self.READ]
+                        self.assertEqual((code, said.splitlines()), (1, listed))
+                    else:
+                        self.assertEqual(code, 2, said)
+        self.assertEqual(len(mixes), 289)
+
+    def test_what_is_a_row(self):
+        table = "| Rule | In plain words | Tool | Covers | Checked |\n|---|---|---|---|---|\n| R1 | Holds. | Test | a.sh | - |\n"
+        for beside, line in {
+            "R2 | Holds. | Test | a.sh | - |\n": 4,
+            "<b>R2</b> | Holds. | Test | a.sh | - |\n": 4,
+            "**R2** holds.\n": 4,
+            "\n> | R2 | Holds. | Test | a.sh | - |\n": 5,
+            "\n<!-- R2 | Holds. | Test | a.sh | - |\n": 5,
+            "- R1 came first.\n": None,
+            "1. R1 came first.\n": None,
+            "> R1 came first.\n": None,
+            "## More\nR1 came first.\n": None,
+            "---\nR1 came first.\n": None,
+            "```sh\nls | sort\n```\nR1 came first.\n": None,
+            "</details>\n": None,
+            "<!-- R2 | Holds. | Test | a.sh | - -->\n": None,
+            "\nRun ls | sort first.\n": None,
+        }.items():
+            with self.subTest(beside=beside), Project({"proofs/RULES.md": table + beside}) as project:
+                code, said = project.run(CHECK, "changed")
+                if line:
+                    self.assertEqual(code, 2, said)
+                    self.assertIn(f"RULES.md line {line}: a row starts with |", said)
+                else:
+                    self.assertEqual((code, said), (1, "R1 was never checked: Holds.\n"))
 
 
 class WhatChanged(Checked):
