@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: book-request-starts-onboard
+context:
+  scaffold_script: fixture.sh

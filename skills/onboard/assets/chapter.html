@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHAPTER TITLE</title>
+<link rel="stylesheet" href="../book.css">
+</head>
+<body>
+<main id="book">
+<!-- chapter -->
+<article class="chapter" id="CHAPTER-ID" data-title="SHORT TITLE FOR THE CONTENTS">
+<h1>THE CHAPTER'S TITLE</h1>
+
+<section class="passage answer" id="CHAPTER-ID-answer" data-src="PATH:FIRST-LAST" data-commit="new" data-kind="stated">
+<p>THE ANSWER OF THE CHAPTER, IN ONE OR TWO SENTENCES.</p>
+</section>
+
+<section class="passage" id="CHAPTER-ID-PASSAGE" data-src="PATH:FIRST-LAST; OTHER/PATH:LINE" data-commit="new" data-kind="inferred">
+<h2>ONE IDEA</h2>
+<div class="pair">
+<pre data-quote="PATH:FIRST-LAST"></pre>
+<p>WHAT THESE LINES DO, IN PLAIN WORDS.</p>
+</div>
+</section>
+</article>
+<!-- /chapter -->
+</main>
+<script src="../book-data.js"></script>
+<script src="../mermaid.min.js"></script>
+<script src="../book.js"></script>
+</body>
+</html>

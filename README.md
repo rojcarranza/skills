@@ -6,17 +6,20 @@ Skills for coding agents. Each is a folder of instructions and small scripts tha
 |---|---|
 | [`new-project`](skills/new-project/SKILL.md) | Takes a new idea to a released project, one approved stage at a time, with its state machines checked in TLA+ and its core rules proved in Lean 4. A project that already has code can join. |
 | [`verify-code`](skills/verify-code/SKILL.md) | Checks code you already have against rules that must always hold, with TLA+, Lean 4 or a run of the real app. |
+| [`onboard`](skills/onboard/SKILL.md) | Writes a book about a repository that you read in the browser, with diagrams and real code, ask about while you read, and update when the code changes. |
 
 ## Install
 
 ```bash
 npx skills add rojcarranza/skills --skill new-project -g
 npx skills add rojcarranza/skills --skill verify-code -g
+npx skills add rojcarranza/skills --skill onboard -g
 ```
 
 Without `-g` it goes into the current project alone. Add `-a claude-code`, `-a codex`, `-a github-copilot`, `-a gemini-cli` or `-a opencode` to pick one agent.
 Then tell your agent about the idea, or type `/new-project` in Claude Code.
 For `verify-code`, ask your agent to verify some code, or type `/verify-code`.
+For `onboard`, ask for a book about the repository you are in, or type `/onboard`.
 
 ## new-project
 
@@ -110,6 +113,35 @@ Limits:
 - A run of the app and a test show only the cases they ran. The check cannot tell that such a script can fail: the skill has the agent break the code and see it.
 - On Windows it runs in WSL and in Git Bash. Lean has no download for Windows itself, so in Git Bash a Lean rule needs [elan](https://github.com/leanprover/elan) installed, or WSL.
 
+## onboard
+
+```mermaid
+flowchart LR
+  R["Your repository"] -->|an agent reads and writes| B["The book<br/>one HTML page"]
+  B -->|a passage is unclear| Q["Ask in the page"] -->|answered from the code| B
+  C["The code changes"] -->|only the passages it touched| B
+```
+
+The book is `onboard-book/index.html`, with each chapter as a file of its own beside it. It opens on any computer, phone or tablet, with no server and no agent.
+Each passage links to the lines it was written from and says whether the code states it or the agent worked it out.
+
+| To | Do |
+|---|---|
+| Ask about a passage | Select it and press **Ask about this**. With [Lavish](https://github.com/kunchenguid/lavish-axi) the answer comes beside the page. Without it, the button opens Claude Code with your question, or copies it for Copilot or another agent |
+| Bring it up to date | Say "update the book". Only passages whose lines changed are rewritten. When that is more than half of them, the whole book is written again |
+
+`scripts/book.sh` fills quoted code from Git, so a quote is never typed by the agent, and refuses a chapter with a claim that names no lines.
+The book stays on your computer and out of Git, unless you say it goes in.
+
+It needs Git and a shell with awk. The first book fetches [Mermaid](https://github.com/mermaid-js/mermaid) once (3.6 MB, a pinned version) into `~/.cache/onboard`.
+
+Limits:
+
+- The script checks that quotes and line numbers are right. It cannot tell whether an explanation is.
+- A passage counts as out of date when a line it names changes. A change elsewhere can make it wrong unseen, so the agent also reads which other files changed.
+- The Claude Code button works only for a project whose `origin` is on GitHub, on a computer where Claude Code is set up.
+- A first book costs many tokens. The agent stops and asks at 1 million.
+
 ## For Infinitary
 
 [`infinitary/new-project`](infinitary/new-project/guide.md) is a one-page runbook that has the first mate run the stages as tasks, one at a time.
@@ -127,5 +159,7 @@ Claude Code reads its description in every session and can run the command on it
 [mattpocock/skills](https://github.com/mattpocock/skills), [obra/superpowers](https://github.com/obra/superpowers), [github/spec-kit](https://github.com/github/spec-kit), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec), [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD), [compound-engineering-plugin](https://github.com/EveryInc/compound-engineering-plugin), [gotalab/cc-sdd](https://github.com/gotalab/cc-sdd), [kunchenguid/vision](https://github.com/kunchenguid/vision), [cedar-spec](https://github.com/cedar-policy/cedar-spec), [etcd-io/raft](https://github.com/etcd-io/raft).
 
 `verify-code` adapts Lauren Tan's verification skills in [pstack](https://github.com/cursor/plugins/tree/3f7f415a493a0d5d42c8a178469f0146e8e7f6a1/pstack), the formal verification runbook of Infinitary, and the proof check of `new-project`. Its folder keeps their notices.
+
+`onboard` takes ideas, and no code, from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge), [codebase-to-course](https://github.com/zarazhangrui/codebase-to-course), [CodeWiki](https://github.com/FSoft-AI4Code/CodeWiki), [Understand-Anything](https://github.com/KnowifyLab/Understand-Anything), [graphify](https://github.com/Graphify-Labs/graphify), the deep-wiki skills of [microsoft/skills](https://github.com/microsoft/skills) and [lavish-axi](https://github.com/kunchenguid/lavish-axi).
 
 MIT licensed.
