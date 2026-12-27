@@ -10,6 +10,8 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 - Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words, to `evals/` or to `eval-path/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 36 sessions.
 - Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp`
 
+`tests/test_saved_proofs.py` checks that `proofs.sh` runs rules at once and uses a saved proof only when nothing changed. Its rule is a TLA+ spec in `docs/models/`, which it runs too. After a change to how that script saves or finds a proof, change the spec with it.
+
 The first run of `test_proofs.py` fetches Lean and the TLA+ tools into `~/.cache/new-project`: 660 MB to download, 3.3 GB on disk.
 `test_verify_code.py` does the same into `~/.cache/verify-code`, unless `VERIFY_TOOLS` names another folder.
 It needs Java 11 or newer.

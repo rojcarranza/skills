@@ -2,7 +2,16 @@
 # The proof check of the new-project skill: runs every proof the design's rules have, and refuses
 # a rule whose piece is marked done while its proof is missing, unfinished or failing.
 #
-#   proofs.sh [rule]...    check every rule, or only the ones named
+#   proofs.sh [--fresh] [rule]...    check every rule, or only the ones named
+#
+# Several rules are checked at once, as many as half the processors and half the memory allow, the longest first.
+# So a rule's cases must not need a port, a file or a folder that another rule's cases use at the same time.
+#
+# A design proof is TLC on both setups, or Lean's build, audit and kernel check. One that passed is saved in the tools
+# folder, and used again only while the text of every file it reads, the tools' versions, the settings and this script
+# are the same, in the same clone of the project. A rule's cases always run. With --fresh, or where CI is set as GitHub
+# Actions does, every proof runs. Run "proofs.sh --fresh" before a release: a wrongly saved proof would show only there.
+# --fresh also sets NEW_PROJECT_FRESH=yes for the cases, so a script there that keeps a build can leave it.
 #
 # A Lean rule R1 has proofs/Rules/R1.lean with "theorem R1", and once its piece is done
 # proofs/cases/R1.txt (one case a line), R1.lean and R1.sh, which answer each case with one line.
@@ -25,13 +34,29 @@ ALLOWED_AXIOMS="propext Classical.choice Quot.sound"
 
 stop() { echo "proofs: $*" >&2; exit 2; }
 
+began=$(date +%s)
+if [ "${1:-}" = --fresh ]; then NEW_PROJECT_FRESH=yes; shift; fi
+export NEW_PROJECT_FRESH="${NEW_PROJECT_FRESH:-}"
+
 here=$(cd "$(dirname "$0")" && pwd)
+script=$here/${0##*/}
 plan() { sh "$here/plan-first.sh" "$1" "${NEW_PROJECT_PLAN:-}"; }
 cd "$(git rev-parse --show-toplevel)" || stop "this is not a Git repository"
 tools=${NEW_PROJECT_TOOLS:-${XDG_CACHE_HOME:-$HOME/.cache}/new-project}
+case "$tools" in /*) ;; *) tools=$PWD/$tools ;; esac
 # macOS's mktemp ignores TMPDIR unless it is given a path, and a sandbox may allow no other temporary folder.
 work=$(mktemp -d "${TMPDIR:-/tmp}/proofs.XXXXXX") || stop "cannot make a temporary folder in ${TMPDIR:-/tmp}"
-trap 'rm -rf "$work"' EXIT
+work=$(cd "$work" && pwd)
+running=""
+# A shell that ends leaves the programs it started in the background running, such as TLC.
+end_jobs() {
+  [ -n "$running" ] || return 0
+  # shellcheck disable=SC2046 # one argument for each process
+  kill $(ps -A -o pid= -o ppid= | awk -v root=$$ '
+    { parent[$1] = $2 }
+    END { for (id in parent) { up = parent[id]; while (up != root && up in parent && up != parent[up]) up = parent[up]; if (up == root) print id } }') 2>/dev/null || true
+}
+trap 'end_jobs; rm -rf "$work"' EXIT
 trap 'exit 2' HUP INT TERM
 
 # Two checks may start at once on a new computer, so each fetches under a name of its own.
@@ -170,13 +195,15 @@ lean_proof() {
     why="Lean's kernel refused the compiled proof: $(tail -1 "$work/kernel.log")"; return 1; }
 }
 
+# The folder of the compiled proof, when it is not the project's own.
+lean_lib=""
 lean_cases() {
   for part in txt lean sh; do
     [ -f "proofs/cases/$1.$part" ] || { why="proofs/cases/$1.$part is missing, so nothing ties the proof to the shipped program"; return 1; }
   done
   grep -q "^import Rules\\.$1[[:space:]]*\$" "proofs/cases/$1.lean" || { why="proofs/cases/$1.lean does not import Rules.$1, so it runs other code than the proof"; return 1; }
   tr -d '\r' <"proofs/cases/$1.txt" | grep -v '^[[:space:]]*$' >"$work/cases" || { why="proofs/cases/$1.txt holds no case"; return 1; }
-  (cd proofs && lake env lean --run "cases/$1.lean") <"$work/cases" >"$work/lean.raw" 2>"$work/lean.err" || {
+  (cd proofs && lake env ${lean_lib:+env "LEAN_PATH=$lean_lib"} lean --run "cases/$1.lean") <"$work/cases" >"$work/lean.raw" 2>"$work/lean.err" || {
     why="proofs/cases/$1.lean failed: $(cat "$work/lean.err" "$work/lean.raw" | head -1)"; return 1; }
   sh "proofs/cases/$1.sh" <"$work/cases" >"$work/program.raw" 2>"$work/program.err" || { why="proofs/cases/$1.sh failed: $(tail -1 "$work/program.err")"; return 1; }
   # Also ends the last line where a program did not.
@@ -294,40 +321,309 @@ if [ -n "${NEW_PROJECT_PLAN:-}" ]; then
   [ -z "$refused" ] || exit 1
 fi
 
-summary=${GITHUB_STEP_SUMMARY:-/dev/null}
-printf '## Proofs\n\nNo tool can tell whether a rule says what you meant. Hold the plain words beside the formal ones.\n' >>"$summary"
-printf '%s\n' "$rules" >"$work/rules"
-while IFS='	' read -r rule tool words <&3; do
+base=$work
+saved=$tools/saved
+# On a server a pull request's proofs/setup.sh runs before the check, and could write a saved proof. So none is used.
+CI=${CI:-}
+sums() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+
+# What a proof depends on besides its files. A line it cannot read fails it, and then nothing is reused.
+settings() { # tool
+  echo "project $project" && uname -sm && sums <"$script" || return 1
+  if [ "$1" = Lean ]; then
+    command -v lake && (cd proofs && lake --version && lake env lean --version) || return 1
+    vars='LEAN|LAKE|ELAN'
+  else
+    command -v java && java -version 2>&1 && sums <"$jar" && echo "${tlc##*/}" || return 1
+    vars='JAVA|_JAVA|JDK|CLASSPATH'
+  fi
+  env | LC_ALL=C grep -E "^($vars|LD_|DYLD_|LANG|LC_)" | LC_ALL=C sort
+}
+
+# Both copy what a rule's proof reads into a folder of its own, where the proof then runs. So a file they miss stops
+# the proof, and never goes unseen into a saved one.
+tla_files() { # rule, folder
+  mkdir -p "$2/proofs/tla"
+  rule=$1; to=$2/proofs/tla
+  set --
+  for file in proofs/tla/*.tla "proofs/tla/$rule.cfg" "proofs/tla/$rule.broken.cfg"; do [ ! -f "$file" ] || set -- "$@" "$file"; done
+  # A module is read when a file that is read holds its name, in a comment too.
+  awk -v rule="$rule" '
+    FNR == 1 { file = FILENAME; sub(/.*\//, "", file); path[file] = FILENAME }
+    { gsub(/[^A-Za-z0-9_]+/, " "); for (i = 1; i <= NF; i++) if (!((file, $i) in seen)) { seen[file, $i]; says[file] = says[file] " " $i } }
+    END {
+      count = split(rule ".cfg " rule ".broken.cfg " rule ".tla", todo, " ")
+      for (at = 1; at <= count; at++) {
+        if (!(todo[at] in path) || done[todo[at]]++) continue
+        print path[todo[at]]
+        words = split(says[todo[at]], word, " ")
+        for (i = 1; i <= words; i++) todo[++count] = word[i] ".tla"
+      }
+    }' "$@" >"$base/files"
+  while IFS= read -r file; do cp "$file" "$to/" || return 1; done <"$base/files"
+}
+
+# Sets doubt when the proof can read more than the files copied. It then runs in the project itself, each time.
+lean_files() { # rule, folder
+  doubt=""
+  [ ! -e proofs/lakefile.lean ] || { doubt="proofs/lakefile.lean is a program"; return 0; }
+  mkdir -p "$2/proofs/Rules"
+  for file in proofs/lean-toolchain proofs/lakefile.toml proofs/lake-manifest.json; do
+    [ ! -f "$file" ] || cp "$file" "$2/proofs/" || return 1
+  done
+  [ -f "$2/proofs/lakefile.toml" ] || { doubt="proofs/lakefile.toml is missing"; return 0; }
+  ! grep -qvE '^[[:space:]]*(#.*)?$|^\[\[lean_lib\]\][[:space:]]*$|^(name|version|defaultTargets|globs)[[:space:]]*=' "$2/proofs/lakefile.toml" ||
+    { doubt="proofs/lakefile.toml sets more than the names of its libraries"; return 0; }
+  [ ! -f "$2/proofs/lake-manifest.json" ] || tr -d ' \r\n' <"$2/proofs/lake-manifest.json" | grep -q '"packages":\[\]' ||
+    { doubt="the project uses Lean packages"; return 0; }
+  todo=$1; seen=" "
+  while [ -n "$todo" ]; do
+    module=${todo%% *}; todo=${todo#"$module"}; todo=${todo# }
+    case "$seen" in *" $module "*) continue ;; esac
+    seen="$seen$module "
+    file=proofs/Rules/$(printf '%s' "$module" | tr . /).lean
+    [ -f "$file" ] || { doubt="$file is missing"; return 0; }
+    mkdir -p "$(dirname "$2/$file")"; cp "$file" "$2/$file" || return 1
+    # Lean runs these while it reads the proof, and what they run may read any file.
+    ! grep -qE '(^|[^A-Za-z0-9_])(#eval|include_str|include_bytes|run_cmd|run_elab|run_meta|run_tac|by_elab|elab|elab_rules|initialize|builtin_initialize|unsafe|IO)([^A-Za-z0-9_]|$)|«' "$2/$file" ||
+      { doubt="$file can run a program while Lean reads it"; return 0; }
+    ! { grep -E '(^|[^A-Za-z0-9_])import([^A-Za-z0-9_]|$)' "$2/$file" |
+      grep -qvE '^import (Rules|Init|Std)(\.[A-Za-z0-9_]+)*[[:space:]]*$'; } ||
+      { doubt="$file has the word import for more than one of the project's own files on a line"; return 0; }
+    todo="$todo${todo:+ }$(sed -n 's/^import Rules\.\([A-Za-z0-9_.]*\)[[:space:]]*$/\1/p' "$2/$file" | tr '\n' ' ')"
+    todo=${todo% }
+  done
+}
+
+inputs() { # rule, tool, folder
+  echo "rule $1 $2" && cat "$base/settings.$2" || return 1
+  # shellcheck disable=SC2046 # one argument for each file, and no name here holds a space
+  (cd "$3" && sums $(find proofs -type f | LC_ALL=C sort))
+}
+
+# shellcheck disable=SC2046 # one argument for each file, and a name that holds a space is no file of a saved proof
+contents() { (cd "$1" && sums $(find . ! -type d ! -path ./sum | LC_ALL=C sort)); }
+
+entry_of() { sum=$(sums <"$1/inputs") && entry=$saved/${sum%% *}; }
+
+# A copy is judged and used, since another check may replace the saved one meanwhile.
+reuse() { # folder of the rule
+  [ -z "$NEW_PROJECT_FRESH$CI" ] && entry_of "$1" && [ -d "$entry" ] || return 1
+  if cp -R "$entry" "$1/saved" 2>/dev/null && contents "$1/saved" >"$1/sum" 2>/dev/null && cmp -s "$1/sum" "$1/saved/sum" &&
+    cmp -s "$1/inputs" "$1/saved/inputs" && [ -s "$1/saved/said" ]; then
+    touch "$entry" 2>/dev/null || true
+    return 0
+  fi
+  rm -rf "$1/saved"
+  return 1
+}
+
+# Moved into place whole, so a check that is stopped here leaves nothing that reads as a saved proof.
+save() { # rule, tool, folder of the rule
+  settings "$2" 2>/dev/null | cmp -s - "$base/settings.$2" && entry_of "$3" || return 1
+  new=$saved/new.$1.$$
+  mkdir -p "$saved" && rm -rf "$new" && mkdir "$new" && cp "$3/inputs" "$new/inputs" && printf '%s' "$said" >"$new/said" || return 1
+  if [ "$2" = Lean ]; then cp -R "$3/proofs/.lake/build/lib/lean" "$new/lib" || return 1; fi
+  contents "$new" >"$new/sum" && rm -rf "$entry" && mv "$new" "$entry"
+}
+
+# One part of a rule's check: its proof, or its cases on the shipped program. It leaves what it says in <part>.ok or
+# <part>.no, and a part that leaves neither did not pass.
+part() { # proof or cases, rule, tool
+  own=$base/$2
+  work=$own/$1
+  mkdir "$work"
+  why=""; said=""; doubt=$(cat "$own/doubt")
+  if [ "$1" = proof ]; then
+    if [ "$3" = Lean ]; then
+      [ ! -f "$base/Audit.lean" ] || cp "$base/Audit.lean" "$work/"
+      [ -n "$doubt" ] || cd "$own" || return 1
+      lean_proof "$2" && passed=yes || passed=""
+    else
+      cd "$own" || return 1
+      tla_proof "$2" && passed=yes || passed=""
+    fi
+    if [ -n "$passed" ] && [ -z "$doubt$CI" ]; then save "$2" "$3" "$own" 2>/dev/null || echo "it could not be saved" >"$own/unsaved"; fi
+  elif [ "$3" = Lean ]; then
+    if [ -d "$own/saved" ]; then lean_lib=$own/saved/lib
+    elif [ -z "$doubt" ]; then lean_lib=$own/proofs/.lake/build/lib/lean; fi
+    lean_cases "$2" && passed=yes || passed=""
+  else tla_replay "$2" && passed=yes || passed=""
+  fi
+  if [ -n "$passed" ]; then printf '%s' "$said" >"$own/$1.ok"; else printf '%s' "$why" >"$own/$1.no"; fi
+}
+
+start() { # proof or cases, rule, tool
+  (
+    from=$(date +%s)
+    (part "$@") >"$base/$2/$1.log" 2>&1 </dev/null || true
+    took=$(($(date +%s) - from))
+    # The last run's time sets the order of the next, and nothing else.
+    if [ -f "$base/$2/$1.ok" ]; then { mkdir -p "$tools/times" && echo "$took" >"$tools/times/$(cat "$base/$2/id").$1"; } 2>/dev/null || true; fi
+    echo "$took" >"$base/$2/$1.took"
+    mv "$base/$2/$1.took" "$base/$2/$1.ended"
+  ) &
+}
+
+expected() { # proof or cases, rule, seconds when it never ran
+  last=$(cat "$tools/times/$(cat "$base/$2/id").$1" 2>/dev/null) || last=""
+  case "$last" in "" | *[!0-9]*) last=$3 ;; esac
+  echo "$last $1 $2"
+}
+
+# Says how a rule ended, once each of its parts has.
+report() { # rule
+  own=$base/$1
+  [ ! -f "$own/result" ] || return 0
+  tool=$(cat "$own/tool")
+  if [ -f "$own/proof.ended" ]; then spent="proof ran in $(cat "$own/proof.ended") s"
+  elif [ -d "$own/saved" ]; then spent="proof reused"
+  else return 0
+  fi
+  if [ -s "$own/doubt" ]; then spent="$spent, as each time: $(cat "$own/doubt")"
+  elif [ -f "$own/unsaved" ]; then spent="$spent, and $(cat "$own/unsaved")"; fi
+  result=REFUSED
+  if [ ! -f "$own/proof.ok" ]; then
+    said=$(cat "$own/proof.no" 2>/dev/null) || said=""
+  elif [ ! -f "$own/wants" ]; then
+    result=ok
+    if [ "$tool" = Lean ]; then said="$(cat "$own/proof.ok"); not tied to the shipped program yet"
+    else said="$(cat "$own/proof.ok"); not replayed on the shipped code yet"; fi
+  elif [ -f "$own/cases.ended" ]; then
+    spent="$spent; cases ran in $(cat "$own/cases.ended") s"
+    if [ -f "$own/cases.ok" ]; then result=ok; said="$(cat "$own/proof.ok")$(cat "$own/cases.ok")"
+    else said=$(cat "$own/cases.no" 2>/dev/null) || said=""; fi
+  else return 0
+  fi
+  conclude "$1" "$tool" "$result" "${said:-"the check stopped before it showed anything"}" " [$spent]"
+}
+
+# While parts run, this shell itself sends no output to a file. When a part ends just as dash puts the output back, dash
+# leaves it at that file, and each later verdict is lost there. A shell of its own has no part that ends.
+conclude() { # rule, tool, result, what it says, seconds
+  printf '%-8s %-4s %-4s  %s%s\n' "$3" "$1" "$2" "$4" "$5"
+  (printf '%s\n' "$4$5" >"$base/$1/says"; printf '%s\n' "$3" >"$base/$1/result")
+}
+
+printf '%s\n' "$rules" | while IFS='	' read -r rule tool words; do
   if [ $# -gt 0 ]; then case " $* " in *" $rule "*) ;; *) continue ;; esac; fi
+  printf '%s\t%s\t%s\n' "$rule" "$tool" "$words"
+done >"$base/rules"
+source_of() { if [ "$2" = Lean ]; then echo "proofs/Rules/$1.lean"; else echo "proofs/tla/$1.cfg"; fi; }
+
+# The tools are made ready once, ahead of the parts that run at once. A tool that cannot be is each such rule's refusal.
+while IFS='	' read -r rule tool words <&3; do
+  [ -f "$(source_of "$rule" "$tool")" ] && [ ! -f "$base/settings.$tool" ] || continue
+  if [ "$tool" = Lean ]; then need_lean || { lean_why=$why; need_lean() { why=$lean_why; return 1; }; }
+  else need_tla || { tla_why=$why; need_tla() { why=$tla_why; return 1; }; }
+  fi
+  : >"$base/settings.$tool"
+done 3<"$base/rules"
+if project=$(cd "$(git rev-parse --git-common-dir)" && pwd -P); then
+  for tool in Lean TLA+; do
+    [ ! -f "$base/settings.$tool" ] || settings "$tool" >"$base/settings.$tool" 2>/dev/null || rm -f "$base/settings.$tool"
+  done
+else rm -f "$base"/settings.*
+fi
+# Nobody asks for a proof that no check used for a month.
+[ ! -d "$saved" ] || find "$saved" -mindepth 1 -maxdepth 1 -mtime +30 -exec rm -rf {} + 2>/dev/null || true
+
+[ -z "$NEW_PROJECT_FRESH" ] || rm -rf proofs/.lake/build
+: >"$base/parts"
+ran=0; reused=0
+while IFS='	' read -r rule tool words <&3; do
+  own=$base/$rule
+  mkdir "$own"
+  printf '%s\n' "$tool" >"$own/tool"; : >"$own/doubt"
+  sum=$(printf '%s\n' "$rule $tool $words" | sums); echo "${sum%% *}" >"$own/id"
   piece=$(printf '%s\n' "$due" | awk -F '\t' -v rule="$rule" '$1 == rule { print $2; exit }')
-  if [ "$tool" = Lean ]; then source=proofs/Rules/$rule.lean; else source=proofs/tla/$rule.cfg; fi
-  # Only a check that succeeded makes a rule ok. A step that failed without a word does not.
-  why=""; said=""; result=REFUSED
+  source=$(source_of "$rule" "$tool")
   if [ ! -f "$source" ]; then
-    if [ -n "$piece" ]; then why="$source is missing, and piece $piece is marked done"
+    if [ -n "$piece" ]; then conclude "$rule" "$tool" REFUSED "$source is missing, and piece $piece is marked done" ""
     else
       later=$(printf '%s\n' "$pieces" | awk -F '\t' -v rule="$rule" '("," $3 ",") ~ ("," rule ",") { print $1; exit }')
-      result=later; said="not proved yet${later:+; piece $later has to}"
+      conclude "$rule" "$tool" later "not proved yet${later:+; piece $later has to}" ""
     fi
-  elif [ "$tool" = Lean ]; then
-    if lean_proof "$rule"; then
-      if [ -n "$piece" ] || [ -f "proofs/cases/$rule.sh" ]; then if lean_cases "$rule"; then result=ok; fi
-      else result=ok; said="$said; not tied to the shipped program yet"; fi
-    fi
-  elif tla_proof "$rule"; then
-    if [ -n "$piece" ] || [ -f "proofs/cases/$rule.sh" ]; then if tla_replay "$rule"; then result=ok; fi
-    else result=ok; said="$said; not replayed on the shipped code yet"; fi
+    continue
   fi
-  [ "$result" != ok ] || proved=yes
-  if [ "$result" = REFUSED ]; then said=${why:-"the check stopped before it showed anything"}; refused=yes; fi
-  printf '%-8s %-4s %-4s  %s\n' "$result" "$rule" "$tool" "$said"
+  if [ -n "$piece" ] || [ -f "proofs/cases/$rule.sh" ]; then
+    : >"$own/wants"
+    expected cases "$rule" 20 >>"$base/parts"
+  fi
+  if [ "$tool" = Lean ]; then lean_files "$rule" "$own" || doubt="a file of the proof could not be copied"
+  else doubt=""; (tla_files "$rule" "$own") || stop "the files of $rule could not be copied"
+  fi
+  printf '%s' "$doubt" >"$own/doubt"
+  # Without the whole list there is nothing to look a saved proof up by, or to save this one under.
+  if [ -n "$doubt" ] || ! inputs "$rule" "$tool" "$own" >"$own/inputs" 2>/dev/null; then rm -f "$own/inputs"; fi
+  if [ -f "$own/inputs" ] && reuse "$own"; then
+    cp "$own/saved/said" "$own/proof.ok"
+    reused=$((reused + 1))
+    report "$rule"
+  else
+    ran=$((ran + 1))
+    expected proof "$rule" 30 >>"$base/parts"
+  fi
+done 3<"$base/rules"
+
+# In megabytes, as measured on a project's proofs and replays.
+proof_memory=2300 cases_memory=600
+half_memory=$({ sysctl -n hw.memsize || awk '$1 == "MemTotal:" { print $2 * 1024 }' /proc/meminfo; } 2>/dev/null | awk 'NR == 1 { print int($1 / 2097152) }') || half_memory=""
+half_processors=$(($(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2) / 2))
+: "${half_memory:=0}"
+
+# One part always runs, however small the computer is. A part that is too big for what is free holds back those after
+# it, or the short ones would keep it waiting to the end.
+waiting=$(sort -rn "$base/parts" | awk '{ print $2 ":" $3 }')
+used=0; count=0; lake=""
+while [ -n "$waiting$running" ]; do
+  still=""
+  for job in $running; do
+    kind=${job%%:*}; rule=${job#*:}
+    if [ ! -f "$base/$rule/$kind.ended" ]; then still="$still $job"; continue; fi
+    count=$((count - 1))
+    if [ "$kind" = proof ]; then used=$((used - proof_memory)); else used=$((used - cases_memory)); fi
+    [ "$lake" != "$job" ] || lake=""
+    report "$rule"
+  done
+  running=$still
+  left=""; full=""
+  for job in $waiting; do
+    kind=${job%%:*}; rule=${job#*:}
+    tool=$(cat "$base/$rule/tool")
+    # The proof failed, so its cases show nothing more.
+    if [ "$kind" = cases ] && [ -f "$base/$rule/proof.ended" ] && [ ! -f "$base/$rule/proof.ok" ]; then continue; fi
+    if [ "$kind" = proof ]; then needs=$proof_memory; else needs=$cases_memory; fi
+    if [ "$kind" = cases ] && [ "$tool" = Lean ] && [ ! -f "$base/$rule/proof.ok" ]; then left="$left $job"; continue; fi
+    # Lake's builds in one folder write over each other.
+    if [ "$kind" = proof ] && [ -s "$base/$rule/doubt" ] && [ -n "$lake" ]; then left="$left $job"; continue; fi
+    if [ "$count" -gt 0 ] && { [ "$count" -ge "$half_processors" ] || [ $((used + needs)) -gt "$half_memory" ]; }; then full=yes; fi
+    if [ -n "$full" ]; then left="$left $job"; continue; fi
+    [ ! -s "$base/$rule/doubt" ] || [ "$kind" != proof ] || lake=$job
+    running="$running $job"; count=$((count + 1)); used=$((used + needs))
+    start "$kind" "$rule" "$tool"
+  done
+  waiting=$left
+  [ -z "$running" ] || sleep 0.2
+done
+wait
+
+summary=${GITHUB_STEP_SUMMARY:-/dev/null}
+printf '## Proofs\n\nNo tool can tell whether a rule says what you meant. Hold the plain words beside the formal ones.\n' >>"$summary"
+proved=""
+while IFS='	' read -r rule tool words <&3; do
+  # Only a rule that says it passed does.
+  result=$(cat "$base/$rule/result" 2>/dev/null) || conclude "$rule" "$tool" "${result:=REFUSED}" "the check stopped before it showed anything" ""
+  case "$result" in ok) proved=yes ;; later) ;; *) refused=yes ;; esac
+  source=$(source_of "$rule" "$tool")
   {
-    printf '\n### %s: %s\n\n%s, %s: %s\n' "$rule" "$words" "$result" "$tool" "$said"
+    printf '\n### %s: %s\n\n%s, %s: %s\n' "$rule" "$words" "$result" "$tool" "$(cat "$base/$rule/says")"
     # Tildes, since a rule may hold backquotes.
     if [ -f "$source" ]; then printf '\n~~~~\n%s\n~~~~\n' "$(formal "$rule" "$tool")"; fi
   } >>"$summary"
-done 3<"$work/rules"
+done 3<"$base/rules"
 
+[ $((ran + reused)) = 0 ] || echo "Rules checked: $((ran + reused)) in $(($(date +%s) - began)) s. Proofs run: $ran, reused: $reused."
 if [ -n "$refused" ]; then echo "Refused: a piece is not done while one of its rules is unproved."; exit 1; fi
 if [ -n "$proved" ]; then echo "ok: every proof asked for holds."
 else echo "No proof is due yet, so no rule was checked."
