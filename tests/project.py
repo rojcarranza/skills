@@ -22,7 +22,7 @@ ENV = {
     "GIT_AUTHOR_EMAIL": "owner@example.com",
     "GIT_COMMITTER_NAME": "Owner",
     "GIT_COMMITTER_EMAIL": "owner@example.com",
-    # As GitHub sets it. The check then saves no proof, so these projects leave nothing in the person's own tools folder.
+    # As GitHub sets it. The check then keeps nothing about these projects in the person's own tools folder.
     "CI": "true",
 }
 

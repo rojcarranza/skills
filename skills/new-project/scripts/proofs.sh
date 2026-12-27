@@ -10,7 +10,8 @@
 # A design proof is TLC on both setups, or Lean's build, audit and kernel check. One that passed is saved in the tools
 # folder, and used again only while the text of every file it reads, the tools' versions, the settings and this script
 # are the same, in the same clone of the project. A rule's cases always run. With --fresh, or where CI is set as GitHub
-# Actions does, every proof runs. Run "proofs.sh --fresh" before a release: a wrongly saved proof would show only there.
+# Actions does, every proof runs, and only there would a wrongly saved proof show. So run "proofs.sh --fresh" before a
+# release.
 # --fresh also sets NEW_PROJECT_FRESH=yes for the cases, so a script there that keeps a build can leave it.
 #
 # A Lean rule R1 has proofs/Rules/R1.lean with "theorem R1", and once its piece is done
@@ -388,8 +389,8 @@ lean_files() { # rule, folder
     ! grep -qE '(^|[^A-Za-z0-9_])(#eval|include_str|include_bytes|run_cmd|run_elab|run_meta|run_tac|by_elab|elab|elab_rules|initialize|builtin_initialize|unsafe|IO)([^A-Za-z0-9_]|$)|«' "$2/$file" ||
       { doubt="$file can run a program while Lean reads it"; return 0; }
     ! { grep -E '(^|[^A-Za-z0-9_])import([^A-Za-z0-9_]|$)' "$2/$file" |
-      grep -qvE '^import (Rules|Init|Std)(\.[A-Za-z0-9_]+)*[[:space:]]*$'; } ||
-      { doubt="$file has the word import for more than one of the project's own files on a line"; return 0; }
+      grep -qvE '^import (Rules\.[A-Za-z0-9_]+|Init|Std)(\.[A-Za-z0-9_]+)*[[:space:]]*$'; } ||
+      { doubt="$file uses the word import in a way that this check cannot follow"; return 0; }
     todo="$todo${todo:+ }$(sed -n 's/^import Rules\.\([A-Za-z0-9_.]*\)[[:space:]]*$/\1/p' "$2/$file" | tr '\n' ' ')"
     todo=${todo% }
   done
@@ -424,7 +425,9 @@ save() { # rule, tool, folder of the rule
   new=$saved/new.$1.$$
   mkdir -p "$saved" && rm -rf "$new" && mkdir "$new" && cp "$3/inputs" "$new/inputs" && printf '%s' "$said" >"$new/said" || return 1
   if [ "$2" = Lean ]; then cp -R "$3/proofs/.lake/build/lib/lean" "$new/lib" || return 1; fi
-  contents "$new" >"$new/sum" && rm -rf "$entry" && mv "$new" "$entry"
+  contents "$new" >"$new/sum" && rm -rf "$entry" && mv "$new" "$entry" || return 1
+  # Another check that saved the same proof in between has its folder there, and mv then puts this one inside it.
+  rm -rf "$entry/new.$1.$$"
 }
 
 # One part of a rule's check: its proof, or its cases on the shipped program. It leaves what it says in <part>.ok or
@@ -459,16 +462,16 @@ start() { # proof or cases, rule, tool
     (part "$@") >"$base/$2/$1.log" 2>&1 </dev/null || true
     took=$(($(date +%s) - from))
     # The last run's time sets the order of the next, and nothing else.
-    if [ -f "$base/$2/$1.ok" ]; then { mkdir -p "$tools/times" && echo "$took" >"$tools/times/$(cat "$base/$2/id").$1"; } 2>/dev/null || true; fi
-    echo "$took" >"$base/$2/$1.took"
+    if [ -z "$CI" ] && [ -f "$base/$2/$1.ok" ]; then { mkdir -p "$tools/times" && echo "$took" >"$tools/times/$(cat "$base/$2/id").$1"; } 2>/dev/null || true; fi
+    echo "$took" >"$base/$2/$1.took" || true
     mv "$base/$2/$1.took" "$base/$2/$1.ended"
   ) &
 }
 
-expected() { # proof or cases, rule, seconds when it never ran
+expected() { # proof or cases, rule, tool, seconds when it never ran
   last=$(cat "$tools/times/$(cat "$base/$2/id").$1" 2>/dev/null) || last=""
-  case "$last" in "" | *[!0-9]*) last=$3 ;; esac
-  echo "$last $1 $2"
+  case "$last" in "" | *[!0-9]*) last=$4 ;; esac
+  echo "$last $1:$2:$3"
 }
 
 # Says how a rule ended, once each of its parts has.
@@ -534,6 +537,8 @@ ran=0; reused=0
 while IFS='	' read -r rule tool words <&3; do
   own=$base/$rule
   mkdir "$own"
+  # Made now, since a part renames its own to say that it ended, and in a full folder it could make no file.
+  : >"$own/proof.took"; : >"$own/cases.took"
   printf '%s\n' "$tool" >"$own/tool"; : >"$own/doubt"
   sum=$(printf '%s\n' "$rule $tool $words" | sums); echo "${sum%% *}" >"$own/id"
   piece=$(printf '%s\n' "$due" | awk -F '\t' -v rule="$rule" '$1 == rule { print $2; exit }')
@@ -548,7 +553,7 @@ while IFS='	' read -r rule tool words <&3; do
   fi
   if [ -n "$piece" ] || [ -f "proofs/cases/$rule.sh" ]; then
     : >"$own/wants"
-    expected cases "$rule" 20 >>"$base/parts"
+    expected cases "$rule" "$tool" 20 >>"$base/parts"
   fi
   if [ "$tool" = Lean ]; then lean_files "$rule" "$own" || doubt="a file of the proof could not be copied"
   else doubt=""; (tla_files "$rule" "$own") || stop "the files of $rule could not be copied"
@@ -562,7 +567,7 @@ while IFS='	' read -r rule tool words <&3; do
     report "$rule"
   else
     ran=$((ran + 1))
-    expected proof "$rule" 30 >>"$base/parts"
+    expected proof "$rule" "$tool" 30 >>"$base/parts"
   fi
 done 3<"$base/rules"
 
@@ -574,12 +579,12 @@ half_processors=$(($(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2) / 2))
 
 # One part always runs, however small the computer is. A part that is too big for what is free holds back those after
 # it, or the short ones would keep it waiting to the end.
-waiting=$(sort -rn "$base/parts" | awk '{ print $2 ":" $3 }')
+waiting=$(sort -rn "$base/parts" | awk '{ print $2 }')
 used=0; count=0; lake=""
 while [ -n "$waiting$running" ]; do
   still=""
   for job in $running; do
-    kind=${job%%:*}; rule=${job#*:}
+    kind=${job%%:*}; rule=${job#*:}; rule=${rule%:*}
     if [ ! -f "$base/$rule/$kind.ended" ]; then still="$still $job"; continue; fi
     count=$((count - 1))
     if [ "$kind" = proof ]; then used=$((used - proof_memory)); else used=$((used - cases_memory)); fi
@@ -589,8 +594,8 @@ while [ -n "$waiting$running" ]; do
   running=$still
   left=""; full=""
   for job in $waiting; do
-    kind=${job%%:*}; rule=${job#*:}
-    tool=$(cat "$base/$rule/tool")
+    if [ -n "$full" ]; then left="$left $job"; continue; fi
+    kind=${job%%:*}; tool=${job##*:}; rule=${job#*:}; rule=${rule%:*}
     # The proof failed, so its cases show nothing more.
     if [ "$kind" = cases ] && [ -f "$base/$rule/proof.ended" ] && [ ! -f "$base/$rule/proof.ok" ]; then continue; fi
     if [ "$kind" = proof ]; then needs=$proof_memory; else needs=$cases_memory; fi

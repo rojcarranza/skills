@@ -63,10 +63,10 @@ def how(said):
     return {rule: match[1] for rule, line in lines(said).items() if (match := re.search(r"\[proof (ran|reused)", line))}
 
 
-def stub(folder, name, text):
+def stub(folder, name, text, path=None):
     """A program that stands ahead of the real one, whose path it gets as $REAL."""
     folder.mkdir(exist_ok=True)
-    (folder / name).write_text(f"#!/bin/sh\nREAL='{shutil.which(name)}'\n{text}")
+    (folder / name).write_text(f"#!/bin/sh\nREAL='{shutil.which(name, path=path)}'\n{text}")
     (folder / name).chmod(0o755)
     return f"{folder}{os.pathsep}{os.environ['PATH']}"
 
@@ -114,6 +114,8 @@ class ReusedOnlyWhenNothingChanged(unittest.TestCase):
         "a Lean proof": (R1, "An example", "an example", {"R1"}),
         "a Lean file that a proof imports": ("proofs/Rules/Cent.lean", "one cent", "One cent", {"R1"}),
         "Lean's build": ("proofs/lakefile.toml", 'name = "proofs"', 'name = "proof5"', {"R1"}),
+        "Lean's version": ("proofs/lean-toolchain", "\n", "\n\n", {"R1"}),
+        "Lean's list of packages": ("proofs/lake-manifest.json", '"proofs"', '"proof5"', {"R1"}),
         "the script": ("scripts/proofs.sh", "The proof check of", "the proof check of", {"R1", "R2"}),
         "a spec that no proof reads": ("proofs/tla/Other.tla", "nothing", "Nothing", set()),
         "a Lean file that no proof imports": ("proofs/Rules/Other.lean", "nothing", "Nothing", set()),
@@ -128,11 +130,16 @@ class ReusedOnlyWhenNothingChanged(unittest.TestCase):
         files = {**shop(), **CHECK, **CASES,
                  "proofs/Rules/Cent.lean": "/-- one cent -/\ndef cent : Nat := 1\n",
                  "proofs/Rules/Other.lean": "-- nothing\n",
+                 "proofs/lake-manifest.json": '{"version": "1.1.0", "packagesDir": ".lake/packages", "packages": [], "name": "proofs", "lakeDir": ".lake"}\n',
                  "proofs/tla/Other.tla": "---- MODULE Other ----\n\\* nothing\n====\n"}
         files[R1] = "import Rules.Cent\n" + files[R1]
         cls.project = cls.stack.enter_context(Project(files))
-        cls.path = with_lake(cls.folder)
-        cls.env = environment(cls.folder, PATH=cls.path)
+        # Each says another version when a test names the question, and is the real program otherwise.
+        other = 'if [ "$*" = "$ASKED" ]; then "$REAL" "$@" 2>&1 | sed "s/[0-9]/7/g"; exit; fi\nexec "$REAL" "$@"\n'
+        stub(cls.folder / "stub", "java", other)
+        stub(cls.folder / "stub", "lake", other, with_lake(cls.folder))
+        cls.path = f"{cls.folder}/stub{os.pathsep}{with_lake(cls.folder)}"
+        cls.env = environment(cls.folder, PATH=cls.path, ASKED="")
         code, cls.first = check(cls.project.path, cls.env)
         assert code == 0, cls.first
 
@@ -162,12 +169,11 @@ class ReusedOnlyWhenNothingChanged(unittest.TestCase):
                     self.assertEqual(code, 0, said)
 
     def test_another_tool_version_or_setting_runs_the_proof(self):
-        # Each stands in for an updated tool: it says another version and is the same program otherwise.
-        newer = 'case "$*" in *-version*) "$REAL" "$@" | sed "s/[0-9]/7/g"; exit ;; esac\nexec "$REAL" "$@"\n'
         changes = {
-            "java": ({"PATH": stub(self.folder / "java-stub", "java", newer.replace('"$@" |', '"$@" 2>&1 |'))
-                      + os.pathsep + self.path}, {"R2"}),
-            "Lean": ({"ELAN_TOOLCHAIN": (STARTER / "lean-toolchain").read_text().strip()}, {"R1"}),
+            "Java": ({"ASKED": "-version"}, {"R2"}),
+            "Lake": ({"ASKED": "--version"}, {"R1"}),
+            "Lean": ({"ASKED": "env lean --version"}, {"R1"}),
+            "a setting of Lean": ({"ELAN_TOOLCHAIN": (STARTER / "lean-toolchain").read_text().strip()}, {"R1"}),
             "a setting of Java": ({"JAVA_TOOL_OPTIONS": "-Xmx2g"}, {"R2"}),
         }
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
@@ -312,9 +318,11 @@ class OnlyAWholePassIsSaved(unittest.TestCase):
         self.assertTrue(list((folder / "saved").glob("new.R2.*/said")))
 
     def test_two_checks_at_once_save_what_both_can_use(self):
+        """Just before each check moves its result into place, another has put the same one there."""
         project, folder = self.shop()
+        path = stub(folder / "stub", "mv", 'case "$1" in *saved/new.*) [ -e "$2" ] || cp -R "$1" "$2" ;; esac\nexec "$REAL" "$@"\n')
         with concurrent.futures.ThreadPoolExecutor(2) as pool:
-            for code, said in pool.map(lambda _: check(project, environment(folder)), range(2)):
+            for code, said in pool.map(lambda _: check(project, environment(folder, PATH=path)), range(2)):
                 self.assertEqual(code, 0, said)
         code, said = check(project, environment(folder))
         self.assertEqual((code, how(said)), (0, {"R1": "reused", "R2": "reused"}), said)
@@ -326,8 +334,10 @@ class AnyDoubtRunsTheProof(unittest.TestCase):
     WAYS = {
         "a file read into a proof": ({R1: "def words := include_str \"../words.txt\"\n" + shop()[R1], "proofs/words.txt": "a\n"}, "can run a program"),
         "a command run in a proof": ({R1: shop()[R1] + "\n#eval refund 1 0 1\n"}, "can run a program"),
-        "a module of Lean itself": ({R1: "import Lean.Data.Json\n" + shop()[R1]}, "has the word import"),
-        "two imports on a line": ({R1: "import Init import Init\n" + shop()[R1]}, "has the word import"),
+        "a module of Lean itself": ({R1: "import Lean.Data.Json\n" + shop()[R1]}, "uses the word import"),
+        "the file of the whole library": ({R1: "import Rules\n" + shop()[R1], "proofs/Rules.lean": "def cent : Nat := 1\n",
+                                           "proofs/lakefile.toml": shop()["proofs/lakefile.toml"].replace("Rules.+", "Rules.*")}, "uses the word import"),
+        "two imports on a line": ({R1: "import Init import Init\n" + shop()[R1]}, "uses the word import"),
         "a build option": ({"proofs/lakefile.toml": shop()["proofs/lakefile.toml"] + 'srcDir = "."\n'}, "sets more than the names"),
         "a build that is a program": ({"proofs/lakefile.toml": None, "proofs/lakefile.lean":
                                        'import Lake\nopen Lake DSL\npackage proofs\nlean_lib Rules where globs := #[.submodules `Rules]\n'}, "is a program"),
@@ -464,6 +474,14 @@ class SeveralAtOnce(unittest.TestCase):
                 self.assertEqual(code, 0, said)
             self.assertEqual((folder / "cases.log").read_text().split(), ["R3", "R2", "R1"])
         self.assertIn("Proofs run: 0, reused: 3.", said)
+
+    def test_a_part_that_cannot_write_its_end_does_not_hang_the_check(self):
+        """As in a full temporary folder: the file for the cases' seconds takes no words."""
+        with tempfile.TemporaryDirectory() as temp:
+            close = 'cd "$TMPDIR"/proofs.*/R1 && : >>cases.took && chmod 444 cases.took\n'
+            with computer(several(2, cases={"R1": close}), TMPDIR=temp) as (project, env, _):
+                done = subprocess.run(["sh", "scripts/proofs.sh"], cwd=project.path, env=env, capture_output=True, text=True, timeout=240)
+        self.assertEqual(sorted(lines(done.stdout)), ["R1", "R2"], done.stdout + done.stderr)
 
     def test_a_stopped_check_leaves_nothing_running(self):
         with tempfile.TemporaryDirectory() as temp:
