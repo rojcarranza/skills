@@ -1,14 +1,11 @@
 """What people install from here: the skills, its templates, the workflow and the runbook."""
 
+import itertools
 import json
-import os
-import pathlib
 import re
-import subprocess
-import tempfile
 import unittest
 
-from project import CHECK, ENV, ROOT, SKILL, Project, documents
+from project import CHECK, ROOT, SKILL, Project, documents, run_workflow
 
 RUNBOOK = ROOT / "infinitary" / "new-project"
 # Infinitary refuses a runbook with any other kind of file (its 0.8 release).
@@ -130,47 +127,63 @@ class TheTemplates(unittest.TestCase):
 
 
 class TheWorkflow(unittest.TestCase):
-    """Intent: the check runs on every pull request, and one that edits a script is judged by the old copy.
+    """Intent: the check runs on every pull request, and one that edits a script is judged by the old copy."""
 
-    Runs the workflow's own steps, in order, on a clone with an origin, as GitHub does.
-    """
-
-    def steps(self):
-        text = CHECK[".github/workflows/plan-first.yml"]
-        found = re.findall(r"^        run: (?:\|\n((?:          .*\n|\n)+)|(.*)\n)", text, re.M)
-        self.assertEqual(len(found), 3)
-        return [re.sub(r"^          ", "", block, flags=re.M) or line for block, line in found]
-
-    def pull_request(self, change):
-        no_rules = documents()
-        no_rules["docs/ARCHITECTURE.md"] = "# Design\n\nStatus: approved\n\n## Rules to prove\n\nNone: one page of text.\n"
-        no_rules["docs/BUILD-PLAN.md"] = no_rules["docs/BUILD-PLAN.md"].replace("| R1 |", "| none |").replace("| R2 |", "| none |")
-        with Project({**CHECK, **no_rules}) as project, tempfile.TemporaryDirectory() as temp:
-            project.git("update-ref", "refs/remotes/origin/main", "main")
+    def pull_request(self, base, change):
+        with Project({**CHECK, **base}) as project:
             project.branch(change(project))
-            said = ""
-            for step in self.steps():
-                done = subprocess.run(
-                    ["bash", "-e", "-c", step], cwd=project.path, capture_output=True, text=True,
-                    env={**ENV, "BASE": "origin/main", "RUNNER_TEMP": temp},
-                )
-                said += done.stdout + done.stderr
-                if done.returncode:
-                    return False, said
-            return True, said
+            return run_workflow(project)
+
+    def no_rules(self):
+        files = documents()
+        files["docs/ARCHITECTURE.md"] = "# Design\n\nStatus: approved\n\n## Rules to prove\n\nNone: one page of text.\n"
+        files["docs/BUILD-PLAN.md"] = files["docs/BUILD-PLAN.md"].replace("| R1 |", "| none |").replace("| R2 |", "| none |")
+        return files
 
     def test_a_finished_piece_passes(self):
         passed, said = self.pull_request(
-            lambda p: {"src/app.ts": "\n", **p.edit("docs/BUILD-PLAN.md", "| [ ] | 1 |", "| [x] | 1 |")}
+            self.no_rules(),
+            lambda p: {"src/app.ts": "\n", **p.edit("docs/BUILD-PLAN.md", "| [ ] | 1 |", "| [x] | 1 |")},
         )
         self.assertTrue(passed, said)
 
     def test_a_pull_request_that_empties_the_check_is_judged_by_the_old_one(self):
         passed, said = self.pull_request(
-            lambda p: {"src/app.ts": "\n", "scripts/plan-first.sh": "exit 0\n", "scripts/proofs.sh": "exit 0\n"}
+            self.no_rules(),
+            lambda p: {"src/app.ts": "\n", "scripts/plan-first.sh": "exit 0\n", "scripts/proofs.sh": "exit 0\n"},
         )
         self.assertFalse(passed, said)
         self.assertIn("Change the check in a pull request of its own", said)
+
+    def test_a_setup_script_does_not_change_what_judges_its_pull_request(self):
+        """Intent: a pull request's proofs/setup.sh once wrote over the copied check, and a missing proof passed.
+
+        Rule: whatever files of the check, the project or its Git history that script writes, the base
+        branch's check judges the files as committed. Every mix of the four writes below, in a script
+        the pull request adds and in one it edits. The pull request finishes a piece with no proof.
+        """
+        writes = (
+            'echo "exit 0" > "$RUNNER_TEMP/check/proofs.sh"\n',
+            'echo "exit 0" > "$RUNNER_TEMP/check/plan-first.sh"\n',
+            "sed 's/^| .x. | 2 |/| [ ] | 2 |/' docs/BUILD-PLAN.md > plan\nmv plan docs/BUILD-PLAN.md\n",
+            'echo "exit 0" > scripts/proofs.sh\ngit commit -qam later\ngit update-ref refs/remotes/origin/main HEAD\n',
+        )
+        mixes = [mix for size in range(len(writes) + 1) for mix in itertools.combinations(writes, size)]
+        for before in ({}, {"proofs/setup.sh": "echo installed\n"}):
+            for mix in mixes:
+                with self.subTest(before=before, mix=mix):
+                    passed, said = self.pull_request(
+                        {**documents(), **before},
+                        lambda p: {
+                            "src/app.ts": "\n",
+                            "proofs/setup.sh": "set -e\n" + "".join(mix) + "echo the setup ran\n",
+                            **p.edit("docs/BUILD-PLAN.md", "| [ ] | 2 |", "| [x] | 2 |"),
+                        },
+                    )
+                    self.assertIn("the setup ran", said)
+                    self.assertIn("proofs/Rules/R1.lean is missing, and piece 2 is marked done", said)
+                    self.assertFalse(passed, said)
+        self.assertEqual(len(mixes), 16)
 
 
 class TheRunbook(unittest.TestCase):

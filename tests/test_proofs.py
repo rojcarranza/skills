@@ -13,7 +13,7 @@ import pathlib
 import tempfile
 import unittest
 
-from project import DRAFT, SKILL, Project, documents
+from project import CHECK, DRAFT, SKILL, Project, documents, run_workflow
 
 STARTER = SKILL / "assets" / "proofs"
 SHOP = """#!/bin/sh
@@ -345,6 +345,20 @@ class TheProofCheck(unittest.TestCase):
             code, said = project.run("proofs.sh")
         self.assertEqual(code, 2, said)
         self.assertIn('needs a "Rules to prove" section', said)
+
+
+class TheWorkflow(unittest.TestCase):
+    def test_a_case_uses_what_the_setup_script_installed(self):
+        """Intent: proofs/setup.sh installs what the shipped program needs on the check's computer
+        (references/proofs.md), so a pull request that adds one with its proof passes."""
+        change = {name: text for name, text in shop(done=(1, 2)).items() if "R2" not in name and "/tla/" not in name}
+        change["proofs/setup.sh"] = "mkdir -p node_modules\ncp bin/refund.sh node_modules/refund.sh\n"
+        change["proofs/cases/R1.sh"] = "exec sh node_modules/refund.sh\n"
+        with Project({**CHECK, **documents()}) as project:
+            project.branch(change)
+            passed, said = run_workflow(project, {"NEW_PROJECT_TOOLS": TOOLS})
+        self.assertIn("cases agree with the shipped program", said)
+        self.assertTrue(passed, said)
 
 
 if __name__ == "__main__":
