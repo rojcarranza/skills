@@ -10,7 +10,7 @@ An update rewrites the passages whose code changed and leaves every other chapte
 3. For each passage it named, read the new code, then:
    - Rewrite what is no longer true. Keep words that still hold.
    - Point `data-src` and `data-quote` at the right lines, set `data-commit` to `new`, and empty the quote's `<pre>`.
-   - Remove a passage whose subject is gone, and every link to it.
+   - Remove a passage whose subject is gone, with the links and `<dfn>` marks that point to it in chapters you are rewriting. When a chapter you leave alone still points to it, keep it short instead, under the same `id` and `data-word`: say that it is gone and since when, with `commit:<hash>` of the commit that removed it as its `data-src`, and no quote. The script names each link to a passage that is not in the book.
 4. Leave chapters without a named passage alone, also when you would word them better. Put a new subject in a chapter you are rewriting, in a new chapter, or in the page of changes.
 5. Write `onboard-book/changes.html`, as below. `book.sh update` says whether to write it anew or add to it.
 6. Run `book.sh done`. It refuses while a passage is out of date, or when an untouched chapter was edited. Then tell the reader which chapters were rewritten and which were left alone, as it printed them.

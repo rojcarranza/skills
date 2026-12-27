@@ -41,7 +41,7 @@ Copy `assets/chapter.html`. Only what stands between the two chapter comments re
 | `class="pair"` | Code and words side by side. Add `long` when a line of the code is longer than 55 characters |
 
 **Name few lines, and the right ones.** A passage counts as out of date when any line it names changes. Name the lines that would make the passage wrong if they changed, not the whole file.
-The book covers the last commit. Edits that are not committed are not in it.
+The book covers the last commit, and the script reads every line number there. When it names a file with changes that are not committed, read that file with `git show HEAD:<path>`, never from the folder, or a quote shows other lines than you meant.
 
 A diagram is Mermaid. Write `<` as `&lt;`, so a line break in a label is `&lt;br/&gt;`:
 

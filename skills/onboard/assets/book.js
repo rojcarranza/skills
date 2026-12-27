@@ -1,7 +1,7 @@
 // The page of the book: contents, source links, word meanings, diagrams and questions.
 // Without this script the chapters still read as plain pages.
 (() => {
-  const data = window.onboardBook || { words: {}, out: {}, today: {} };
+  const data = window.onboardBook || { words: {}, out: {}, today: {}, missing: true };
   const main = document.getElementById("book");
   const chapters = [...main.querySelectorAll(".chapter")];
   // A chapter opened on its own lies one folder down, and its neighbours are not on the page.
@@ -14,7 +14,7 @@
   };
   const short = (commit) => commit.slice(0, 7);
 
-  // The folder of the project, known only while the page is opened from it: the book never stores it.
+  // The folder beside the opened file, taken for the project: the book never stores where that is, so a copied book guesses wrong.
   const folder = location.protocol === "file:"
     ? decodeURIComponent(location.pathname).replace(/\/[^/]+\/(chapters\/)?[^/]*$/, "")
     : "";
@@ -76,8 +76,10 @@
     const number = alone ? parseInt(location.pathname.split("/").pop(), 10) || "" : index + 1;
     chapter.prepend(make("div", { className: "number" }, `Chapter ${number}`));
   });
-  const state = make("span", { className: count ? "old" : "fresh" }, count ? `${count} passages out of date` : "Up to date");
-  if (count === 1) state.textContent = "1 passage out of date";
+  // The page is a still file and cannot know of newer code, so it names the commit it was checked against.
+  const state = data.missing ? make("span", { className: "old" }, "Not checked against the code")
+    : count ? make("span", { className: "old" }, count === 1 ? "1 passage out of date" : `${count} passages out of date`)
+      : make("span", { className: "fresh" }, `Up to date at ${short(data.commit)}`);
   const where = make("span", { className: "where" });
   const toContents = make("a", { className: "quiet", href: alone ? "../index.html" : "#contents" }, "Contents");
   const update = make("button", { className: "quiet", type: "button" }, "Update the book");
@@ -92,7 +94,7 @@
         make("a", { href: `#${chapter.id}` }, chapter.dataset.title || chapter.id),
         ...(stale ? [make("span", { className: "old" }, `${stale} out of date`)] : [])));
     }
-    let about = `Written from the code as of ${data.date}, commit ${short(data.commit || "")}.`;
+    let about = data.missing ? "Not checked against the code: the book's data did not load." : `Checked against the code as of ${data.date}, commit ${short(data.commit)}.`;
     if (data.edited) about += ` ${data.edited} changed ${data.edited === 1 ? "file is" : "files are"} not committed, so the book does not cover ${data.edited === 1 ? "it" : "them"}.`;
     main.prepend(make("nav", { className: "contents", id: "contents" }, list, make("p", {}, about)));
   }
@@ -248,7 +250,15 @@
     ask.hidden = true;
     (next.updating ? go.firstChild : words).focus();
   }
-  const close = () => { panel.hidden = true; ask.hidden = false; ask.focus(); };
+  const close = () => {
+    panel.hidden = true;
+    ask.hidden = false;
+    // The next question is about what the reader then has in view, not about this selection.
+    getSelection().removeAllRanges();
+    picked = { passage: null, text: "" };
+    ask.textContent = "Ask about this";
+    ask.focus();
+  };
   ask.addEventListener("click", () => open({ passage: picked.text ? picked.passage : inView(), text: picked.text }));
   update.addEventListener("click", () => open({ passage: null, text: "", updating: true }));
   shut.addEventListener("click", close);

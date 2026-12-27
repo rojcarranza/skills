@@ -41,7 +41,8 @@ need_book() {
   ls "$book"/chapters/*.html >/dev/null 2>&1 || stop "$book/chapters holds no chapter yet"
 }
 
-setting() { sed -n "s/^$1=//p" "$book/book.txt" | tail -1; }
+# A book kept in Git may come back with CRLF line ends on Windows.
+setting() { tr -d '\r' <"$book/book.txt" | sed -n "s/^$1=//p" | tail -1; }
 
 set_setting() { # name value
   grep -v "^$1=" "$book/book.txt" >"$work/book.txt" || :
@@ -52,6 +53,16 @@ set_setting() { # name value
 # A person's own Git settings may change what diff prints, so each is set where it is used.
 git_plain() {
   git --literal-pathspecs -c core.quotePath=false "$@"
+}
+
+# The files of the project that differ from the last commit. The book's own files are not among them.
+edited_files() { git diff --name-only "$now" -- . ":(exclude)$book"; }
+
+say_edited() {
+  edited_files >"$work/edited"
+  [ -s "$work/edited" ] || return 0
+  echo "files with changes that are not committed: $(awk 'END { print NR }' "$work/edited"). The book covers the last commit, so read these with git show HEAD:<path>"
+  sed 's/^/  /' "$work/edited"
 }
 
 fetch_mermaid() {
@@ -74,11 +85,12 @@ fetch_mermaid() {
 #   sources   chapter id commit path first last     (path empty for a commit)
 #   quotes    chapter id commit path first last file-with-the-quoted-text
 #   words     word short-meaning id
+#   links     id place               ids  id
 #   errors    what a person must mend
 scan() {
   rm -rf "$work/quoted"; mkdir "$work/quoted"
   : >"$work/passages"; : >"$work/sources"; : >"$work/quotes"; : >"$work/words"; : >"$work/uses"
-  : >"$work/errors"
+  : >"$work/errors"; : >"$work/links"; : >"$work/ids"
   set -- "$book"/chapters/*.html
   [ ! -f "$book/changes.html" ] || set -- "$@" "$book/changes.html"
   awk -v now="$now" -v out="$work" '
@@ -93,6 +105,33 @@ scan() {
       gsub(/&lt;/, "<", text); gsub(/&gt;/, ">", text); gsub(/&quot;/, "\"", text)
       gsub(/&#39;/, "\047", text); gsub(/&amp;/, "\\&", text)
       return text
+    }
+    # The page is opened by a person who trusts it, and its text comes from a repository. So only what
+    # is listed here passes, in one plain spelling that a browser and this script read alike.
+    function tags(text, place,   tag, name, key, value) {
+      while (index(text, "<")) {
+        text = substr(text, index(text, "<"))
+        if (!match(text, /^<\/?[a-z][a-z0-9]*( [a-z-]+="[^"<>]*")* *\/?>/)) {
+          bad("write each whole tag on one line, as <name attribute=\"value\">, and < as &lt;")
+          text = substr(text, 2); continue
+        }
+        tag = substr(text, 1, RLENGTH); text = substr(text, RLENGTH + 1)
+        name = tag; sub(/^<\/?/, "", name); sub(/[^a-z0-9].*/, "", name)
+        if (!((place, name) in allowed)) bad("<" name "> is not allowed " rule[place])
+        if (place == "around" && tag ~ /^<script/ && tag !~ / src=/) bad("<script> is not allowed " rule[place])
+        sub(/^<\/?[a-z0-9]+/, "", tag)
+        while (match(tag, /^ [a-z-]+="[^"]*"/)) {
+          key = value = substr(tag, 2, RLENGTH - 2); tag = substr(tag, RLENGTH + 1)
+          sub(/=.*/, "", key); value = substr(value, length(key) + 3)
+          if (!((place, key "=") in allowed) && !(place == "in" && key ~ /^data-/)) bad(key "= is not allowed " rule[place])
+          if (place == "around" && (key == "src" || key == "href") && value !~ /^(\.\.\/)?[a-z.-]+$/) bad(key "=\"" value "\" is not allowed " rule[place])
+          if (place == "in" && key == "id" && name != "section" && name != "article") bad("only a passage and a chapter have an id")
+          if (place == "in" && key == "href") {
+            if (value !~ /^(https:\/\/|#)/) bad("a link goes to https:// or to a #passage of this book")
+            if (value ~ /^#/) print substr(value, 2) "\t" chapter ":" row >>(out "/links")
+          }
+        }
+      }
     }
     function trim(text) { sub(/^ +/, "", text); sub(/ +$/, "", text); return text }
     # Sets path, first and last. A source is path:12, path:12-30 or commit:abc123.
@@ -118,6 +157,14 @@ scan() {
       if (articles != 1) bad("a chapter has one <article>")
       if (!count) bad("the chapter has no passage")
     }
+    BEGIN {
+      rule["in"] = "in a chapter: it holds text, lists, tables, code and diagrams only, no script, style, picture, frame or form"
+      rule["around"] = "around a chapter: only what assets/chapter.html has there"
+      list = "article section div h1 h2 h3 h4 p span a b strong i em sub sup br hr ul ol li dl dt dd table caption thead tbody tr th td pre code kbd blockquote dfn details summary class= id= href= title= start= colspan= rowspan="
+      for (i = split(list, parts, " "); i > 0; i--) allowed["in", parts[i]]
+      list = "html head meta title link body main script lang= charset= name= content= rel= href= src= id="
+      for (i = split(list, parts, " "); i > 0; i--) allowed["around", parts[i]]
+    }
     FNR == 1 {
       finish_chapter()
       chapter = FILENAME; sub(/.*\//, "", chapter)
@@ -126,42 +173,40 @@ scan() {
       loose = chapter == "changes.html"
     }
     { row = FNR; line = $0; sub(/\r$/, "", line) }
-    line ~ /<!-- chapter -->/ { state = "in"; next }
-    line ~ /<!-- \/chapter -->/ { state = state == "in" ? "after" : "broken"; next }
-    state != "in" { next }
+    line ~ /<!-- \/?chapter -->/ {
+      if (line !~ /^[ \t]*<!-- \/?chapter -->[ \t]*$/) bad("a <!-- chapter --> line holds nothing else")
+      if (line ~ /\/chapter/) state = state == "in" ? "after" : "broken"
+      else { if (state != "before") bad("a file has one <!-- chapter --> line"); state = "in" }
+      next
+    }
+    state != "in" { if (tolower(line) != "<!doctype html>") tags(line, "around"); next }
 
+    # What follows a closing </pre> on its line goes on to the checks below.
     quoting {
       end = index(line, "</pre>")
       text = end ? substr(line, 1, end - 1) : line
       if (index(text, "<")) bad("write < as &lt; inside code")
       print plain(text) >quoted
-      if (end) { close(quoted); quoting = 0 }
-      next
+      if (!end) next
+      close(quoted); quoting = 0
     }
     drawing {
       end = index(line, "</pre>")
       if (index(end ? substr(line, 1, end - 1) : line, "<")) bad("write < as &lt; inside a diagram")
-      if (end) drawing = 0
-      next
+      if (!end) next
+      drawing = 0
     }
-
-    # The page is opened by a person who trusts it, and its text comes from a repository.
-    {
-      rest = tolower(line)
-      if (rest ~ /<(script|iframe|object|embed|link|style|form|base|meta|img|svg|video|audio|input|button)/ || rest ~ /<[^>]*[ \t"\047\/](on[a-z]+|src|srcset|style)[ \t]*=/)
-        bad("a chapter holds text, code and diagrams only, no script, style, picture, frame or form")
-      if (rest ~ /<[a-z\/!][^>]*$/) bad("write each whole tag on one line, and < as &lt;")
-      while ((at = index(rest, "href="))) {
-        rest = substr(rest, at + 5)
-        if (rest !~ /^"(https:\/\/|#)/) bad("a link goes to https:// or to a #passage of this book")
-      }
+    end {
+      line = substr(line, end + 6); end = 0
+      if (line ~ /<pre/) bad("give each <pre> its own line")
     }
+    { tags(line, "in") }
     line ~ /<pre.*<pre/ { bad("give each <pre> its own line") }
     loose {
       if (line ~ /<pre/ && line !~ /<pre class="diagram">/) bad("the page of changes shows no code, it links to the passage")
       if (line ~ /<section/) bad("the page of changes has no passages, it links to them")
     }
-    !loose && !inside && line !~ /^[ \t]*(<section [^>]*>.*|<article [^>]*>|<\/article>|<h1>.*<\/h1>|<!--.*-->)?[ \t]*$/ {
+    !loose && !inside && line !~ /^[ \t]*(<section [^>]*>.*|<article [^>]*>|<\/article>|<h1>.*<\/h1>)?[ \t]*$/ {
       bad("this is outside a passage, so nothing says where it comes from")
     }
     line ~ /<article / {
@@ -220,7 +265,11 @@ scan() {
     line ~ /<pre/ {
       tag = line; sub(/.*<pre/, "<pre", tag); tag = substr(tag, 1, index(tag, ">"))
       after = substr(line, index(line, tag) + length(tag))
-      if (tag ~ /class="diagram"/) { drawing = after !~ /<\/pre>/; next }
+      if (tag ~ /class="diagram"/) {
+        at = index(after, "</pre>")
+        if (index(at ? substr(after, 1, at - 1) : after, "<")) bad("write < as &lt; inside a diagram")
+        drawing = !at; next
+      }
       if (loose) next
       if (!source(plain(attr(tag, "data-quote"))) || path == "") { bad("code needs data-quote=\"path:first-last\", and a diagram class=\"diagram\""); next }
       covered = 0
@@ -230,9 +279,9 @@ scan() {
       quoted = out "/quoted/" (++quotes)
       printf "" >quoted
       print chapter "\t" id "\t" commit "\t" path "\t" first "\t" last "\t" quoted >>(out "/quotes")
-      end = index(after, "</pre>")
-      if (index(end ? substr(after, 1, end - 1) : after, "<")) bad("write < as &lt; inside code")
-      if (end) { if (end > 1) print plain(substr(after, 1, end - 1)) >quoted; close(quoted) }
+      at = index(after, "</pre>")
+      if (index(at ? substr(after, 1, at - 1) : after, "<")) bad("write < as &lt; inside code")
+      if (at) { if (at > 1) print plain(substr(after, 1, at - 1)) >quoted; close(quoted) }
       else { if (after != "") print plain(after) >quoted; quoting = 1 }
     }
 
@@ -240,7 +289,7 @@ scan() {
       if (isname && !why) bad("the word in passage " id " needs <p class=\"why\" data-kind=\"stated\"> or \"inferred\"")
       inside = isname = 0
     }
-    END { finish_chapter() }
+    END { finish_chapter(); for (id in seen) print id >>(out "/ids") }
   ' "$@"
   awk -F '\t' -v out="$work" '
     FILENAME == out "/words" { known[$1]; next }
@@ -343,17 +392,18 @@ read_quoted() {
 }
 
 # Writes today's commit for "new", and the real lines into each empty quote. The chapter is written
-# only when that changes it.
+# only when that changes it. BINMODE is for the awk of Git Bash, which otherwise drops each CR it reads.
 fill() {
   read_quoted
   for file in "$book"/chapters/*.html; do
-    awk -v now="$now" -v name="${file##*/}" -v quotes="$work/quotes" -v texts="$work/texts" '
+    awk -v BINMODE=3 -v now="$now" -v name="${file##*/}" -v quotes="$work/quotes" -v texts="$work/texts" '
       function safe(text) { gsub(/&/, "\\&amp;", text); gsub(/</, "\\&lt;", text); gsub(/>/, "\\&gt;", text); return text }
       BEGIN {
         while ((getline line <texts) > 0) { split(line, a, "\t"); text[a[1], a[2]] = a[3] }
         while ((getline line <quotes) > 0) { split(line, a, "\t"); if (a[1] == name) { n++; at[n] = text[a[3], a[4]]; first[n] = a[5]; last[n] = a[6] } }
       }
-      { sub(/\r$/, "") }
+      # The line ends of a chapter stay as they are, or an update would edit every chapter of a CRLF book.
+      { cr = sub(/\r$/, "") ? "\r" : "" }
       /<section / { sub(/ data-commit="new"/, " data-commit=\"" now "\"") }
       /<pre[^>]* data-quote=/ {
         q++
@@ -362,12 +412,12 @@ fill() {
           rest = substr($0, here + 1); number = 0
           while ((getline line <at[q]) > 0) if (++number >= first[q] && number <= last[q]) {
             # A browser drops a line end right after <pre>, so a quote that starts empty gets one more.
-            sub(/\r$/, "", line); printf "%s%s", (number > first[q] || line == "" ? "\n" : ""), safe(line)
+            sub(/\r$/, "", line); printf "%s%s", (number > first[q] || line == "" ? cr "\n" : ""), safe(line)
           }
-          close(at[q]); print rest; next
+          close(at[q]); print rest cr; next
         }
       }
-      { print }
+      { print $0 cr }
     ' "$file" >"$work/filled"
     cmp -s "$file" "$work/filled" || cat "$work/filled" >"$file"
   done
@@ -393,11 +443,16 @@ check_quotes() {
 # chapter opened alone.
 write_data() {
   repo=$(git config --get remote.origin.url 2>/dev/null | sed -n 's#\.git/*$##; s#^.*github\.com[:/]\([A-Za-z0-9._-]*/[A-Za-z0-9._-]*\)$#\1#p')
-  edited=$(git status --porcelain --untracked-files=no | awk 'END { print NR }')
+  edited=$(edited_files | awk 'END { print NR }')
   {
     BOOK_TITLE=$(setting title) awk -F '\t' -v repo="$repo" -v now="$now" -v edited="$edited" \
       -v date="$(git show -s --format=%cd --date=short "$now")" -v dir="$work/" '
-      function text(s) { gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s); gsub(/</, "\\u003c", s); return "\"" s "\"" }
+      # Not gsub: awks differ in how many backslashes its replacement text leaves.
+      function put(s, old, new,   at, done) {
+        while ((at = index(s, old))) { done = done substr(s, 1, at - 1) new; s = substr(s, at + 1) }
+        return done s
+      }
+      function text(s) { return "\"" put(put(put(s, "\\", "\\\\"), "\"", "\\\""), "<", "\\u003c") "\"" }
       BEGIN {
         print "window.onboardBook = {"
         print "title: " text(ENVIRON["BOOK_TITLE"]) ", repo: " text(repo) ", commit: " text(now) ", date: " text(date) ", edited: " edited ","
@@ -443,6 +498,9 @@ make_chapters() {
   awk -F '\t' '$3 == "broken" { print $1 ": passage " $2 ": " $4 }' "$work/judged" >>"$work/errors"
   refuse_errors
   fill; scan; check_quotes; refuse_errors; judge
+  # Only named, because a book is built chapter by chapter and a link may point ahead.
+  awk -F '\t' -v ids="$work/ids" 'BEGIN { while ((getline id <ids) > 0) known[id] }
+    !($1 in known) { print "book: " $2 ": links to #" $1 ", which is not in the book" }' "$work/links" >&2
 }
 
 refuse_unbuilt() {
@@ -465,8 +523,7 @@ say_state() {
   if [ -n "$upto" ] && git cat-file -e "$upto^{commit}" 2>/dev/null; then
     echo "commits since the book was last current: $(git rev-list --count "$upto..$now")"
   fi
-  edited=$(git status --porcelain --untracked-files=no | awk 'END { print NR }')
-  [ "$edited" -eq 0 ] || echo "not in the book: $edited files with changes that are not committed"
+  say_edited
 }
 
 sums() { for file in "$1"/*.html; do printf '%s %s\n' "$(git hash-object --no-filters "$file")" "${file##*/}"; done; }
@@ -489,6 +546,7 @@ start)
   fi
   fetch_mermaid || echo "book: Mermaid could not be fetched, so diagrams show as text until a build with the network" >&2
   git ls-tree -r -l "$now" | awk '{ bytes += $4 } END { printf "the project holds %d files, about %d thousand tokens if all of it were read\n", NR, bytes / 4000 }'
+  say_edited
   echo "made $book. Write its chapters in $book/chapters, then run book.sh build"
   ;;
 build)
@@ -498,12 +556,14 @@ build)
   # The first build is current by definition: every passage was written from today's commit.
   [ -n "$(setting current)" ] || [ "$out" -ne 0 ] || set_setting current "$now"
   echo "built $book/index.html: $total passages, $out out of date"
+  say_edited
   ;;
 status) refresh; say_state ;;
 update)
   need_book; refuse_unbuilt; refresh; say_state
   # A second "update" before "done" keeps the chapters held first, or an early edit would go unseen.
-  if [ ! -f "$book/.before/affected" ]; then
+  # One that named no chapter had nothing to rewrite, and a passage may have been mended since.
+  if [ ! -s "$book/.before/affected" ]; then
     rm -rf "$book/.before"; mkdir "$book/.before"
     cp "$book"/chapters/*.html "$book/.before/"
     : >"$book/.before/affected"

@@ -7,6 +7,7 @@ passages are out of date, and an update touches nothing else.
 import concurrent.futures
 import html
 import itertools
+import json
 import pathlib
 import random
 import re
@@ -70,10 +71,12 @@ class Book(Project):
         super().__exit__()
         shutil.rmtree(self.cache, ignore_errors=True)
 
-    def run(self, *args):
+    def run(self, *args, path=None):
+        env = {**ENV, "ONBOARD_CACHE": str(self.cache)}
+        if path:
+            env["PATH"] = f"{path}:{ENV['PATH']}"
         return subprocess.run(
-            ["sh", str(SKILL / "scripts" / "book.sh"), *args],
-            cwd=self.path, env={**ENV, "ONBOARD_CACHE": str(self.cache)}, capture_output=True, text=True,
+            ["sh", str(SKILL / "scripts" / "book.sh"), *args], cwd=self.path, env=env, capture_output=True, text=True
         )
 
     def ok(self, *args):
@@ -151,6 +154,71 @@ class Building(unittest.TestCase):
             book.ok("start", "--commit", "The shop book")
             self.assertEqual(book.git("status", "--porcelain"), f"?? {BOOK}/\n")
 
+    def test_the_template_is_accepted_as_it_is(self):
+        """Intent: what stands around a chapter is checked, so the skill's own page must pass."""
+        with shop() as book:
+            text = (SKILL / "assets" / "chapter.html").read_text()
+            for name, value in (("OTHER/PATH:LINE", "README.md:1"), ("PATH:FIRST-LAST", "README.md:3-4"), ("CHAPTER-ID-PASSAGE", "more-one"), ("CHAPTER-ID", "more")):
+                text = text.replace(name, value)
+            book.chapters(**{"03_more": text})
+            # The page of changes lies one folder higher, so it names the same files without ../
+            changes = re.sub(r"<section.*</section>\n", "", text, flags=re.S).replace("../", "").replace('id="more"', 'id="changes"')
+            (book.path / BOOK / "changes.html").write_text(changes)
+            self.assertIn("6 passages, 0 out of date", book.ok("build"))
+
+    def test_a_backslash_or_a_quote_in_a_word_reaches_the_page(self):
+        """Intent: the book is honest about names, and awks differ in how they read a backslash.
+
+        Old mawk and gawk --posix halve it in a replacement text; newer ones do not, so this can only
+        fail on such an awk.
+        """
+        meaning = r'The folder C:\users\new, or "home" \"'
+        with shop() as book:
+            settings = book.path / BOOK / "book.txt"
+            settings.write_text(settings.read_text().replace("The shop book", meaning))
+            head = book.git("rev-parse", "HEAD").strip()
+            word = passage(
+                "names-till", "README.md:3", '<p class="why" data-kind="stated">So.</p>',
+                more=f' data-word="till" data-short="{html.escape(meaning)}" data-since="{head}"',
+            )
+            book.chapters(**{"03_names": chapter("names", word)})
+            book.ok("build")
+            text = (book.path / BOOK / "book-data.js").read_text()
+            string = r'"(?:[^"\\]|\\.)*"'
+            title = re.search(rf"^title: ({string}), repo: ", text, re.M)
+            entry = re.search(rf'^"till": \[({string}), "names-till"\],$', text, re.M)
+            self.assertEqual([json.loads(found.group(1)) for found in (title, entry)], [meaning, meaning])
+
+    def test_edits_that_are_not_committed_are_named_and_the_book_is_not_one(self):
+        """Intent: line numbers are read at the last commit, so the writer must know which files differ."""
+        with Book({"README.md": README, "shop/orders.py": ORDERS}) as book:
+            book.ok("start", "--commit", "The shop book")
+            book.chapters(shop=chapter("shop", passage("shop-what", "README.md:3")))
+            self.assertNotIn("not committed", book.ok("build"))
+            book.git("add", "-A")
+            book.git("commit", "-qm", "docs: add the book")
+            (book.path / "notes.txt").write_text("Buy flour\n")
+            page = book.path / BOOK / "index.html"
+            page.write_text(page.read_text() + "\n")
+            for command in ("build", "status", "open"):
+                self.assertNotIn("not committed", book.ok(command))
+                self.assertIn("edited: 0,", (book.path / BOOK / "book-data.js").read_text())
+            (book.path / "README.md").write_text("One line more\n" + README)
+            for command in ("build", "status", "open"):
+                self.assertRegex(book.ok(command), r"not committed: 1\..*\n  README\.md\n")
+            self.assertIn("edited: 1,", (book.path / BOOK / "book-data.js").read_text())
+        with Book({"README.md": README}) as book:
+            (book.path / "README.md").write_text("One line more\n" + README)
+            self.assertRegex(book.ok("start", "The shop book"), r"not committed: 1\..*\n  README\.md\n")
+
+    def test_a_link_to_a_passage_that_is_not_there_is_named(self):
+        with shop() as book:
+            book.chapters(**{"03_more": chapter("more", passage("more-a", "README.md:3", '<p><a href="#gone">Then</a> <a href="#shop-what">So</a></p>'))})
+            done = book.run("build")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("03-more.html:9: links to #gone, which is not in the book", done.stderr)
+            self.assertNotIn("shop-what", done.stderr)
+
     def test_it_runs_from_a_folder_inside_the_project(self):
         with shop() as book:
             done = subprocess.run(
@@ -225,9 +293,44 @@ MISTAKES = {
         passage("a", "README.md:3", more=' data-word="till" data-short="Box" data-since="HEAD"'),
         'needs <p class="why"',
     ),
+    "an id on a line of text": (passage("a", "README.md:3", '<p id="book">Hi</p>'), "only a passage and a chapter have an id"),
     "a script": (passage("a", "README.md:3", "<script>alert(1)</script>"), "no script"),
     "a script on an element": (passage("a", "README.md:3", '<p onclick="x()">Hi</p>'), "no script"),
     "a picture from elsewhere": (passage("a", "README.md:3", '<picture src="https://x.example/a.png">'), "no script"),
+    "a script after a quote": (
+        passage(
+            "a", "README.md:3-4",
+            '<pre data-quote="README.md:3-4">A web shop for one bakery.\n'
+            "Orders are kept in one file, because one person bakes.</pre><script>x()</script>",
+        ),
+        "no script",
+    ),
+    "a script after a diagram": (
+        passage("a", "README.md:3", '<pre class="diagram">\nflowchart LR\n</pre><script>x()</script>'),
+        "no script",
+    ),
+    "code after a diagram on its line": (
+        passage("a", "README.md:3", '<pre class="diagram">\nflowchart LR\n</pre>' + quote("README.md:3")),
+        "give each <pre> its own line",
+    ),
+    "a tag inside a diagram of one line": (
+        passage("a", "README.md:3", '<pre class="diagram">flowchart LR; A[<b>x</b>]</pre>'),
+        "write < as &lt; inside a diagram",
+    ),
+    "a script on a chapter line": (
+        passage("a", "README.md:3") + "<!-- chapter --><script>x()</script>\n",
+        "a <!-- chapter --> line holds nothing else",
+    ),
+    "a second start": (passage("a", "README.md:3") + "<!-- chapter -->\n", "a file has one <!-- chapter --> line"),
+    "a picture as a background": (
+        passage("a", "README.md:3", '<table background="https://x.example/a.png"></table>'),
+        "no script",
+    ),
+    "a link with a space in it": (
+        passage("a", "README.md:3", '<p><a href ="javascript:x()">Hi</a></p>'),
+        "write each whole tag on one line",
+    ),
+    "a comment": (passage("a", "README.md:3", "<!--><script>x()</script>-->"), "write each whole tag on one line"),
     "a tag over two lines": (passage("a", "README.md:3", '<p\nonclick="x()">Hi</p>'), "write each whole tag on one line"),
     "a link that runs a script": (
         passage("a", "README.md:3", '<p><a href="java&#115;cript:x()">Hi</a></p>'),
@@ -259,6 +362,9 @@ class Refusing(unittest.TestCase):
             ("no passage", chapter("more"), "the chapter has no passage"),
             ("no article", re.sub(r"</?article.*?>", "", whole), "a chapter has one <article>"),
             ("no title", whole.replace(' data-title="A title"', ""), "a data-title"),
+            ("a script around it", whole.replace("<body>", "<body><script>x()</script>"), "around a chapter"),
+            ("a script from elsewhere", whole.replace("<body>", '<body><script src="https://x.example/a.js"></script>'), "around a chapter"),
+            ("a picture around it", whole.replace("<body>", '<body><img src="../a.png">'), "around a chapter"),
             ("an id in use", whole.replace('id="more"', 'id="shop"'), "the id shop is used twice"),
         ):
             with self.subTest(name), shop() as book:
@@ -301,6 +407,40 @@ class Refusing(unittest.TestCase):
         with shop() as book:
             for command in ("update", "open"):
                 self.refused(book, "passages that were never built", command, code=2)
+
+    def test_a_diff_from_a_commit_that_is_gone(self):
+        with shop() as book:
+            book.ok("build")
+            settings = book.path / BOOK / "book.txt"
+            settings.write_text(re.sub(r"(?m)^current=.*$", "current=" + "0" * 39 + "1", settings.read_text()))
+            self.refused(book, "the commit this book was current at is not here", "diff", code=2)
+
+    def test_a_git_that_fails_halfway(self):
+        with shop() as book:
+            book.ok("build")
+            book.commit({"README.md": README.replace("one bakery", "two bakeries")})
+            tools = book.cache / "tools"
+            tools.mkdir()
+            git = tools / "git"
+            real = shutil.which("git")
+            # Both questions about hashes read a list: of commit:path, then of commit^{commit}.
+            for command, asked, words in (
+                ("status", '"cat-file --batch-check"*) read -r first; case $first in *:*) exit 128 ;; esac', "could not read the sources"),
+                (
+                    "status",
+                    '"cat-file --batch-check"*) read -r first; case $first in *:*) { echo "$first"; cat; } | REAL "$@"; exit ;; esac; exit 128',
+                    "could not read the commits",
+                ),
+                ("status", '*" grep "*) exit 128', "could not count lines"),
+                ("status", '*" diff -U0 "*) exit 128', "could not compare"),
+                ("build", '"show "*) exit 128', "could not read shop/orders.py"),
+            ):
+                with self.subTest(words):
+                    git.write_text(f'#!/bin/sh\ncase "$*" in {asked.replace("REAL", real)} ;; esac\nexec {real} "$@"\n')
+                    git.chmod(0o755)
+                    done = book.run(command, path=tools)
+                    self.assertIn(words, done.stderr)
+                    self.assertEqual((done.returncode, done.stdout), (2, ""))
 
     def test_done_without_an_update(self):
         with shop() as book:
@@ -359,6 +499,66 @@ class Updating(unittest.TestCase):
             done = book.run("done")
             self.assertEqual(done.returncode, 1)
             self.assertIn("02-orders.html had no passage out of date", done.stderr)
+
+    def test_a_passage_mended_after_an_update_that_found_nothing_stays_mended(self):
+        """Intent: a question that shows a chapter was unclear improves it, and later updates keep that."""
+        with shop() as book:
+            book.ok("build")
+            self.assertIn("next: nothing to rewrite", book.ok("update"))
+            path = book.chapter("02-orders.html")
+            path.write_text(path.read_text().replace("<h1>A title", "<h1>A clearer title"))
+            book.ok("build")
+            mended = path.read_bytes()
+            book.commit({"README.md": README.replace("one bakery", "two bakeries")})
+            book.ok("update")
+            first = book.chapter("01-shop.html")
+            first.write_text(re.sub(r'(id="shop-what".*data-commit=)"\w+"', r'\1"new"', first.read_text()))
+            self.assertIn("untouched  02-orders.html", book.ok("done"))
+            self.assertEqual(path.read_bytes(), mended)
+
+    def test_a_book_checked_out_with_crlf_can_be_updated(self):
+        """Intent: it works on Windows, where Git may turn every line end of a committed book into CRLF."""
+        with shop() as book:
+            book.ok("build")
+            for path in [*(book.path / BOOK / "chapters").iterdir(), book.path / BOOK / "book.txt"]:
+                path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+            untouched = book.chapter("01-shop.html").read_bytes()
+            book.commit({"shop/orders.py": ORDERS.replace("order.paid, amount", "order.paid, amount, 100")})
+            book.ok("update")
+            self.assertIn("+    return min(order.paid, amount, 100)", book.ok("diff"))
+            path = book.chapter("02-orders.html")
+            text = re.sub(rb'(id="orders-refund".*data-commit=)"\w+"', rb'\1"new"', path.read_bytes())
+            path.write_bytes(re.sub(rb'(<pre data-quote="shop/orders.py:7-8">)[^<]*', rb"\1", text))
+            self.assertIn("untouched  01-shop.html\nrewritten  02-orders.html\n", book.ok("done"))
+            self.assertEqual(book.chapter("01-shop.html").read_bytes(), untouched)
+            text = path.read_bytes()
+            self.assertIn(b"def refund(order, amount):\r\n    return min(order.paid, amount, 100)</pre>\r\n", text)
+            self.assertEqual(text.count(b"\n"), text.count(b"\r\n"))
+
+    def test_a_word_that_is_gone_keeps_a_passage_for_the_chapters_that_use_it(self):
+        """Intent: untouched chapters stay as they are, so a removed subject must not make an update impossible."""
+        with shop() as book:
+            head = book.git("rev-parse", "HEAD").strip()
+            word = passage(
+                "names-refund", "shop/orders.py:7-8", '<p class="why" data-kind="stated">So.</p>',
+                more=f' data-word="refund" data-short="Money back" data-since="{head}"',
+            )
+            use = '<p>A <dfn data-word="refund">refund</dfn>, <a href="#names-refund">explained</a>.</p>'
+            book.chapters(
+                **{"02_orders": chapter("orders", passage("orders-use", "README.md:4", use)), "03_names": chapter("names", word)}
+            )
+            book.ok("build")
+            untouched = book.chapter("02-orders.html").read_bytes()
+            book.commit({"shop/orders.py": ORDERS.split("\n\n\n")[0] + "\n"})
+            gone = book.git("rev-parse", "HEAD").strip()
+            book.ok("update")
+            names = book.chapter("03-names.html")
+            text = re.sub(r'data-src="[^"]+" data-commit="\w+"', f'data-src="commit:{gone}" data-commit="new"', names.read_text())
+            names.write_text(text)
+            done = book.run("done")
+            self.assertEqual((done.returncode, done.stderr), (0, ""))
+            self.assertIn("untouched  02-orders.html\nrewritten  03-names.html\n", done.stdout)
+            self.assertEqual(book.chapter("02-orders.html").read_bytes(), untouched)
 
     def test_the_page_of_changes_is_written_anew_only_once_it_was_seen(self):
         with shop() as book:
@@ -503,20 +703,25 @@ class Rules(unittest.TestCase):
 
         def check(case):
             chance = random.Random(f"update {case}")
-            book, texts, _ = self.changed_project(chance)
+            book, texts, ranges = self.changed_project(chance)
             with book:
                 path = chance.choice(sorted(texts))
                 lines = list(texts[path])
-                lines[chance.randrange(12)] = "another line"
+                at = chance.randrange(12)
+                lines[at] = "another line"
                 book.commit({path: "\n".join(lines) + "\n"})
-                affected = set(re.findall(r"out of date  (\S+)", book.ok("update")))
+                # Worked out from the change and the lines each passage names, not from what the script says.
+                affected = {
+                    f"0{id[1]}.html" for id, (file, first, last) in ranges.items() if file == path and first <= at + 1 <= last
+                }
+                self.assertEqual(set(re.findall(r"out of date  (\S+)", book.ok("update"))), affected)
                 names = {p.name for p in (book.path / BOOK / "chapters").iterdir()}
                 before = {name: book.chapter(name).read_bytes() for name in names}
                 for name in affected:
                     text = re.sub(r'data-commit="\w+"', 'data-commit="new"', book.chapter(name).read_text())
                     book.chapter(name).write_text(re.sub(r"(<pre [^>]*>)[^<]*", r"\1", text))
                 other = chance.choice(sorted(names - affected))
-                book.chapter(other).write_bytes(before[other] + b"<!-- a stray edit -->\n")
+                book.chapter(other).write_bytes(before[other].replace(b"</h1>", b", edited</h1>"))
                 stray = book.run("done")
                 self.assertEqual(stray.returncode, 1, stray.stdout)
                 self.assertIn(f"{other} had no passage out of date", stray.stderr)
