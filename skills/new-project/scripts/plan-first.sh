@@ -60,6 +60,11 @@ joined_at() {
     }'
 }
 
+# While a project joins, its code merges as before. That ends once the base branch has the check.
+joining() { # base, where the "Joined:" line is read
+  [ -n "$(joined_at "$2")" ] && ! git cat-file -e "$1:scripts/plan-first.sh" 2>/dev/null
+}
+
 documents() {
   if [ "$(size_at "$1")" = small ]; then echo "1:Idea:VISION.md"
   else printf '%s\n' "1:Idea:VISION.md" "2:PRD:docs/PRD.md" \
@@ -261,8 +266,7 @@ status() {
   if [ -n "$open" ]; then
     number=${open%%:*}; rest=${open#*:}; name=${rest%%:*}; file=${rest#*:}
     meanwhile="Build nothing yet."
-    # Once the base branch has the check, "guard" refuses code there until every document is approved.
-    if [ -n "$joined" ] && ! git cat-file -e "$base:scripts/plan-first.sh" 2>/dev/null; then
+    if joining "$base" ""; then
       meanwhile="The project is joining with the code it has, so its fixes and features go on as usual."
     fi
     if [ "$(state_at "" "$file")" = approved ]; then
@@ -374,7 +378,10 @@ EOF
   if [ -n "$open" ]; then
     file=${open##*:}
     [ -z "$check" ] || problem "$file is not approved on $base, so the check itself may not change:$NL$(printf '%s' "$check" | sed 's/^/    /')"
-    [ -z "$product" ] || problem "$file is not approved on $base, so nothing may be built yet. Not planning files:$NL$(printf '%s' "$product" | sed 's/^/    /')"
+    why="$file is not approved on $base, so nothing may be built yet. Not planning files:"
+    ! joining "$base" HEAD ||
+      why="The change that joins a project holds documents, proofs/ and the check alone. Merge the change to these files before it, on its own:"
+    [ -z "$product" ] || problem "$why$NL$(printf '%s' "$product" | sed 's/^/    /')"
   else
     if [ -n "$check" ] && [ -n "$others" ]; then
       problem "This change edits the check and other files. Change the check in a pull request of its own:$NL$(printf '%s' "$check" | sed 's/^/    /')"
