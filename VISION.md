@@ -17,12 +17,15 @@ Skills that any coding agent can install: `new-project` plans a project and prov
 | Rule | In plain words | Tool | Covers |
 |---|---|---|---|
 | R1 | A new project's change with product code is refused until its planning documents are approved on the main branch. | Lean | `skills/new-project/scripts/plan-first.sh`, `skills/new-project/assets/plan-first.yml` |
-| R2 | A rule to prove is changed or dropped only by a pull request that holds no product code. | Lean | `skills/new-project/scripts/plan-first.sh` |
-| R3 | A piece is not accepted as done while one of its rules has a proof that is missing, unfinished or failing. | Lean | `skills/new-project/scripts/proofs.sh`, `skills/new-project/scripts/plan-first.sh` |
-| R4 | In a project that joined with code, a change to code whose rule has no proof yet is refused until the rule is proved. | Lean | `skills/new-project/scripts/plan-first.sh` |
-| R5 | A pull request cannot free itself from the check with its own approvals, its own `Joined:` line or its own copy of the check scripts. | Lean | `skills/new-project/scripts/plan-first.sh`, `skills/new-project/assets/plan-first.yml` |
-| R6 | A check that cannot read its input refuses, and never passes by default. | Lean | `skills/new-project/scripts/plan-first.sh`, `skills/new-project/scripts/proofs.sh`, `skills/verify-code/scripts/check.sh`, `evals/run.py` |
-| R7 | `verify-code` passes a rule only when the rule's check is there and succeeds. | Lean | `skills/verify-code/scripts/check.sh` |
+| R2 | A rule to prove is changed or dropped only by a pull request that holds no product code. | Lean | `skills/new-project/scripts/plan-first.sh`, `skills/new-project/assets/plan-first.yml` |
+| R3 | A piece is not accepted as done while one of its rules has a proof that is missing, unfinished or failing. | Lean | `skills/new-project/scripts/proofs.sh`, `skills/new-project/scripts/plan-first.sh`, `skills/new-project/assets/plan-first.yml` |
+| R4 | In a project that joined with code, a change to code whose rule has no proof yet is refused until the rule is proved. | Lean | `skills/new-project/scripts/plan-first.sh`, `skills/new-project/scripts/proofs.sh`, `skills/new-project/assets/plan-first.yml` |
+| R5 | Once the main branch has the check, a pull request cannot free itself from it with its own approvals, its own `Joined:` line or its own copy of the check scripts. | Lean | `skills/new-project/scripts/plan-first.sh`, `skills/new-project/scripts/proofs.sh`, `skills/new-project/assets/plan-first.yml` |
+| R6 | The stage check of `new-project` refuses when it cannot read its input, and never passes by default. | Lean | `skills/new-project/scripts/plan-first.sh` |
+| R7 | The proof check of `new-project` refuses when it cannot read its input, and never passes by default. | Lean | `skills/new-project/scripts/proofs.sh`, `skills/new-project/scripts/plan-first.sh` |
+| R8 | The check of `verify-code` refuses when it cannot read its input, and never passes by default. | Lean | `skills/verify-code/scripts/check.sh` |
+| R9 | The check of the record of agent runs refuses when it cannot read its input, and never passes by default. | Lean | `evals/run.py`, `tests/test_evals.py` |
+| R10 | `verify-code` passes a rule only when the rule's check is there and succeeds. | Lean | `skills/verify-code/scripts/check.sh` |
 
 ## Pieces
 
@@ -36,3 +39,6 @@ Skills that any coding agent can install: `new-project` plans a project and prov
 | [ ] | 6 | Prove R5 | 1 | R5 | `sh scripts/proofs.sh R5` | the check passes |
 | [ ] | 7 | Prove R6 | 1 | R6 | `sh scripts/proofs.sh R6` | the check passes |
 | [ ] | 8 | Prove R7 | 1 | R7 | `sh scripts/proofs.sh R7` | the check passes |
+| [ ] | 9 | Prove R8 | 1 | R8 | `sh scripts/proofs.sh R8` | the check passes |
+| [ ] | 10 | Prove R9 | 1 | R9 | `sh scripts/proofs.sh R9` | the check passes |
+| [ ] | 11 | Prove R10 | 1 | R10 | `sh scripts/proofs.sh R10` | the check passes |
