@@ -170,10 +170,32 @@ class TheRecord(unittest.TestCase):
         for said in (
             "Sandbox is required but failed to initialize: Failed to create bridge sockets after 5 attempts.",
             "Exit code 1\nbwrap: execvp /usr/local/bin/zsh: No such file or directory",
+            "Exit code 1\nok\n/bin/bash: line 1: /tmp/claude-eval-a/tmp/claude-1000/cwd-3d54: Read-only file system",
         ):
             self.assertTrue(run.broken_shell(trace(said, True)), said)
             self.assertFalse(run.broken_shell(trace(said, False)), "a file that quotes the words is no broken shell")
         self.assertFalse(run.broken_shell(trace("Exit code 1\nRefused: a piece is not done.", True)))
+        self.assertFalse(run.broken_shell(trace("touch: cannot touch '/etc/a': Read-only file system", True)))
+
+
+class TheTemporaryFolder(unittest.TestCase):
+    """claude forbids the shell to write anywhere in /tmp, also in the project folder a run keeps there."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.home = pathlib.Path(temp.name)
+
+    def test_a_shared_temporary_folder_is_replaced_by_one_in_the_home_folder(self):
+        for shared in ("/tmp", "/tmp/session", "/var/tmp", "/dev/shm"):
+            folder = pathlib.Path(run.temp_folder(shared, self.home))
+            self.assertEqual(folder.parent, self.home / ".cache", shared)
+            self.assertTrue(folder.is_dir())
+
+    def test_a_private_temporary_folder_stays(self):
+        for private in ("/var/folders/ab/T", "/home/someone/tmp", "/tmpfiles"):
+            self.assertIsNone(run.temp_folder(private, self.home), private)
+        self.assertFalse((self.home / ".cache").exists())
 
 
 if __name__ == "__main__":

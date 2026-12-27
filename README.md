@@ -63,6 +63,8 @@ Fixes and features go on while it joins, because the check goes in last.
 After that a change needs no piece of the plan. Only a change to code whose rule has no proof yet waits, until that rule is proved in the same change or before it.
 `VISION.md` holds the day it joined. The check reads that line from the base branch, so a pull request cannot free itself with it.
 
+The agent changes no product code to bring a project in. When it finds a bug, it shows you what goes wrong and offers the fix, and you decide.
+
 ### The check in your project
 
 Stage 1 adds three files, or the last document does in a project that joins. They run on every pull request:

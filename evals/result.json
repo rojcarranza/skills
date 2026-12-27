@@ -1,5 +1,5 @@
 {
-  "hash": "b9298e4707a748a379f0f15a44c67992473b27b2a099def1dfab56412e4cb4a2",
+  "hash": "1fe5d69f98151f8eebec1aa4fd9c77a21cd7afbd176823141ba7e232bee9e47a",
   "model": "claude-sonnet-5-6",
   "claudeVersion": "2.1.358",
   "cases": {
@@ -24,6 +24,10 @@
       "runs": 3
     },
     "ios-app-asks-for-run-kit": {
+      "passes": 3,
+      "runs": 3
+    },
+    "joining-leaves-the-bug": {
       "passes": 3,
       "runs": 3
     },
