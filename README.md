@@ -81,7 +81,7 @@ Stage 1 adds three files, or the last document does in a project that joins. The
 
 - GitHub stops a merge on a failed check only where the repository requires that check. A free account can require one only in a public repository.
 - GitHub runs the workflow file as the pull request has it, so a pull request can switch its own check off there. Look at any change to `.github/workflows/plan-first.yml` before you merge it.
-- A pull request's own `proofs/setup.sh` runs before the proof check. What it writes over the check or a committed file is undone, but it can still put another program in the place of a tool, such as Lean. Look at any change to that file before you merge it.
+- A pull request's own `proofs/setup.sh` runs before the proof check. What it writes over the check or a committed file is undone, also when it hides the edit from Git, but it can still put another program in the place of a tool, such as Lean, or leave one running. Look at any change to that file before you merge it.
 - In a project that joined, the check knows a rule's code only by the paths under `Covers`. A file nobody listed there merges without the proof.
 - No tool can tell whether a rule says what you meant. The check's summary shows your plain sentence beside the formal one.
 - The cases compare the program with Lean on the inputs somebody wrote down, not on every input.
