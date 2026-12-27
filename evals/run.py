@@ -14,15 +14,21 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MODEL = "claude-sonnet-5-6"
 RUNS = 3
-# What the sandbox answers in place of a command's output.
-BROKEN_SHELL = ("Sandbox is required but failed to initialize", "bwrap: execvp")
+# What the sandbox answers when no command can run, or when none can write: the last is the shell failing to
+# note its own folder in the temporary folder.
+BROKEN_SHELL = re.compile(
+    r"Sandbox is required but failed to initialize|bwrap: execvp|/cwd-[0-9a-f]+: Read-only file system")
+# claude forbids a run's shell to write anywhere in these, and the deny outranks the run's own folders.
+SHARED_TEMP = ("/tmp", "/var/tmp", "/dev/shm")
 
 
 def cases(root):
@@ -60,15 +66,28 @@ def refusals(root):
 
 
 def broken_shell(trace):
-    """True when the sandbox could not start a shell command, so the run says nothing about the skill."""
+    """True when the sandbox gave the run no working shell, so the run says nothing about the skill."""
     for line in trace.splitlines():
         message = json.loads(line).get("message")
         content = message.get("content") if isinstance(message, dict) else None
         for block in content if isinstance(content, list) else []:
             if block.get("type") == "tool_result" and block.get("is_error"):
-                if any(sign in json.dumps(block.get("content")) for sign in BROKEN_SHELL):
+                if BROKEN_SHELL.search(json.dumps(block.get("content"))):
                     return True
     return False
+
+
+def temp_folder(temp, home):
+    """A new temporary folder for the runs when the shell could not write in `temp`, else None.
+
+    claude keeps each run's project folder in the temporary folder. The new one stays short, for the sandbox's
+    sockets.
+    """
+    held = pathlib.Path(temp).resolve()
+    if not any(held.is_relative_to(pathlib.Path(shared).resolve()) for shared in SHARED_TEMP):
+        return None
+    (home / ".cache").mkdir(exist_ok=True)
+    return tempfile.mkdtemp(prefix="ce-", dir=home / ".cache")
 
 
 def discard(folder):
@@ -157,6 +176,9 @@ def main():
     env = {k: v for k, v in os.environ.items() if k not in dropped}
     # A login shell outside /bin or /usr may be hidden from the sandbox.
     env["SHELL"] = "/bin/bash"
+    temp = temp_folder(tempfile.gettempdir(), pathlib.Path.home())
+    if temp:
+        env["TMPDIR"] = temp
     before = words_hash(ROOT)
     code = subprocess.run(command, env=env).returncode
     try:
@@ -164,6 +186,8 @@ def main():
     except (OSError, ValueError) as error:
         sys.exit(f"claude plugin eval left no result (exit {code}): {error}")
     traces = keep_traces(result, out, "--keep-temp" in more)
+    if temp and "--keep-temp" not in more:
+        discard(pathlib.Path(temp))
     if whole:
         new = record(ROOT, result, before, traces)
         (ROOT / "evals" / "result.json").write_text(json.dumps(new, indent=2) + "\n")

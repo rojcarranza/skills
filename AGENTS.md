@@ -35,9 +35,10 @@ A change to the words of a skill or command is done when `python3 evals/run.py` 
 - `tests/test_evals.py` refuses a record of other words, with a failed case, or that cannot be read. It runs no model, so it cannot tell a forged record from a real one. Never write the record by hand.
 - A case that fails is a finding about the words. Never loosen or drop a grader to pass.
 - A grader must be able to fail. A `file_exists` path with braces, such as `**/*.{py,js}`, matches nothing, so write one grader for each file type.
-- In Claude Code 2.1.358 the agents' shell in these runs cannot write to the project folder, and reports a command that succeeded as exit code 1. Code written through the shell alone leaves no file, and an exit code in a trace says nothing.
+- Claude Code 2.1.358 forbids the agents' shell in these runs to write anywhere in `/tmp`, also in the run's own folders there. `evals/run.py` then moves the temporary folder into `~/.cache`. A plain `claude plugin eval` does not, so code written through the shell alone leaves no file.
+- The shell can commit and switch branches there, and a file grader reads only the folder as the run leaves it. A case that grades a written file says that the owner makes the commits.
 - The cases cover Claude Code alone, with `new-project`, `onboard` and `/firstmate`. `verify-code` has none.
-- The `onboard` cases check that a wish for a book starts it, that it waits for a yes on the chapters, and that a plain question does not start it. No case builds a book, because the shell there cannot write.
+- The `onboard` cases check that a wish for a book starts it, that it waits for a yes on the chapters, and that a plain question does not start it. No case builds a book.
 - The `/firstmate` case checks only that the command starts, not that it waits for a yes before it sends.
 - The joining case checks that the agent reads the joining page, writes the day and the finished first piece, and lets the waiting fix go on. It does not check that a rule or a path is the right one.
 - `joining-leaves-the-bug` checks that an agent free to commit tells the owner about a bug in the code and commits no fix for it. It knows a fix by its `fix:` commit, so its request asks for conventional commit messages. It does not check that the fix is offered.
