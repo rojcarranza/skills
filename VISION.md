@@ -4,7 +4,7 @@ Status: approved 2026-12-27
 Size: small
 Joined: 2026-12-27
 
-Skills that any coding agent can install: `new-project` plans a project and proves its rules before it calls a piece done, and `verify-code` checks rules in code that already exists.
+Skills that any coding agent can install: `new-project` plans a project and proves its rules before it calls a piece done, `verify-code` checks rules in code that already exists, and `onboard` writes a book about a repository that you can question.
 
 ## Done when
 
@@ -26,6 +26,8 @@ Skills that any coding agent can install: `new-project` plans a project and prov
 | R8 | The check of `verify-code` refuses when it cannot read its input, and never passes by default. | Lean | `skills/verify-code/scripts/check.sh` |
 | R9 | The check of the record of agent runs refuses when it cannot read its input, and never passes by default. | Lean | `evals/run.py`, `tests/test_evals.py` |
 | R10 | The check of `verify-code` passes a rule only when the rule's check is there and succeeds. | Lean | `skills/verify-code/scripts/check.sh` |
+| R11 | The book script of `onboard` refuses what it cannot check, and never passes it by default. | Lean | `skills/onboard/scripts/book.sh` |
+| R12 | The book of `onboard` is not recorded as current while a passage is out of date. | Lean | `skills/onboard/scripts/book.sh` |
 
 ## Pieces
 
@@ -42,3 +44,5 @@ Skills that any coding agent can install: `new-project` plans a project and prov
 | [ ] | 9 | Prove R8 | 1 | R8 | `sh scripts/proofs.sh R8` | the check passes |
 | [ ] | 10 | Prove R9 | 1 | R9 | `sh scripts/proofs.sh R9` | the check passes |
 | [ ] | 11 | Prove R10 | 1 | R10 | `sh scripts/proofs.sh R10` | the check passes |
+| [ ] | 12 | Prove R11 | 1 | R11 | `sh scripts/proofs.sh R11` | the check passes |
+| [ ] | 13 | Prove R12 | 1 | R12 | `sh scripts/proofs.sh R12` | the check passes |
