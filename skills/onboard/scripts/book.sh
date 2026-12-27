@@ -477,6 +477,9 @@ write_index() {
   cp "$skill/assets/book.css" "$skill/assets/book.js" "$book/"
   {
     printf '<!doctype html>\n<html lang="en" data-lavish-annotate="off">\n<head>\n<meta charset="utf-8">\n'
+    # Mermaid fetches pictures and styles that a diagram names, in more spellings than scan could list.
+    # book.js holds the same rule for a chapter opened alone.
+    printf '<meta http-equiv="Content-Security-Policy" content="%s">\n' "default-src 'self' 'unsafe-inline' data: blob:"
     printf '<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>%s</title>\n<style>\n' \
       "$(setting title | sed 's/&/\&amp;/g; s/</\&lt;/g')"
     cat "$book/book.css"
@@ -509,6 +512,9 @@ refuse_unbuilt() {
   fi
 }
 
+# A passage mended now, in a chapter the update did not name, would be refused by "done".
+say_begun() { [ ! -s "$book/.before/affected" ] || echo "an update was begun and not finished: finish it, then run book.sh done"; }
+
 say_state() {
   echo "commit: $(git show -s --format='%h %s' "$now")"
   echo "passages: $out of $total out of date"
@@ -524,6 +530,7 @@ say_state() {
     echo "commits since the book was last current: $(git rev-list --count "$upto..$now")"
   fi
   say_edited
+  say_begun
 }
 
 sums() { for file in "$1"/*.html; do printf '%s %s\n' "$(git hash-object --no-filters "$file")" "${file##*/}"; done; }
@@ -557,6 +564,7 @@ build)
   [ -n "$(setting current)" ] || [ "$out" -ne 0 ] || set_setting current "$now"
   echo "built $book/index.html: $total passages, $out out of date"
   say_edited
+  say_begun
   ;;
 status) refresh; say_state ;;
 update)
@@ -567,7 +575,7 @@ update)
     rm -rf "$book/.before"; mkdir "$book/.before"
     cp "$book"/chapters/*.html "$book/.before/"
     : >"$book/.before/affected"
-  else echo "an update was begun before, so this one goes on with it"; fi
+  fi
   awk -F '\t' '{ print $1 }' "$work/out" >>"$book/.before/affected"
   [ $((out * 2)) -le "$total" ] || echo all >>"$book/.before/affected"
   if [ ! -f "$book/changes.html" ]; then echo "changes page: write it"

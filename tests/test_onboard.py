@@ -138,6 +138,20 @@ class Building(unittest.TestCase):
             self.assertNotRegex(page, r'<(script|link)[^>]+(src|href)=')
             self.assertNotIn(str(book.path), page)
 
+    def test_the_page_lets_a_diagram_load_nothing_from_elsewhere(self):
+        """Intent: the page needs no network, and Mermaid fetches a picture its text names.
+
+        A browser takes each kind of load it has no rule for from default-src.
+        """
+        with shop() as book:
+            book.ok("build")
+            page = (book.path / BOOK / "index.html").read_text()
+            rules = re.findall(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)">', page[: page.index("<style>")])
+            self.assertEqual(len(rules), 1)
+            sources = {kind: set(allowed) for kind, *allowed in (rule.split() for rule in rules[0].split(";") if rule.strip())}
+            self.assertIn("default-src", sources)
+            self.assertLessEqual(set().union(*sources.values()), {"'self'", "'none'", "'unsafe-inline'", "data:", "blob:"})
+
     def test_a_second_build_changes_nothing(self):
         with shop() as book:
             book.ok("build")
@@ -485,6 +499,25 @@ class Updating(unittest.TestCase):
             self.assertIn("rewritten  01-shop.html\nuntouched  02-orders.html\n", book.ok("done"))
             self.assertEqual(book.chapter("02-orders.html").read_bytes(), untouched)
             self.assertIn("next: nothing to rewrite", book.ok("status"))
+
+    def test_an_update_that_was_not_finished_is_named(self):
+        """Intent: a passage mended before the update is finished would be refused and lost, so the agent must know."""
+        with shop() as book:
+            book.ok("build")
+            begun = "an update was begun and not finished"
+            self.assertNotIn(begun, book.ok("update"))
+            for command in ("status", "open", "build"):
+                self.assertNotIn(begun, book.ok(command), "an update with nothing to rewrite has nothing to finish")
+            book.commit({"README.md": README.replace("one bakery", "two bakeries")})
+            self.assertNotIn(begun, book.ok("update"))
+            text = book.chapter("01-shop.html").read_text()
+            book.chapter("01-shop.html").write_text(re.sub(r'(id="shop-what"[^>]*data-commit=")[0-9a-f]+', r"\1new", text))
+            for command in ("build", "status", "open"):
+                said = book.ok(command)
+                self.assertIn("0 out of date" if command == "build" else "nothing to rewrite", said)
+                self.assertIn(begun, said)
+            book.ok("done")
+            self.assertNotIn(begun, book.ok("status"))
 
     def test_a_second_update_still_sees_an_early_edit(self):
         with shop() as book:
