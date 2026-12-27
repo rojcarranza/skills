@@ -1,7 +1,7 @@
 # A project that already has code
 
 It joins through the same stages: idea, PRD, design, build plan.
-Fill only the ones that are missing or no longer match the code. The check goes in with the last document, so fixes and features go on all the while.
+Fill only the ones that are missing or no longer match the code. The check goes in with the last document, so the owner's fixes and features go on all the while.
 A project with planning documents and no code yet does not join. It goes on as a new project, at the stage `status` names.
 
 While it joins, stages 1 to 4 write the documents, and three things differ: the order they are approved in, the check, and what follows. This page says how.
@@ -15,7 +15,7 @@ While it joins, stages 1 to 4 write the documents, and three things differ: the 
    - Where it no longer matches, correct it, and list for the owner what you changed.
    - Where it is missing, write what the project does today. Mark what only the owner knows as `[NEEDS CLARIFICATION: question]`, and ask it. Leave out the prototype round: the project itself is one.
 4. **Add the day** to `VISION.md`, on a line of its own under `Size:`, such as `Joined: 2026-12-27`.
-5. **List the rules** that must always hold, as `3-design.md` says, from the PRD and the owner's words. Where the code breaks a rule, tell the owner. Never reword the rule to fit the code.
+5. **List the rules** that must always hold, as `3-design.md` says, from the PRD and the owner's words. Where the code breaks a rule, you found a bug, below. Never reword the rule to fit the code.
 6. **Name the code of each rule** in a column `Covers`, below.
 7. **Write the pieces**, below.
 8. **Add the check** in the change that brings the last document, as `1-idea.md` says under "Add the check". Never add it earlier: it would refuse every fix until all documents are merged.
@@ -23,6 +23,16 @@ While it joins, stages 1 to 4 write the documents, and three things differ: the 
 
 One change may bring all the documents, so the owner approves them with one merge. It holds documents, `proofs/` and the check alone. Any other file that has to change, such as a script, changes in a merge before it.
 A branch that was open before that merge has to be brought up to date with the main branch. The check says so.
+
+## A bug you find
+
+Joining changes no product code. The owner's yes to joining is no yes to a fix, not even a small one on a branch of its own.
+
+1. Leave the code as it is, on every branch. Try a fix only in a temporary copy.
+2. Tell the owner what you ran, what came out, what should have come out, and which rule that breaks.
+3. Offer the fix, and write it only after their yes:
+   - In the piece that proves the rule. Name the fix there, such as "Refund in cents, and prove R1". The owner's merge of that page is the yes.
+   - In a change of its own, for a bug that cannot wait or breaks no rule. Once the owner asks for it, it merges before the change that adds the check, which holds back code whose rule has no proof yet.
 
 ## Covers
 
