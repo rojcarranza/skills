@@ -138,19 +138,23 @@ class Building(unittest.TestCase):
             self.assertNotRegex(page, r'<(script|link)[^>]+(src|href)=')
             self.assertNotIn(str(book.path), page)
 
-    def test_the_page_lets_a_diagram_load_nothing_from_elsewhere(self):
-        """Intent: the page needs no network, and Mermaid fetches a picture its text names.
+    def test_a_diagram_loads_nothing_from_elsewhere_and_lavish_can_join_the_page(self):
+        """Intent: the page needs no network, though Mermaid fetches what a diagram's text names.
 
-        A browser takes each kind of load it has no rule for from default-src.
+        The reader's agent stays connected through Lavish, whose script comes from its own address into
+        a frame where Safari 26 and older match no http address with 'self'.
         """
         with shop() as book:
             book.ok("build")
             page = (book.path / BOOK / "index.html").read_text()
             rules = re.findall(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)">', page[: page.index("<style>")])
             self.assertEqual(len(rules), 1)
-            sources = {kind: set(allowed) for kind, *allowed in (rule.split() for rule in rules[0].split(";") if rule.strip())}
-            self.assertIn("default-src", sources)
-            self.assertLessEqual(set().union(*sources.values()), {"'self'", "'none'", "'unsafe-inline'", "data:", "blob:"})
+            allowed = {kind: set(sources) for kind, *sources in (rule.split() for rule in rules[0].split(";") if rule.strip())}
+            self.assertEqual(set(allowed), {"img-src", "media-src", "font-src", "style-src"}, "no rule for scripts, and none that they fall back to")
+            self.assertLessEqual(set().union(*allowed.values()), {"'none'", "'unsafe-inline'", "data:", "blob:"})
+            # A chapter opened alone gets its rule from the page's script.
+            alone = re.findall(r'httpEquiv: "Content-Security-Policy", content: "([^"]*)"', (book.path / BOOK / "book.js").read_text())
+            self.assertEqual(alone, rules)
 
     def test_a_second_build_changes_nothing(self):
         with shop() as book:

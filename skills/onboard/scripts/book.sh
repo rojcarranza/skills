@@ -478,8 +478,10 @@ write_index() {
   {
     printf '<!doctype html>\n<html lang="en" data-lavish-annotate="off">\n<head>\n<meta charset="utf-8">\n'
     # Mermaid fetches pictures and styles that a diagram names, in more spellings than scan could list.
+    # Nothing here may govern scripts, by default-src either: Lavish adds its own by address to a frame
+    # where Safari 26 and older match no http address with 'self', and the page would lose its agent.
     # book.js holds the same rule for a chapter opened alone.
-    printf '<meta http-equiv="Content-Security-Policy" content="%s">\n' "default-src 'self' 'unsafe-inline' data: blob:"
+    printf '<meta http-equiv="Content-Security-Policy" content="%s">\n' "img-src data: blob:; media-src 'none'; font-src data:; style-src 'unsafe-inline'"
     printf '<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>%s</title>\n<style>\n' \
       "$(setting title | sed 's/&/\&amp;/g; s/</\&lt;/g')"
     cat "$book/book.css"

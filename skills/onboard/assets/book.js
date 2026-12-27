@@ -270,7 +270,7 @@
 
   // Diagrams. index.html carries this rule itself, a chapter opened alone gets it before Mermaid
   // reads a diagram, whose text can name pictures elsewhere.
-  if (alone) document.head.append(make("meta", { httpEquiv: "Content-Security-Policy", content: "default-src 'self' 'unsafe-inline' data: blob:" }));
+  if (alone) document.head.append(make("meta", { httpEquiv: "Content-Security-Policy", content: "img-src data: blob:; media-src 'none'; font-src data:; style-src 'unsafe-inline'" }));
   const drawings = [...main.querySelectorAll(".diagram")];
   if (window.mermaid && drawings.length) {
     const colour = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
