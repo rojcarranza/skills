@@ -4,7 +4,7 @@ Skills for coding agents. Each is a folder of instructions and small scripts tha
 
 | Skill | What it does |
 |---|---|
-| [`new-project`](skills/new-project/SKILL.md) | Takes a new idea to a released project, one approved stage at a time, with its state machines checked in TLA+ and its core rules proved in Lean 4. |
+| [`new-project`](skills/new-project/SKILL.md) | Takes a new idea to a released project, one approved stage at a time, with its state machines checked in TLA+ and its core rules proved in Lean 4. A project that already has code can join. |
 | [`verify-code`](skills/verify-code/SKILL.md) | Checks code you already have against rules that must always hold, with TLA+, Lean 4 or a run of the real app. |
 
 ## Install
@@ -44,13 +44,29 @@ A piece of the build is not done while one of its rules has a proof that is miss
 
 Lean alone reports success for an unfinished proof, with only a warning. The check reads what each proof rests on, and refuses `sorry`, made-up assumptions and proofs that Lean's kernel never saw.
 
+### A project that already has code
+
+Ask your agent to bring the project under `new-project`. It reads what is there and fills only the documents that are missing or out of date.
+
+```mermaid
+flowchart LR
+  R["Read the code<br/>and its documents"] --> F["Fill the missing stages<br/>name the code of each rule"]
+  F --> C["Add the check<br/>with the last document"] -->|you merge| J["Joined"]
+  J --> A["Other code<br/>merges as before"]
+  J --> U["Code whose rule has no proof yet<br/>waits for that proof"]
+```
+
+Fixes and features go on while it joins, because the check goes in last.
+After that a change needs no piece of the plan. Only a change to code whose rule has no proof yet waits, until that rule is proved in the same change or before it.
+`VISION.md` holds the day it joined. The check reads that line from the base branch, so a pull request cannot free itself with it.
+
 ### The check in your project
 
-Stage 1 adds three files, and they run on every pull request:
+Stage 1 adds three files, or the last document does in a project that joins. They run on every pull request:
 
 | File | What it does |
 |---|---|
-| `scripts/plan-first.sh` | `status` names the open stage. `guard` refuses early code, a rule changed beside code, and code that names no piece. |
+| `scripts/plan-first.sh` | `status` names the open stage. `guard` refuses early code, a rule changed beside code, and code that names no piece. In a project that joined it refuses changes to unproved code instead. |
 | `scripts/proofs.sh` | Runs every proof the design's rules have. |
 | `.github/workflows/plan-first.yml` | Runs both, with the base branch's copy, so a pull request that edits them is judged by the old ones. |
 
@@ -60,13 +76,14 @@ Stage 1 adds three files, and they run on every pull request:
 
 - GitHub stops a merge on a failed check only where the repository requires that check. A free account can require one only in a public repository.
 - GitHub runs the workflow file as the pull request has it, so a pull request can switch its own check off there. Look at any change to `.github/workflows/plan-first.yml` before you merge it.
+- In a project that joined, the check knows a rule's code only by the paths under `Covers`. A file nobody listed there merges without the proof.
 - No tool can tell whether a rule says what you meant. The check's summary shows your plain sentence beside the formal one.
 - The cases compare the program with Lean on the inputs somebody wrote down, not on every input.
 - Tested on Linux and macOS. Windows is untested.
 
 ## verify-code
 
-It works on a project that already has code, with no planning documents.
+It works on a project that already has code, with no planning documents. For a project you want to plan as well, let it join `new-project`.
 The rules live in `proofs/RULES.md`, each in one plain sentence with its tool, the files it covers and the commit last checked.
 
 | Tool | Used for | What a pass means |

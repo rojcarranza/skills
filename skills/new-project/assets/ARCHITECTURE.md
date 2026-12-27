@@ -55,7 +55,8 @@ Structure decision: <why this shape, and what was rejected>
 ### 10.1 Rules to prove
 
 <!-- One plain sentence for each rule. Tool: TLA+ for a state machine, Lean for logic and invariants.
-     With no such rule, replace the table with one line that starts with "None:" and says why. -->
+     With no such rule, replace the table with one line that starts with "None:" and says why.
+     A project that joined with code adds a column "Covers": the paths of each rule's code, or none. -->
 
 | Rule | In plain words | Tool |
 |---|---|---|

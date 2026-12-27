@@ -1,6 +1,6 @@
 ---
 name: new-project
-description: Takes a new idea from first words to a planned, proved, built and released project, one approved stage at a time. Use when someone names a new project, app, tool or product idea, asks which stage a project is at, or asks to plan, design, build or release a project that has a VISION.md. Use it before writing any code in such a project, even when they say to skip the planning.
+description: Takes a new idea from first words to a planned, proved, built and released project, one approved stage at a time. Use when someone names a new project, app, tool or product idea, asks which stage a project is at, or asks to plan, design, build or release a project that has a VISION.md. Also use it when someone asks to bring a project that already has code under this process, so that it gets a vision, a PRD and proved rules like a new one. Use it before writing any code in such a project, even when they say to skip the planning.
 license: MIT
 ---
 
@@ -16,6 +16,8 @@ No product code is written before the build plan is approved, and no piece is do
 2. Start your reply with that stage: "Stage 2 PRD: drafting" or "Stage 2 PRD: waiting for your approval".
 3. Read the one file in `references/` for that stage.
 4. Do that stage, then stop.
+
+A project that had code before it was planned joins these stages later. If its owner asks for that, or its `VISION.md` has a `Joined:` line, read `references/existing-code.md` first. Where that page differs from this one, it holds.
 
 ## Stages
 
@@ -54,4 +56,5 @@ Each document starts from its template in `assets/`.
 
 `scripts/plan-first.sh` and `scripts/proofs.sh` go into the project with `assets/plan-first.yml` in stage 1 and run on every pull request.
 They refuse product code before the build plan is approved, a rule changed beside code, a piece with no name, and a finished piece with a proof that is missing, unfinished or failing.
+In a project that joined with code they refuse a change to code whose rule has no proof yet, in place of a change that finishes no piece.
 Never edit them to get past a refusal: read what they say, and fix that.

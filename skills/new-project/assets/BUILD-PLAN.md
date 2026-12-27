@@ -4,7 +4,8 @@ Status: draft
 
 ## Pieces
 
-<!-- The check reads Done, #, Piece and Rules. Write [x] when a piece is finished, and "none" for no rule. -->
+<!-- The check reads Done, #, Piece and Rules. Write [x] when a piece is finished, and "none" for no rule.
+     In a project that joined with code, piece 1 is "The code as it was", finished, and each unproved rule has a piece of its own. -->
 
 | Done | # | Piece | Needs | Rules | Check | Review | Done when |
 |---|---|---|---|---|---|---|---|
