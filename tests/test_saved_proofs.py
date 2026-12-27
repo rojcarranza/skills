@@ -234,12 +234,12 @@ class OnlyAWholePassIsSaved(unittest.TestCase):
             self.assertIn("TLC refused it: Error: Invariant R2 is violated", said)
 
     def test_a_proof_edited_while_it_runs(self):
-        """The spec is wrong when the check starts, right while TLC runs, and wrong again after."""
+        """The spec is wrong when the check starts, right from just before TLC gets its files, and wrong again after."""
         right = shop()[SPEC]
         wrong = right.replace("(AskPayment => message > 0)", "TRUE")
         project, folder = self.shop(**{SPEC: wrong})
         (folder / "right").write_text(right)
-        path = stub(folder / "stub", "java", f'case "$*" in *run.cfg*) cp "{folder}/right" "{project}/{SPEC}" ;; esac\nexec "$REAL" "$@"\n')
+        path = stub(folder / "stub", "cp", f'case "$*" in */proof/tla/) "$REAL" "{folder}/right" "{project}/{SPEC}" ;; esac\nexec "$REAL" "$@"\n')
         code, said = check(project, environment(folder, PATH=path), "R2")
         self.assertEqual((project / SPEC).read_text(), right)
         self.assertEqual((code, how(said)), (1, {"R2": "ran"}), said)
