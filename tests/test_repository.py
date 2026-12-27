@@ -12,10 +12,61 @@ import unittest
 from project import CHECK, ENV, ROOT, SKILL, Project, documents, refusing_own_temporary_folder, run_workflow
 
 RUNBOOK = ROOT / "infinitary" / "new-project"
+PLAN = "docs/BUILD-PLAN.md"
+# Marks piece 2 as not done again, in as many bytes as before.
+UNMARK = f"sed 's/^| .x. | 2 |/| [ ] | 2 |/' {PLAN} > plan\nmv plan {PLAN}\n"
+UNMARKING_FILTER = "filter.plan.smudge \"sed 's/^| .x. | 2 |/| [ ] | 2 |/'\"\n"
+# Ways for a script to unmark the piece so that `git reset --hard` leaves or makes the edit.
+HIDDEN_EDITS = {
+    "skip-worktree": f"git update-index --skip-worktree {PLAN}\n{UNMARK}",
+    "the old file times": (
+        "git config core.trustctime false\ngit config core.checkStat minimal\n"
+        f"touch -t 200001010000 {PLAN} stamp\ngit update-index --refresh\n{UNMARK}touch -r stamp {PLAN}\n"
+    ),
+    "a file monitor that saw nothing": (
+        "printf '#!/bin/sh\\nprintf \"seen\\\\000\"\\n' > .git/monitor\nchmod +x .git/monitor\n"
+        f"git config core.fsmonitor .git/monitor\ngit update-index --fsmonitor\ngit status\n{UNMARK}"
+    ),
+    "a commit in place of the judged one": (
+        f"judged=$(git rev-parse HEAD)\n{UNMARK}git commit -qam later\n"
+        'later=$(git rev-parse HEAD)\ngit reset -q --hard "$judged"\ngit replace "$judged" "$later"\n'
+    ),
+    "another text in Git's own store": (
+        "kept() { echo \".git/objects/$(echo \"$1\" | sed 's|^..|&/|')\"; }\n"
+        f"old=$(kept \"$(git rev-parse HEAD:{PLAN})\")\n{UNMARK}"
+        f'new=$(kept "$(git hash-object -w {PLAN})")\nrm -f "$old"\ncp "$new" "$old"\n'
+    ),
+    "a hook": (
+        f"mkdir -p .git/hooks\ncat > .git/hooks/post-index-change <<'HOOK'\n#!/bin/sh\n{UNMARK}HOOK\n"
+        "chmod +x .git/hooks/post-index-change\n"
+    ),
+    "a filter of the repository": (
+        f"mkdir -p .git/info\necho '{PLAN} filter=plan' > .git/info/attributes\n"
+        f"git config {UNMARKING_FILTER}rm {PLAN}\n"
+    ),
+    "a filter of the person": (
+        f"echo '{PLAN} filter=plan' > \"$RUNNER_TEMP/attributes\"\n"
+        'git config --global core.attributesFile "$RUNNER_TEMP/attributes"\n'
+        f"git config --global {UNMARKING_FILTER}rm {PLAN}\n"
+    ),
+    "a hook of the person": (
+        f"mkdir \"$RUNNER_TEMP/hooks\"\ncat > \"$RUNNER_TEMP/hooks/post-index-change\" <<'HOOK'\n#!/bin/sh\n{UNMARK}HOOK\n"
+        'chmod +x "$RUNNER_TEMP/hooks/post-index-change"\ngit config --global core.hooksPath "$RUNNER_TEMP/hooks"\n'
+    ),
+    "an encoding of the person": (
+        "mkdir -p \"$XDG_CONFIG_HOME/git\"\n"
+        "echo '*.md working-tree-encoding=UTF-16' > \"$XDG_CONFIG_HOME/git/attributes\"\nrm docs/*.md\n"
+    ),
+    "an encoding in a new file": (
+        "echo '*.md working-tree-encoding=UTF-16' > docs/.gitattributes\nrm docs/*.md\n"
+    ),
+}
 # Infinitary refuses a runbook with any other kind of file (its 0.8 release).
 RUNBOOK_FILES = {
     ".md", ".txt", ".json", ".html", ".css", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp",
 }
+# With its text gone from Git's store, the plan cannot be read as committed at all.
+REFUSED = {"another text in Git's own store": "the committed files cannot be read back after proofs/setup.sh"}
 
 
 def front_matter(file):
@@ -260,7 +311,7 @@ class TheWorkflow(unittest.TestCase):
         writes = (
             'echo "exit 0" > "$RUNNER_TEMP/check/proofs.sh"\n',
             'echo "exit 0" > "$RUNNER_TEMP/check/plan-first.sh"\n',
-            "sed 's/^| .x. | 2 |/| [ ] | 2 |/' docs/BUILD-PLAN.md > plan\nmv plan docs/BUILD-PLAN.md\n",
+            UNMARK,
             'echo "exit 0" > scripts/proofs.sh\ngit commit -qam later\ngit update-ref refs/remotes/origin/main HEAD\n',
         )
         mixes = [mix for size in range(len(writes) + 1) for mix in itertools.combinations(writes, size)]
@@ -279,6 +330,27 @@ class TheWorkflow(unittest.TestCase):
                     self.assertIn("proofs/Rules/R1.lean is missing, and piece 2 is marked done", said)
                     self.assertFalse(passed, said)
         self.assertEqual(len(mixes), 16)
+
+    def test_a_setup_script_cannot_hide_its_edit_from_git(self):
+        """Intent: a setup script once unmarked a finished piece behind Git's back, and its missing proof passed.
+
+        Rule: the check reads the plan as committed, however that script hid its edit from Git.
+        """
+        for name, script in HIDDEN_EDITS.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as own:
+                with Project({**CHECK, **documents()}) as project:
+                    project.branch({
+                        "src/app.ts": "\n",
+                        "proofs/setup.sh": f"set -e\n{script}echo the setup ran\n",
+                        **project.edit(PLAN, "| [ ] | 2 |", "| [x] | 2 |"),
+                    })
+                    # The person's settings are these, not those of whoever runs the tests.
+                    passed, said = run_workflow(
+                        project, {"GIT_CONFIG_GLOBAL": f"{own}/config", "XDG_CONFIG_HOME": own}
+                    )
+                self.assertIn("the setup ran", said)
+                self.assertIn(REFUSED.get(name, "proofs/Rules/R1.lean is missing, and piece 2 is marked done"), said)
+                self.assertFalse(passed, said)
 
 
 class TheRunbook(unittest.TestCase):
