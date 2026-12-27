@@ -184,6 +184,22 @@ class ReadyForApproval(unittest.TestCase):
         self.assertEqual(code, 0, said)
 
 
+class ThePlanOfACommit(unittest.TestCase):
+    """Intent: a check that cannot read its input refuses, so a commit that is not there is no plan without rules."""
+
+    def test_a_name_that_is_no_commit_stops_the_check(self):
+        with Project(documents()) as project:
+            for name in ("gone", "HEAD:docs"):
+                for word in ("rules", "pieces", "due"):
+                    with self.subTest(name=name, word=word):
+                        self.assertEqual(
+                            project.run("plan-first.sh", word, name), (2, f"plan-first: {name} is not a commit\n")
+                        )
+                with self.subTest(name=name, word="proofs.sh"):
+                    code, said = project.run("proofs.sh", env={"NEW_PROJECT_PLAN": name})
+                    self.assertEqual((code, said), (2, f"plan-first: {name} is not a commit\n"))
+
+
 class EveryRowGitHubDraws(unittest.TestCase):
     """Rule: each row that GitHub draws in the table of rules or pieces is read, or the check refuses the document.
 

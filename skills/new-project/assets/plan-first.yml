@@ -40,6 +40,9 @@ jobs:
       # a replaced commit. So a new repository, with none of the person's settings and only the commit's
       # own attributes, fetches the commit and writes the files. A fetch works out each object's hash
       # again and brings no flag, hook or setting along. Of the old repository only the tags come too.
+      #
+      # An attributes file in the pull request can still write a document as other text than its commit
+      # holds, by an encoding or "ident". So the rules and pieces are read from the commit, not from the files.
       - name: Proof check
         run: |
           commit=$(git rev-parse HEAD)
@@ -60,4 +63,4 @@ jobs:
           check=$(mktemp -d "$RUNNER_TEMP/check.XXXXXX")
           printf '%s\n' "$stages" > "$check/plan-first.sh"
           printf '%s\n' "$proofs" > "$check/proofs.sh"
-          sh "$check/proofs.sh"
+          NEW_PROJECT_PLAN=$commit sh "$check/proofs.sh"
