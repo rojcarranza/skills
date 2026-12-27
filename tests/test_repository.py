@@ -187,6 +187,46 @@ class TheTemporaryFolder(unittest.TestCase):
                 self.assertIn(f"cannot make a temporary folder in {folder}/gone", said)
 
 
+class TheTrialCopy(unittest.TestCase):
+    """Intent: a fix an agent tries while a project joins never lands in the owner's project. In Claude Code's sandbox
+    on a Mac a plain mktemp fails, and one agent's trial then ran there."""
+
+    def run_the_page(self, tmpdir):
+        """Runs the page's command, then a trial in the folder it printed. Says how the command ended, what it
+        printed, and what the trial left in the owner's project."""
+        page = (SKILL / "references" / "existing-code.md").read_text()
+        command = re.search(r"```sh\n(.*mktemp.*)\n```", page)
+        self.assertIsNotNone(command, "the page gives no command for the copy")
+        with Project({"bill.py": "1\n"}) as project:
+            sandbox = refusing_own_temporary_folder(project.path, tmpdir)
+            done = subprocess.run(
+                [*sandbox, "sh", "-c", command[1]],
+                cwd=project.path, env={**ENV, "TMPDIR": tmpdir}, capture_output=True, text=True,
+            )
+            copy = done.stdout.strip()
+            if copy:
+                pathlib.Path(copy, "bill.py").write_text("2\n")
+                subprocess.run(["git", "commit", "-qam", "fix: trial"], cwd=copy, env=ENV, check=True)
+            left = project.git("log", "--all", "--format=%s"), project.git("status", "--short")
+            self.assertEqual((project.path / "bill.py").read_text(), "1\n")
+        return done, copy, left
+
+    def test_the_command_makes_a_copy_apart_from_the_project(self):
+        with tempfile.TemporaryDirectory() as folder:
+            spaced = pathlib.Path(folder, "a b")
+            spaced.mkdir()
+            done, copy, left = self.run_the_page(str(spaced))
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(pathlib.Path(copy).parent, spaced)
+        self.assertEqual(left, ("change\n", ""))
+
+    def test_a_copy_that_cannot_be_made_fails_and_names_no_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            done, copy, _ = self.run_the_page(f"{folder}/gone")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertEqual(copy, "")
+
+
 class TheWorkflow(unittest.TestCase):
     """Intent: the check runs on every pull request, and one that edits a script is judged by the old copy."""
 

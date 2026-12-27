@@ -28,11 +28,23 @@ A branch that was open before that merge has to be brought up to date with the m
 
 Joining changes no product code. The owner's yes to joining is no yes to a fix, not even a small one on a branch of its own.
 
-1. Leave the code as it is, on every branch. Try a fix only in a temporary copy.
+1. Leave the code as it is, on every branch. Try a fix only in a temporary copy, below.
 2. Tell the owner what you ran, what came out, what should have come out, and which rule that breaks.
 3. Offer the fix, and write it only after their yes:
    - In the piece that proves the rule. Name the fix there, such as "Refund in cents, and prove R1". The owner's merge of that page is the yes.
    - In a change of its own, for a bug that cannot wait or breaks no rule. Once the owner asks for it, it merges before the change that adds the check, which holds back code whose rule has no proof yet.
+
+### A temporary copy
+
+Run this as it stands, in the project's folder. It copies what is committed, and prints where the copy is:
+
+```sh
+copy=$(mktemp -d "${TMPDIR:-/tmp}/trial.XXXXXX") && git clone -q . "$copy" && echo "$copy"
+```
+
+- `mktemp` needs that path. Claude Code's sandbox on a Mac refuses a plain `mktemp -d`, and what follows can then run in the owner's project.
+- If the command fails, try no fix. Tell the owner about the bug, and that the copy could not be made.
+- Start each later command of the trial with `cd "<the printed path>" &&`. A new command may start in the owner's project again.
 
 ## Covers
 

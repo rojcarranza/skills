@@ -115,12 +115,16 @@ class TheCheck(unittest.TestCase):
 
 
 class TheTraces(unittest.TestCase):
-    """claude leaves its temporary folder read-only, so a plain removal fails and leaves it in place."""
+    """Intent: a set of runs leaves none of claude's temporary folders behind. claude leaves them read-only, so a
+    plain removal fails, and it names them otherwise on a Mac."""
 
-    def kept(self, keep):
+    # As claude 2.1.358 names them on Linux and on macOS.
+    NAMES = ("claude-eval-2fRbCP", "e-MFshzb")
+
+    def kept(self, name, keep):
         temp = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(lambda: run.discard(temp))
-        folder = temp / "claude-eval-2fRbCP"
+        folder = temp / name
         for name in ("out", "config", "sealed"):
             (folder / name).mkdir(parents=True)
         (folder / "out" / "trace.jsonl").write_text("{}\n")
@@ -133,10 +137,14 @@ class TheTraces(unittest.TestCase):
         return folder.exists()
 
     def test_the_folder_claude_leaves_is_removed(self):
-        self.assertFalse(self.kept(False))
+        for name in self.NAMES:
+            with self.subTest(name):
+                self.assertFalse(self.kept(name, False))
 
     def test_it_stays_when_the_person_asked_to_keep_it(self):
-        self.assertTrue(self.kept(True))
+        for name in self.NAMES:
+            with self.subTest(name):
+                self.assertTrue(self.kept(name, True))
 
 
 class TheRecord(unittest.TestCase):

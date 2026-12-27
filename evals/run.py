@@ -27,6 +27,8 @@ RUNS = 3
 # note its own folder in the temporary folder.
 BROKEN_SHELL = re.compile(
     r"Sandbox is required but failed to initialize|bwrap: execvp|/cwd-[0-9a-f]+: Read-only file system")
+# How claude names the temporary folder of a run, on Linux and on macOS.
+RUN_FOLDER = re.compile(r"(claude-eval|e)-[A-Za-z0-9]{6}")
 # claude forbids a run's shell to write anywhere in these, and the deny outranks the run's own folders.
 SHARED_TEMP = ("/tmp", "/var/tmp", "/dev/shm")
 
@@ -129,7 +131,7 @@ def keep_traces(result, out, keep):
             if trace.is_file():
                 kept.append(out / f"{case['name']}-{number}.jsonl")
                 shutil.copy(trace, kept[-1])
-                if not keep and trace.parents[1].name.startswith("claude-eval-"):
+                if not keep and RUN_FOLDER.fullmatch(trace.parents[1].name):
                     discard(trace.parents[1])
     return kept
 
