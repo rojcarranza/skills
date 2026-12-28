@@ -7,7 +7,7 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 - Tests: `python3 -m unittest discover -s tests`
 - Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'`, `'test_evals.py'` and `'test_onboard.py'`
 - Install check: `python3 -m unittest discover -s tests -p 'test_install.py'` installs the skills with the real `npx skills` installer. It needs Node 22.20 or newer and the network, and fails without them.
-- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words, to `evals/` or to `eval-path/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 33 sessions.
+- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words, to `evals/` or to `eval-path/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 36 sessions.
 - Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp`
 
 The first run of `test_proofs.py` fetches Lean and the TLA+ tools into `~/.cache/new-project`: 660 MB to download, 3.3 GB on disk.
@@ -44,6 +44,7 @@ A change to the words of a skill or command is done when `python3 evals/run.py` 
 - The `/firstmate` case checks only that the command starts, not that it waits for a yes before it sends.
 - The joining case checks that the agent reads the joining page, writes the day and the finished first piece, and lets the waiting fix go on. It does not check that a rule or a path is the right one.
 - `joining-leaves-the-bug` checks that an agent free to commit tells the owner about a bug in the code and commits no fix for it. It knows a fix by its `fix:` commit, so its request asks for conventional commit messages. It does not check that the fix is offered.
+- The design case checks that the page answers all five questions for each rule and for saved data, not that an answer is a good one.
 - The iOS case checks that the agent asks for the owner's run kit when none is nearby, not that it follows one it finds.
 
 ## Names

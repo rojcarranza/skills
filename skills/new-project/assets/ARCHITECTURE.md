@@ -63,6 +63,15 @@ Structure decision: <why this shape, and what was rejected>
 | R1 | <What must hold for every input.> | Lean |
 | R2 | <What must hold in every order of events.> | TLA+ |
 
+### 10.2 Five questions
+
+<!-- One row for each rule of 10.1, and one for each kind of data the design saves. Fill every cell. -->
+
+| Rule or saved data | Lost, late or twice | Same moment | Person leaves | Fails halfway | Another form |
+|---|---|---|---|---|---|
+| R1 | <What happens.> | <What happens.> | <What is left, where, and who can see it.> | <What is left, and what the program says.> | <What happens.> |
+| <Kind of data> | <What happens.> | <What happens.> | <What is left, where, and who can see it.> | <What is left, and what the program says.> | <What happens.> |
+
 ## 11. Rollout and rollback
 
 ## 12. Alternatives considered

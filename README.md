@@ -38,6 +38,7 @@ A small idea has one document, `VISION.md`, and one approval.
 ### Proof before done
 
 The design lists each rule that must always hold, in one plain sentence that you approve.
+For each rule and each kind of saved data it also says what happens when an answer is lost, two people act at once, someone leaves, a step fails halfway, or the input looks different.
 A piece of the build is not done while one of its rules has a proof that is missing, unfinished or failing.
 
 | Tool | Used for | What a pass means |
