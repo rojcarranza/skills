@@ -2,13 +2,13 @@
 
 Writes `docs/ARCHITECTURE.md` from `assets/ARCHITECTURE.md`, and one record for each significant decision in `docs/decisions/` from `assets/decision.md`.
 It says how the system delivers what the PRD asks, with the trade-offs and the ways you rejected.
-Where the solution has no real trade-off, a design of one page is enough. The rules to prove stay in it.
+Where the solution has no real trade-off, a design of one page is enough. The rules to prove and the five questions stay in it.
 
 ## Steps
 
 1. Draft the design from the merged PRD. Draw the context, the building blocks and the main flows in Mermaid.
 2. Plan the code structure in section 5.1. Create none of its folders.
-3. List the rules to prove in section 10.1, as below.
+3. List the rules to prove in section 10.1 and answer the five questions in section 10.2, as below.
 4. Write a TLA+ spec for each state machine now, in `proofs/tla/`, and run `sh scripts/proofs.sh`. A spec needs no product code, and an order that breaks the design is cheapest to find here.
 5. Write the decision records.
 6. List any change the design needs in the PRD, and ask before you make it.
@@ -32,6 +32,19 @@ Each rule is one sentence the owner would agree with, taken from the PRD and nev
 The owner reads and approves these sentences, because no tool can tell whether a rule says what they meant.
 A rule that needs both tools is two rules.
 Where nothing in the project has such a rule, write one line in place of the table: `None: <why>`. The owner approves that line with the design.
+
+## Five questions
+
+Answer these for each rule and for each kind of data the design saves, one row each:
+
+1. **Lost, late or twice:** what happens when an answer is lost, comes late or comes twice?
+2. **Same moment:** what happens when two people or devices do this at the same moment?
+3. **Person leaves:** when the person leaves, signs out, is removed or deletes their account, what is left, where, and who can still see it?
+4. **Fails halfway:** when the step fails or is killed halfway, what is left, and what does the program say?
+5. **Another form:** what happens when the input comes in another form, such as a cut-off file or another kind of address?
+
+Fill every cell. Where something cannot happen, say why.
+An answer that must hold every time is a rule: add it to section 10.1.
 
 ## Code structure
 

@@ -1,5 +1,5 @@
 {
-  "hash": "2979de8a1d1a9de06f67699ee39ac3a83cf9c4c86cfc37c29f8f84d1dc252429",
+  "hash": "4a1fcb33871afe425209870e42f3c00cef985e9ac4e8200d7bc9294e72b0e6e9",
   "model": "claude-sonnet-5-6",
   "claudeVersion": "2.1.358",
   "cases": {
@@ -8,6 +8,10 @@
       "runs": 3
     },
     "book-request-starts-onboard": {
+      "passes": 3,
+      "runs": 3
+    },
+    "design-answers-five-questions": {
       "passes": 3,
       "runs": 3
     },
