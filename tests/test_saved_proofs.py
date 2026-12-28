@@ -402,6 +402,23 @@ def computer(files, processors=8, gigabytes=32, **env):
         yield project, environment(folder, **{"PATH": path, "ONE_AT_A_TIME": "", **env}), folder
 
 
+def runs(program):
+    try:
+        os.kill(program, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def within(seconds, happens):
+    until = time.monotonic() + seconds
+    while not happens():
+        if time.monotonic() > until:
+            return False
+        time.sleep(0.1)
+    return True
+
+
 class SeveralAtOnce(unittest.TestCase):
     def test_one_that_fails_refuses_whatever_the_others_do(self):
         """Rule: the check passes only when every rule asked for passed, in whatever order they end.
@@ -496,17 +513,14 @@ class SeveralAtOnce(unittest.TestCase):
             with computer(several(2, cases={"R1": wait, "R2": wait}), TMPDIR=temp) as (project, env, folder):
                 started = subprocess.Popen(["sh", "scripts/proofs.sh"], cwd=project.path, env=env,
                                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                until = time.monotonic() + 60
-                while len(list(folder.glob("cases.log.*"))) < 2 and time.monotonic() < until:
-                    time.sleep(0.1)
-                programs = [int(p.read_text()) for p in folder.glob("cases.log.*")]
-                self.assertEqual(len(programs), 2)
+                # A file is there for a moment before its number is.
+                numbers = lambda: [text for p in folder.glob("cases.log.*") if (text := p.read_text().strip())]
+                self.assertTrue(within(60, lambda: len(numbers()) == 2))
+                programs = [int(text) for text in numbers()]
                 started.send_signal(signal.SIGTERM)
                 self.assertEqual(started.wait(20), 2)
-                time.sleep(0.5)
-                for program in programs:
-                    with self.assertRaises(ProcessLookupError):
-                        os.kill(program, 0)
+                # They sleep for 60 seconds, so in 20 none ends by itself.
+                self.assertTrue(within(20, lambda: not any(map(runs, programs))))
             self.assertEqual(os.listdir(temp), [])
 
 
