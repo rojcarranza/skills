@@ -11,6 +11,7 @@ import json
 import pathlib
 import random
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -440,7 +441,7 @@ class Refusing(unittest.TestCase):
             tools = book.cache / "tools"
             tools.mkdir()
             git = tools / "git"
-            real = shutil.which("git")
+            real = shlex.quote(shutil.which("git"))
             # Both questions about hashes read a list: of commit:path, then of commit^{commit}.
             for command, asked, words in (
                 ("status", '"cat-file --batch-check"*) read -r first; case $first in *:*) exit 128 ;; esac', "could not read the sources"),
