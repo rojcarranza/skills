@@ -4,7 +4,7 @@ The reader presses **Ask about this**. Their message names the chapter, the pass
 
 1. Read the passage and the lines it names, then follow the code as far as the question goes. The book itself is no evidence.
 2. Answer in plain words, the answer first. Say which parts the code or a document states and which you worked out, each with its `path:line`. If you cannot find it, say so.
-3. **Did the passage fail them?** When it was unclear, wrong or silent on something the next reader will want, mend it: edit that passage alone and run `book.sh build`. Then tell them what you changed. A question that only goes deeper needs no edit.
+3. **Did the passage fail them?** When it was unclear, wrong or silent on something the next reader will want, mend it: edit that passage alone, set the chapter's `data-written` to today, and run `book.sh build`. Then tell them what you changed. A question that only goes deeper needs no edit.
    - Only the words change: keep its `data-src`, `data-commit` and quotes as they are.
    - It needs other lines: its line numbers belong to its own commit, and lines move. Look every one up again in today's commit, write them in `data-src` and `data-quote`, set `data-commit` to `new` and empty its quotes.
    - `book.sh status` calls the passage out of date, or an update was begun and not finished: finish an update first, as `updating.md` says.

@@ -45,6 +45,8 @@ jobs:
               python3 -m unittest discover -s tests -p 'test_project.py'
           - name: Proof check with Lean and TLA+
             run: python3 -m unittest discover -s tests -p 'test_proofs.py'
+          - name: Page of onboard in Chrome
+            run: python3 -m unittest discover -s tests -p 'test_onboard_page.py'
       - parallel:
           - name: Book script of onboard
             run: python3 -m unittest discover -s tests -p 'test_onboard.py'

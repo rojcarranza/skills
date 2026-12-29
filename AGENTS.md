@@ -6,8 +6,9 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 
 - Tests: `python3 -m unittest discover -s tests`
 - Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'`, `'test_evals.py'`, `'test_onboard.py'` and `'test_project.py'`
+- Page of `onboard`: `python3 -m unittest discover -s tests -p 'test_onboard_page.py'` opens books in Chrome or Chromium, and fails without one. `CHROME` names one that is not in a usual place.
 - Install check: `python3 -m unittest discover -s tests -p 'test_install.py'` installs the skills with the real `npx skills` installer. It needs Node 22.20 or newer and the network, and fails without them.
-- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words, to `evals/` or to `eval-path/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 36 sessions.
+- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words, to `evals/` or to `eval-path/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 42 sessions.
 - Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp`
 
 `tests/test_saved_proofs.py` checks that `proofs.sh` runs rules at once and uses a saved proof only when nothing changed. Its rule is R13, and it runs the extra setups of `proofs/tla/SavedProofs.tla`, the spec of that rule. After a change to how that script saves or finds a proof, change the spec with it.
@@ -46,7 +47,8 @@ A change to the words of a skill or command is done when `python3 evals/run.py` 
 - On a Mac, `evals/run.py` puts `eval-path/` first on the runs' `PATH`. Its `mktemp` makes a file or folder in `TMPDIR` when an agent names no path. A person's own sandboxed session has no such `mktemp`, so these runs do not show what an agent does when a plain one fails.
 - The shell can commit and switch branches there, and a file grader reads only the folder as the run leaves it. A case that grades a written file says that the owner makes the commits.
 - The cases cover Claude Code alone, with `new-project`, `onboard` and `/firstmate`. `verify-code` and `repeat-tests` have none.
-- The `onboard` cases check that a wish for a book starts it, that it waits for a yes on the chapters, and that a plain question does not start it. No case builds a book.
+- The `onboard` cases check that a wish for a book or a new joiner's request starts it, that it shows its chapters and the commands it wants to try and waits for a yes, and that a plain question does not start it.
+- `every-command-explained` builds two chapters for a program with three commands while nobody can answer. It checks that each command has an example, that the count is there and that no step says it was tried. It does not check that an explanation is right, and no case gives the yes and tries the steps.
 - The `/firstmate` case checks only that the command starts, not that it waits for a yes before it sends.
 - The joining case checks that the agent reads the joining page, writes the day and the finished first piece, and lets the waiting fix go on. It does not check that a rule or a path is the right one.
 - `joining-leaves-the-bug` checks that an agent free to commit tells the owner about a bug in the code and commits no fix for it. It knows a fix by its `fix:` commit, so its request asks for conventional commit messages. It does not check that the fix is offered.
