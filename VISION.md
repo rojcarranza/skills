@@ -28,6 +28,7 @@ Skills that any coding agent can install: `new-project` plans a project and prov
 | R10 | The check of `verify-code` passes a rule only when the rule's check is there and succeeds. | Lean | `skills/verify-code/scripts/check.sh` |
 | R11 | The book script of `onboard` refuses what it cannot check, and never passes it by default. | Lean | `skills/onboard/scripts/book.sh` |
 | R12 | The book of `onboard` is not recorded as current while a passage is out of date. | Lean | `skills/onboard/scripts/book.sh` |
+| R13 | A saved proof is used only when a proof of the same files, tools, settings and script, in the same clone of the project, ran to its end and passed. | TLA+ | `skills/new-project/scripts/proofs.sh` |
 
 ## Pieces
 
@@ -46,3 +47,4 @@ Skills that any coding agent can install: `new-project` plans a project and prov
 | [ ] | 11 | Prove R10 | 1 | R10 | `sh scripts/proofs.sh R10` | the check passes |
 | [ ] | 12 | Prove R11 | 1 | R11 | `sh scripts/proofs.sh R11` | the check passes |
 | [ ] | 13 | Prove R12 | 1 | R12 | `sh scripts/proofs.sh R12` | the check passes |
+| [ ] | 14 | Prove R13, from `docs/models/SavedProofs.tla` | 1 | R13 | `sh scripts/proofs.sh R13` | the check passes |
