@@ -161,14 +161,4 @@ Copy it to `~/.claude/commands/`. It runs when you type it, or when you ask for 
 Typed, it sends your words at once. Started by Claude, it shows them and sends only after your yes.
 Claude Code reads its description in every session and can run the command on its own.
 
-## Credits
-
-`new-project` takes ideas from these projects and depends on none of them. Each stage file names its sources.
-
-[mattpocock/skills](https://github.com/mattpocock/skills), [obra/superpowers](https://github.com/obra/superpowers), [github/spec-kit](https://github.com/github/spec-kit), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec), [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD), [compound-engineering-plugin](https://github.com/EveryInc/compound-engineering-plugin), [gotalab/cc-sdd](https://github.com/gotalab/cc-sdd), [kunchenguid/vision](https://github.com/kunchenguid/vision), [cedar-spec](https://github.com/cedar-policy/cedar-spec), [etcd-io/raft](https://github.com/etcd-io/raft).
-
-`verify-code` adapts Lauren Tan's verification skills in [pstack](https://github.com/cursor/plugins/tree/3f7f415a493a0d5d42c8a178469f0146e8e7f6a1/pstack), the formal verification runbook of Infinitary, and the proof check of `new-project`. Its folder keeps their notices.
-
-`onboard` takes ideas, and no code, from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge), [codebase-to-course](https://github.com/zarazhangrui/codebase-to-course), [CodeWiki](https://github.com/FSoft-AI4Code/CodeWiki), [Understand-Anything](https://github.com/KnowifyLab/Understand-Anything), [graphify](https://github.com/Graphify-Labs/graphify), the deep-wiki skills of [microsoft/skills](https://github.com/microsoft/skills) and [lavish-axi](https://github.com/kunchenguid/lavish-axi).
-
 MIT licensed.
