@@ -4,7 +4,6 @@ import json
 import os
 import pathlib
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -18,6 +17,10 @@ ENV = {
     **{k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
     "GIT_CONFIG_GLOBAL": os.devnull,
     "GIT_CONFIG_NOSYSTEM": "1",
+    # Else a commit starts Git's maintenance in the background, which writes in a project while its folder is deleted.
+    "GIT_CONFIG_COUNT": "1",
+    "GIT_CONFIG_KEY_0": "maintenance.auto",
+    "GIT_CONFIG_VALUE_0": "false",
     "GIT_AUTHOR_NAME": "Owner",
     "GIT_AUTHOR_EMAIL": "owner@example.com",
     "GIT_COMMITTER_NAME": "Owner",
@@ -154,7 +157,9 @@ OLD_CODE = {name: "1\n" for name in ("src/refund.py", "src/ship/van.py", "src/do
 
 class Project:
     def __init__(self, files=None):
-        self.path = pathlib.Path(tempfile.mkdtemp(prefix="new-project-"))
+        # Git's objects are read-only, and Windows deletes no read-only file. shutil.rmtree then fails, and this does not.
+        self.folder = tempfile.TemporaryDirectory(prefix="new-project-")
+        self.path = pathlib.Path(self.folder.name)
         self.git("init", "-q", "-b", "main")
         if files is not None:
             self.commit(files)
@@ -163,7 +168,7 @@ class Project:
         return self
 
     def __exit__(self, *_):
-        shutil.rmtree(self.path, ignore_errors=True)
+        self.folder.cleanup()
 
     def git(self, *args):
         return subprocess.run(

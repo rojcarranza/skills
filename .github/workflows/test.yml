@@ -38,6 +38,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p 'test_plan_first.py'
           python3 -m unittest discover -s tests -p 'test_repository.py'
+          python3 -m unittest discover -s tests -p 'test_project.py'
       - name: Book script of onboard
         run: python3 -m unittest discover -s tests -p 'test_onboard.py'
       - name: Record of the agent runs
@@ -61,3 +62,5 @@ jobs:
           persist-credentials: false
       - name: Check of verify-code started from PowerShell
         run: python -m unittest discover -v -s tests -p 'test_powershell.py'
+      - name: Made-up projects leave no folder behind
+        run: python -m unittest discover -v -s tests -p 'test_project.py'
