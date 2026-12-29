@@ -195,7 +195,8 @@ class TheTemporaryFolder(unittest.TestCase):
     """claude forbids the shell to write anywhere in /tmp, also in the project folder a run keeps there."""
 
     def setUp(self):
-        temp = tempfile.TemporaryDirectory()
+        # A test that did not quote its path passed until somebody's TMPDIR held a space, so here it always does.
+        temp = tempfile.TemporaryDirectory(prefix="a folder ")
         self.addCleanup(temp.cleanup)
         self.home = pathlib.Path(temp.name)
 
@@ -225,9 +226,10 @@ class TheTemporaryFolder(unittest.TestCase):
     def test_mktemp_keeps_to_a_path_it_is_given(self):
         env = {**run.environment(os.environ), "TMPDIR": str(self.home / "other")}
         (self.home / "other").mkdir()
-        for words in (f"-d {self.home}/a.XXXXXX", "-d a.XXXXXX", f"-d -p {self.home} a.XXXXXX", f"-dp {self.home} a.XXXXXX"):
+        for words in (["-d", f"{self.home}/a.XXXXXX"], ["-d", "a.XXXXXX"], ["-d", "-p", self.home, "a.XXXXXX"],
+                      ["-dp", self.home, "a.XXXXXX"]):
             with self.subTest(words):
-                done = subprocess.run(["sh", "-c", f"mktemp {words}"], env=env, cwd=self.home, capture_output=True, text=True)
+                done = subprocess.run(["mktemp", *words], env=env, cwd=self.home, capture_output=True, text=True)
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(self.home.joinpath(done.stdout.strip()).parent, self.home)
 
