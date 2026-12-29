@@ -26,7 +26,7 @@ from project import ROOT
 
 SCRIPT = ROOT / "skills" / "repeat-tests" / "scripts" / "repeat.py"
 READINGS = ROOT / "tests" / "readings"
-MODELS = ROOT / "docs" / "models"
+MODELS = ROOT / "proofs" / "tla"
 TOOLS = pathlib.Path(os.environ.get("NEW_PROJECT_TOOLS") or pathlib.Path.home() / ".cache" / "new-project")
 
 spec = importlib.util.spec_from_file_location("repeat", SCRIPT)
@@ -113,6 +113,14 @@ def running():
             if not match[3].startswith("Z"):
                 found[int(match[1])] = int(match[2]), match[4]
     return found
+
+
+def gone(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    return False
 
 
 def under(front):
@@ -365,8 +373,7 @@ class ARun(unittest.TestCase):
 
 
 class NothingStaysBehind(unittest.TestCase):
-    """Rules: once the script has ended, none of the programs it started is running. When it is killed, so that it
-    cannot clean up, they still end. docs/models/RepeatStops.tla holds both for every order of its steps, and these
+    """Rules R14 and R15 of VISION.md. proofs/tla/RepeatStops.tla holds both for every order of its steps, and these
     play the orders that break a script without one of the steps."""
 
     def test_what_a_command_leaves_running_is_ended_after_its_round(self):
@@ -414,9 +421,12 @@ class NothingStaysBehind(unittest.TestCase):
             if moment == "while it ends its programs":
                 os.kill(run.pid, signal.SIGTERM)
                 # One that ends on TERM is gone, and those that ignore it are still there.
-                obeys = {pid for pid, said in started.items() if said.endswith("family.py bare")}
-                until(lambda: obeys - set(running()))
-            os.kill(worker if how == "kill of the worker" else run.pid, getattr(signal, how, signal.SIGKILL))
+                # Listing every program takes too long on a busy computer: they would all have ended by then.
+                obeys = [pid for pid, said in started.items() if said.endswith("family.py bare")]
+                until(lambda: any(map(gone, obeys)))
+            # Where it has ended already all the same, there is nothing to stop, and nothing may be left either.
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(worker if how == "kill of the worker" else run.pid, getattr(signal, how, signal.SIGKILL))
             said = run.communicate(timeout=WAIT)[0]
 
             def rest():
@@ -429,8 +439,14 @@ class NothingStaysBehind(unittest.TestCase):
             return run.returncode, said, rest(), started
 
     def test_no_stop_leaves_a_program(self):
-        """Bounded: each stop below at each moment, with two copies that each started the family above, under load."""
-        hows = {"SIGTERM": 143, "SIGINT": 130, "SIGHUP": 129, "SIGKILL": -9, "kill of the worker": 2}
+        self.every_moment({"SIGTERM": 143, "SIGINT": 130, "SIGHUP": 129, "kill of the worker": 2})
+
+    def test_a_killed_script_leaves_no_program(self):
+        self.every_moment({"SIGKILL": -9})
+
+    def every_moment(self, hows):
+        """Bounded: each of these stops, with the exit code it gives, at each moment below, with two copies that each
+        started the family above, under load."""
         moments = ("before the first command", "while tests run", "while it ends its programs")
         cases = list(itertools.product(hows, moments))
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
@@ -445,6 +461,8 @@ class NothingStaysBehind(unittest.TestCase):
 
 
 class TheSpec(unittest.TestCase):
+    """What scripts/proofs.sh does not run: it takes one broken setup for each rule."""
+
     def tlc(self, config):
         jar = next(TOOLS.glob("tla2tools-*.jar"))
         with tempfile.TemporaryDirectory() as folder:
@@ -454,12 +472,9 @@ class TheSpec(unittest.TestCase):
                 ["java", f"-Djava.io.tmpdir={folder}", "-cp", str(jar), "tlc2.TLC", "-config", "run.cfg", "RepeatStops.tla"],
                 cwd=folder, capture_output=True, text=True, timeout=300).stdout
 
-    def test_the_rules_hold_and_each_step_that_keeps_them_is_needed(self):
+    def test_looking_again_is_needed_and_a_late_program_is_reached(self):
         wanted = {
-            "RepeatStops.cfg": "No error has been found",
-            "RepeatStops.LooksAgain.cfg": "Error: Invariant NothingIsLeft is violated",
-            "RepeatStops.WatchesFront.cfg": "Error: Temporal properties were violated",
-            "RepeatStops.WatchesWorker.cfg": "Error: Invariant NothingIsLeft is violated",
+            "RepeatStops.LooksAgain.cfg": "Error: Invariant R14 is violated",
             "RepeatStops.reached.cfg": "Error: Invariant NothingIsLate is violated",
         }
         self.assertEqual(sorted(wanted), sorted(p.name for p in MODELS.glob("RepeatStops*.cfg")))

@@ -1,16 +1,16 @@
 ---------------------------- MODULE RepeatStops ----------------------------
 (* How skills/repeat-tests/scripts/repeat.py ends what it started.
 
-   NothingIsLeft, in plain words: once the script has ended, none of the programs it started is running.
-   AKillEndsThemToo, in plain words: when the script itself is killed, so that it cannot clean up, the programs it
-   started still end.
+   R14, in plain words: once the script has ended, none of the programs it started is running.
+   R15, in plain words: when one of the script's two processes is killed, every program the script started still
+   ends.
 
    Covers: main, Run.work and Started.end in that script. The front waits and the worker runs the rounds. The worker
    finishes, or is stopped, at any time. One of the two can be killed at any time. A running program can start another
    at any time, also between the look at what runs and the signal. Not covered: a kill of both, and how a program is
    found, which the tests check on the script.
    Each constant is a step that keeps the rules. With one of them off, TLC finds an order that breaks one, and
-   tests/test_repeat_tests.py plays that order on the script. *)
+   proofs/cases/ and tests/test_repeat_tests.py play that order on the script. *)
 EXTENDS Naturals
 
 CONSTANTS
@@ -61,8 +61,10 @@ Next == Start \/ Fork \/ Finish \/ Script \/ Kill
 \* A command that hangs never finishes, so Finish may never come. The script's own steps do.
 Spec == Init /\ [][Next]_vars /\ WF_vars(Script)
 
-NothingIsLeft == front = "left" => live = {}
-AKillEndsThemToo == front = "killed" ~> live = {}
+R14 == front = "left" => live = {}
+
+R15 == (front = "killed" \/ worker = "killed") ~> live = {}
+
 \* Not a rule: it has to fail, or no program was ever started between a look and its signal.
 NothingIsLate == ~(worker = "signals" /\ live \ listed # {})
 =============================================================================
