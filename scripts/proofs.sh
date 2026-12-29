@@ -298,9 +298,23 @@ case "$rules" in
   none*) [ -n "$refused" ] || echo "ok: no rule to prove. $(printf '%s' "$rules" | cut -f 3)"; [ -z "$refused" ] || exit 1; exit 0 ;;
 esac
 
+# Ahead of each clean-up in proofs/.lake, which through a link would delete files that are not the check's. A linked
+# .lake goes itself, and Lake makes a folder in its place. A linked proofs folder cannot go, since it holds the proofs.
+own_lake() {
+  [ -d proofs ] || return 0
+  case "$(cd proofs && pwd -P)/" in
+    "$(pwd -P)"/*) ;;
+    *) stop "proofs leads out of the project, and the check deletes no build there. Put the proofs in the project" ;;
+  esac
+  [ -L proofs/.lake ] || return 0
+  rm -f proofs/.lake || stop "cannot remove the link proofs/.lake"
+  echo "proofs/.lake was a link. The check removed the link and left what it led to as it was."
+}
+
 # proofs/setup.sh can write a proof that the commit lacks: as a new file, behind a link, or compiled, since Lake
 # trusts a note beside a compiled file for the text it came from. What it installs for the program stays.
 if [ -n "${NEW_PROJECT_PLAN:-}" ]; then
+  own_lake
   for made in proofs/.lake/*; do
     [ "$made" = proofs/.lake/packages ] || rm -rf "$made"
   done
@@ -533,7 +547,7 @@ fi
 # Nobody asks for a proof that no check used for a month.
 [ ! -d "$saved" ] || find "$saved" -mindepth 1 -maxdepth 1 -mtime +30 -exec rm -rf {} + 2>/dev/null || true
 
-[ -z "$NEW_PROJECT_FRESH" ] || rm -rf proofs/.lake/build
+if [ -n "$NEW_PROJECT_FRESH" ]; then own_lake; rm -rf proofs/.lake/build; fi
 : >"$base/parts"
 ran=0; reused=0
 while IFS='	' read -r rule tool words <&3; do
