@@ -12,6 +12,8 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 
 `tests/test_saved_proofs.py` checks that `proofs.sh` runs rules at once and uses a saved proof only when nothing changed. Its rule is a TLA+ spec in `docs/models/`, which it runs too. After a change to how that script saves or finds a proof, change the spec with it.
 
+`tests/test_repeat_tests.py` checks `repeat.py` of `repeat-tests`, and two extra setups of `proofs/tla/RepeatStops.tla`, the spec of how it ends programs. After a change to that, change the spec with it. It uses the TLA+ tools that `test_proofs.py` or `scripts/proofs.sh` fetched.
+
 The first run of `test_proofs.py` fetches Lean and the TLA+ tools into `~/.cache/new-project`: 660 MB to download, 3.3 GB on disk.
 `test_verify_code.py` does the same into `~/.cache/verify-code`, unless `VERIFY_TOOLS` names another folder.
 It needs Java 11 or newer.
@@ -25,6 +27,7 @@ Every pull request runs the tests on Linux and macOS.
 - `skills/new-project/scripts/` is copied into other people's projects. It and `skills/verify-code/scripts/` stay plain POSIX shell with awk and Git, and works with both GNU and BSD tools.
 - `skills/onboard/scripts/book.sh` runs in other people's projects under the same shell rules, and its page works opened from a file: no server, no key, no network.
 - macOS's `mktemp` ignores `TMPDIR` unless it is given a path, and Claude Code's sandbox refuses the folder it uses then. A script gives it one: `mktemp -d "${TMPDIR:-/tmp}/name.XXXXXX"`.
+- The programs that `tests/test_repeat_tests.py` starts are hard to end on purpose. Each ends itself after a set time, and one that starts others has a most number. Break the ending of `repeat.py` one break at a time, under a limit on processes and memory, such as `systemd-run --user --scope -p TasksMax=900 -p MemoryMax=6G`, and check that nothing is left. Without these, breaks once left 2,000 programs running.
 - A check that cannot read its input refuses. It never passes by default.
 - Each refusal of a check has a test that was seen failing with that refusal taken out.
 - `infinitary/<name>/` is a runbook. Infinitary accepts only text, JSON, HTML, CSS and pictures there, so programs stay in the skill.
@@ -41,7 +44,7 @@ A change to the words of a skill or command is done when `python3 evals/run.py` 
 - Claude Code 2.1.358 forbids the agents' shell in these runs to write anywhere in `/tmp`, also in the run's own folders there. `evals/run.py` then moves the temporary folder into `~/.cache`. A plain `claude plugin eval` does not, so code written through the shell alone leaves no file.
 - On a Mac, `evals/run.py` puts `eval-path/` first on the runs' `PATH`. Its `mktemp` makes a file or folder in `TMPDIR` when an agent names no path. A person's own sandboxed session has no such `mktemp`, so these runs do not show what an agent does when a plain one fails.
 - The shell can commit and switch branches there, and a file grader reads only the folder as the run leaves it. A case that grades a written file says that the owner makes the commits.
-- The cases cover Claude Code alone, with `new-project`, `onboard` and `/firstmate`. `verify-code` has none.
+- The cases cover Claude Code alone, with `new-project`, `onboard` and `/firstmate`. `verify-code` and `repeat-tests` have none.
 - The `onboard` cases check that a wish for a book starts it, that it waits for a yes on the chapters, and that a plain question does not start it. No case builds a book.
 - The `/firstmate` case checks only that the command starts, not that it waits for a yes before it sends.
 - The joining case checks that the agent reads the joining page, writes the day and the finished first piece, and lets the waiting fix go on. It does not check that a rule or a path is the right one.

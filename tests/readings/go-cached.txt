@@ -1,0 +1,7 @@
+=== RUN   TestTotal
+--- PASS: TestTotal (0.00s)
+=== RUN   TestRefund
+    bill_test.go:4: later
+--- SKIP: TestRefund (0.00s)
+PASS
+ok  	bill	(cached)

@@ -4,7 +4,7 @@ Status: approved 2026-12-27
 Size: small
 Joined: 2026-12-27
 
-Skills that any coding agent can install: `new-project` plans a project and proves its rules before it calls a piece done, `verify-code` checks rules in code that already exists, and `onboard` writes a book about a repository that you can question.
+Skills that any coding agent can install: `new-project` plans a project and proves its rules before it calls a piece done, `verify-code` checks rules in code that already exists, `onboard` writes a book about a repository that you can question, and `repeat-tests` repeats a test on a busy computer beside a second copy of itself.
 
 ## Done when
 
@@ -29,6 +29,9 @@ Skills that any coding agent can install: `new-project` plans a project and prov
 | R11 | The book script of `onboard` refuses what it cannot check, and never passes it by default. | Lean | `skills/onboard/scripts/book.sh` |
 | R12 | The book of `onboard` is not recorded as current while a passage is out of date. | Lean | `skills/onboard/scripts/book.sh` |
 | R13 | A saved proof is used only when a proof of the same files, tools, settings and script, in the same clone of the project, ran to its end and passed. | TLA+ | `skills/new-project/scripts/proofs.sh` |
+| R14 | Once the repeat script has ended, none of the programs it started is running. | TLA+ | `skills/repeat-tests/scripts/repeat.py` |
+| R15 | When one of the repeat script's two processes is killed, every program the script started still ends. | TLA+ | `skills/repeat-tests/scripts/repeat.py` |
+| R16 | A round of the repeat script counts only when tests ran and passed in each copy and the tests of the two copies ran at the same time, or with the command alone when other work keeps the computer at least half busy and a round has already counted beside a second copy. | Lean | `skills/repeat-tests/scripts/repeat.py` |
 
 ## Pieces
 
@@ -48,3 +51,4 @@ Skills that any coding agent can install: `new-project` plans a project and prov
 | [ ] | 12 | Prove R11 | 1 | R11 | `sh scripts/proofs.sh R11` | the check passes |
 | [ ] | 13 | Prove R12 | 1 | R12 | `sh scripts/proofs.sh R12` | the check passes |
 | [ ] | 14 | Prove R13, from `docs/models/SavedProofs.tla` | 1 | R13 | `sh scripts/proofs.sh R13` | the check passes |
+| [x] | 15 | Repeat a test, and prove R14, R15 and R16 | 1 | R14, R15, R16 | `sh scripts/proofs.sh R14 R15 R16` | the check passes |

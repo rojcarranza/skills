@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /work/bill
+
+
+ Test Files  1 skipped (1)
+      Tests  2 skipped (2)
+   Start at  08:46:55
+   Duration  134ms (import 52%, transform 26%, worker 21%, environment 1%)
+
