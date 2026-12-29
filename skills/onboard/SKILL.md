@@ -1,6 +1,6 @@
 ---
 name: onboard
-description: Teaches a person the project they are in, like a new joiner on the team, in a book they read as one HTML page. It covers how to set it up and run it locally, how to use every feature and command step by step, the folder structure, the important files, and how the code works. Rewrites only what changed when the code moves on. Use when someone wants to be onboarded, to learn or be taught a whole project or codebase, to know how to set up and run a project locally, to get its folders and important files explained, asks for a book, guide or walkthrough of it, to update or question such a book, or names onboard. Not for a single question about code, a README or API docs.
+description: Teaches a person the project they are in, like a new joiner on the team, in a book they read as one HTML page. It covers how to set it up and run it locally, how to use every feature and command step by step, the folder structure, the important files, and how the code works. Rewrites only what changed when the code moves on. Use when someone wants to be onboarded, to learn or be taught a whole project or codebase, to know how to set up and run a project locally, to get its folders and important files explained, asks for a book, guide or walkthrough of it, also a short one, of a small program or with only some chapters, to update or question such a book, or names onboard. Not for a single question about code, a README or API docs.
 license: MIT
 ---
 
@@ -12,6 +12,8 @@ The page reads on its own, with no agent. A button on it reaches an agent when a
 
 `scripts/book.sh`, in this skill's folder, fills in quoted code, refuses what it cannot check, and finds what is out of date.
 Run it as `sh <this skill's folder>/scripts/book.sh`, inside the project.
+Type its full path, and join no other command to it: a joined command may be refused for its other part.
+When one was refused, run the script alone once. When that is refused too, stop and say which command needs a yes. Never write the book in another form instead, such as a Markdown file.
 
 In PowerShell on Windows, `sh` is not found, and `bash` is WSL's. Use the `sh` of Git for Windows there, with the same arguments:
 
