@@ -200,6 +200,18 @@ class TheCheck(Checked):
                 for word in words:
                     self.assertIn(word, said)
 
+    def test_folders_named_from_the_project(self):
+        """Intent: a relative TMPDIR was lost where the check enters proofs/ or its own folder, and good proofs were
+        refused. A relative VERIFY_TOOLS was lost the same way."""
+        for name, folder in (("TMPDIR", "a b"), ("VERIFY_TOOLS", "tools")):
+            with self.subTest(name), Project({**shop(), "a b/.keep": ""}) as project:
+                (project.path / "tools").symlink_to(TOOLS)
+                code, said = project.run(CHECK, "R1", "R2", env={"VERIFY_TOOLS": TOOLS, name: folder})
+                self.assertEqual(code, 0, said)
+                self.assertIn("ok       R1   Lean  proved for every input", said)
+                self.assertIn("ok       R2   TLA+  no order of events breaks it", said)
+                self.assertEqual(os.listdir(project.path / "a b"), [".keep"], "it left a folder")
+
     def test_outside_a_repository_nothing_passes(self):
         # No commit: Git's objects are read-only, which keeps rmtree from deleting them on Windows.
         with Project() as project:
