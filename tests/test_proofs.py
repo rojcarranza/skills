@@ -99,6 +99,11 @@ SCENARIOS = {
         0, "ok       R1   Lean  proved for every input", "12 cases agree", "ok       R2   TLA+  no order of events breaks it"
     ),
     "one rule alone": Scenario(0, "R2   TLA+", args=("R2",)),
+    # Intent: a relative TMPDIR was lost where the check enters proofs/ or its own folder, and good proofs were refused.
+    "a relative temporary folder": Scenario(
+        0, "ok       R1   Lean  proved for every input", "ok       R2   TLA+  no order of events breaks it",
+        files={"a b/.keep": ""}, env={"TMPDIR": "a b"},
+    ),
     # A proof is missing.
     "no Lean proof, piece done": Scenario(1, "piece 2 is marked done", files={R1: None}),
     "no TLA+ spec, piece done": Scenario(
