@@ -20,6 +20,7 @@ import tempfile
 import time
 import unittest
 import unittest.mock
+import uuid
 
 from project import ROOT
 
@@ -381,7 +382,8 @@ class NothingStaysBehind(unittest.TestCase):
 
     def test_a_program_it_cannot_end_or_see_is_refused(self):
         """A program of another user cannot be signalled, and a sandbox can hide every program."""
-        mark = "REPEAT_TESTS_OF_A_TEST"
+        # Of its own, or a copy of this test that runs beside it is seen as well.
+        mark = f"REPEAT_TESTS_{uuid.uuid4().hex}"
         held = subprocess.Popen(
             [sys.executable, "-c", f"import signal, time; signal.alarm({LIFE}); time.sleep({LIFE})"], env={**os.environ, mark: "1"})
         try:
