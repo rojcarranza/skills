@@ -50,7 +50,8 @@ trap 'exit 2' HUP INT TERM
 fetch() { # url sha256 file
   mkdir -p "$(dirname "$3")"
   curl -fsSL --retry 2 -o "$3.$$" "$1" || { why="could not download $1"; return 1; }
-  if command -v sha256sum >/dev/null; then sum=$(sha256sum "$3.$$"); else sum=$(shasum -a 256 "$3.$$"); fi
+  # From standard input: for a file whose name holds a backslash, sha256sum puts one before the hash too.
+  if command -v sha256sum >/dev/null; then sum=$(sha256sum <"$3.$$"); else sum=$(shasum -a 256 <"$3.$$"); fi
   [ "${sum%% *}" = "$2" ] || { rm -f "$3.$$"; why="$1 does not match its pinned hash"; return 1; }
   mv "$3.$$" "$3" || { why="could not write $3"; return 1; }
 }
