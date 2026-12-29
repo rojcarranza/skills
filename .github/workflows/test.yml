@@ -52,3 +52,12 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_verify_code.py'
       - name: Install with the real skills installer
         run: python3 -m unittest discover -s tests -p 'test_install.py'
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check of verify-code started from PowerShell
+        run: python -m unittest discover -v -s tests -p 'test_powershell.py'
