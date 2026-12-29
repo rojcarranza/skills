@@ -1,0 +1,68 @@
+build ; 1-1 =abc.-de.=fg ; 1-2 =abc.-de.=fg ; 1-3 =abc.-de.=fg ; 1-4 =abc.-de.=fg ; 1-5 =abc.-de.=fg ; 1-6 =abc.-de.=fg ; 1-7 =abc.-de.=fg ; 2-2 =abc.-de.=fg ; 2-3 =abc.-de.=fg ; 2-4 =abc.-de.=fg ; 2-5 =abc.-de.=fg ; 2-6 =abc.-de.=fg ; 2-7 =abc.-de.=fg ; 3-3 =abc.-de.=fg ; 3-4 =abc.-de.=fg ; 3-5 =abc.-de.=fg ; 3-6 =abc.-de.=fg ; 3-7 =abc.-de.=fg ; 4-4 =abc.-de.=fg ; 4-5 =abc.-de.=fg ; 4-6 =abc.-de.=fg ; 4-7 =abc.-de.=fg ; 5-5 =abc.-de.=fg ; 5-6 =abc.-de.=fg ; 5-7 =abc.-de.=fg ; 6-6 =abc.-de.=fg ; 6-7 =abc.-de.=fg ; 7-7 =abc.-de.=fg ; 1-8 =abc.-de.=fg
+build ; 1-1 =abc.+xy.=de ; 1-2 =abc.+xy.=de ; 1-3 =abc.+xy.=de ; 1-4 =abc.+xy.=de ; 1-5 =abc.+xy.=de ; 2-2 =abc.+xy.=de ; 2-3 =abc.+xy.=de ; 2-4 =abc.+xy.=de ; 2-5 =abc.+xy.=de ; 3-3 =abc.+xy.=de ; 3-4 =abc.+xy.=de ; 3-5 =abc.+xy.=de ; 4-4 =abc.+xy.=de ; 4-5 =abc.+xy.=de ; 5-5 =abc.+xy.=de ; 1-6 =abc.+xy.=de
+build ; 1-1 =ab.-cd+x.=ef.+yz.=g ; 1-2 =ab.-cd+x.=ef.+yz.=g ; 1-3 =ab.-cd+x.=ef.+yz.=g ; 1-4 =ab.-cd+x.=ef.+yz.=g ; 1-5 =ab.-cd+x.=ef.+yz.=g ; 1-6 =ab.-cd+x.=ef.+yz.=g ; 1-7 =ab.-cd+x.=ef.+yz.=g ; 2-2 =ab.-cd+x.=ef.+yz.=g ; 2-3 =ab.-cd+x.=ef.+yz.=g ; 2-4 =ab.-cd+x.=ef.+yz.=g ; 2-5 =ab.-cd+x.=ef.+yz.=g ; 2-6 =ab.-cd+x.=ef.+yz.=g ; 2-7 =ab.-cd+x.=ef.+yz.=g ; 3-3 =ab.-cd+x.=ef.+yz.=g ; 3-4 =ab.-cd+x.=ef.+yz.=g ; 3-5 =ab.-cd+x.=ef.+yz.=g ; 3-6 =ab.-cd+x.=ef.+yz.=g ; 3-7 =ab.-cd+x.=ef.+yz.=g ; 4-4 =ab.-cd+x.=ef.+yz.=g ; 4-5 =ab.-cd+x.=ef.+yz.=g ; 4-6 =ab.-cd+x.=ef.+yz.=g ; 4-7 =ab.-cd+x.=ef.+yz.=g ; 5-5 =ab.-cd+x.=ef.+yz.=g ; 5-6 =ab.-cd+x.=ef.+yz.=g ; 5-7 =ab.-cd+x.=ef.+yz.=g ; 6-6 =ab.-cd+x.=ef.+yz.=g ; 6-7 =ab.-cd+x.=ef.+yz.=g ; 7-7 =ab.-cd+x.=ef.+yz.=g ; 1-8 =ab.-cd+x.=ef.+yz.=g
+build ; 1-1 -a+xyz.=bcd ; 1-2 -a+xyz.=bcd ; 1-3 -a+xyz.=bcd ; 1-4 -a+xyz.=bcd ; 2-2 -a+xyz.=bcd ; 2-3 -a+xyz.=bcd ; 2-4 -a+xyz.=bcd ; 3-3 -a+xyz.=bcd ; 3-4 -a+xyz.=bcd ; 4-4 -a+xyz.=bcd ; 1-5 -a+xyz.=bcd
+build ; 1-1 +x.=abc ; 1-2 +x.=abc ; 1-3 +x.=abc ; 2-2 +x.=abc ; 2-3 +x.=abc ; 3-3 +x.=abc ; 1-4 +x.=abc
+build ; 1-1 =abc.+x ; 1-2 =abc.+x ; 1-3 =abc.+x ; 2-2 =abc.+x ; 2-3 =abc.+x ; 3-3 =abc.+x ; 1-4 =abc.+x
+build ; 1-1 =abc.-d ; 1-2 =abc.-d ; 1-3 =abc.-d ; 1-4 =abc.-d ; 2-2 =abc.-d ; 2-3 =abc.-d ; 2-4 =abc.-d ; 3-3 =abc.-d ; 3-4 =abc.-d ; 4-4 =abc.-d ; 1-5 =abc.-d
+build ; 1-1 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 1-2 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 1-3 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 1-4 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 1-5 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 1-6 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 1-7 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 1-8 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 2-2 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 2-3 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 2-4 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 2-5 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 2-6 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 2-7 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 2-8 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 3-3 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 3-4 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 3-5 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 3-6 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 3-7 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 3-8 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 4-4 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 4-5 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 4-6 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 4-7 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 4-8 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 5-5 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 5-6 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 5-7 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 5-8 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 6-6 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 6-7 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 6-8 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 7-7 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 7-8 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 8-8 =ab.-c+x.=d.-e+yz.=f.-g.=h ; 1-9 =ab.-c+x.=d.-e+yz.=f.-g.=h
+first-build ; 3-3 =ab.-c.=d
+first-build ; 1-2 =ab.-c.=d
+first-build ; 2-3 =ab.-c.=d
+first-build ; 4-4 =ab.-c.=d
+first-build ; 1-3 =abc
+first-build ; 2-3 -a+xy.=bc
+first-build ; 2-2 =ab.+x.=c
+first-build ; 2-3 =ab.+x.=c
+first-build ; 3-3 =ab.+x.=c
+first-build ; 1-1 gone
+first-build ; 1-1 never
+first-build ; 1-3 unshown
+first-build ; 1-4 =abc
+first-build ; 0-1 =abc
+first-build ; 3-2 =abc
+done ; 3-3 =ab.-c.=d
+done ; 1-2 =ab.-c.=d
+done ; 2-3 =ab.-c.=d
+done ; 4-4 =ab.-c.=d
+done ; 1-3 =abc
+done ; 2-3 -a+xy.=bc
+done ; 2-2 =ab.+x.=c
+done ; 2-3 =ab.+x.=c
+done ; 3-3 =ab.+x.=c
+done ; 1-1 gone
+done ; 1-1 never
+done ; 1-3 unshown
+done ; 1-4 =abc
+done ; 0-1 =abc
+done ; 3-2 =abc
+build ; 1-2 =ab.-c.=d
+build ; 2-3 =ab.-c.=d
+build ; 4-4 =ab.-c.=d
+done-without-update ; 1-2 =ab.-c.=d
+done-without-update ; 2-3 =ab.-c.=d
+done-without-update ; 4-4 =ab.-c.=d
+first-build
+first-build ; no source
+first-build ; 1-1 =ab.-c.=d ; 4-4 =ab.-c.=d
+first-build ; 1-1 =ab.-c.=d ; 3-4 =ab.-c.=d
+first-build ; 1-1 =ab.-c.=d , 1-2 =a.+x.=b
+first-build ; 1-1 =ab.-c.=d , 1-1 =a.+x.=b
+first-build ; 4-4 =ab.-c.=d , 2-2 -a+xyz.=b ; 1-1 =a
+first-build ; 1-1 =a , 1-1 gone
+build
+build ; no source
+build ; 1-1 =ab.-c.=d ; 4-4 =ab.-c.=d
+build ; 1-1 =ab.-c.=d ; 3-4 =ab.-c.=d
+build ; 1-1 =ab.-c.=d , 1-2 =a.+x.=b
+build ; 1-1 =ab.-c.=d , 1-1 =a.+x.=b
+build ; 4-4 =ab.-c.=d , 2-2 -a+xyz.=b ; 1-1 =a
+build ; 1-1 =a , 1-1 gone
+done
+done ; no source
+done ; 1-1 =ab.-c.=d ; 4-4 =ab.-c.=d
+done ; 1-1 =ab.-c.=d ; 3-4 =ab.-c.=d
+done ; 1-1 =ab.-c.=d , 1-2 =a.+x.=b
+done ; 1-1 =ab.-c.=d , 1-1 =a.+x.=b
+done ; 4-4 =ab.-c.=d , 2-2 -a+xyz.=b ; 1-1 =a
+done ; 1-1 =a , 1-1 gone

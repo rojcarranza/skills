@@ -1,0 +1,121 @@
+no repository
+no commit
+no book
+no chapter
+nothing
+new a.txt:1
+new a.txt:1-4
+new a.txt:4-4
+new a.txt:1-5
+new a.txt:5
+new a.txt:0-1
+new a.txt:0
+new a.txt:3-2
+new a.txt:01-02
+new a.txt:10-2
+new a.txt:
+new a.txt
+new a.txt:-2
+new a.txt:2-
+new a.txt:1-2-3
+new a.txt:1,2
+new a.txt:one
+new a.txt:1 - 2
+new :1
+new gone.txt:1
+new picture:1
+new folder:1
+new part: two.txt:1-2
+new part: two.txt:3
+new part: 1-2
+new
+new a.txt:1, a.txt:3
+new a.txt:1, gone.txt:1
+new gone.txt:1, a.txt:1
+new a.txt:1, a.txt:9
+new a.txt:1, a.txt:0
+new a.txt:one, a.txt:1
+new a.txt:1, commit:zzzzzzz
+new commit:aaaaaaa
+new commit:0000000
+new commit:zzzzzzz
+new commit:
+new a.txt:1, commit:aaaaaaa
+new a.txt:1, commit:0000000
+aaaaaaa a.txt:1-3
+aaaaaaa a.txt:4
+aaaaaaa b.txt:1
+aaaaaaa commit:aaaaaaa
+0000000 a.txt:1
+0000000 commit:aaaaaaa
+new a.txt:1-4 > a.txt:1-4
+new a.txt:1-4 > a.txt:2-3
+new a.txt:1-4 > a.txt:2
+new a.txt:1-4 > a.txt:1-4=axcd
+new a.txt:1-4 > a.txt:2-3=xc
+new a.txt:1-4 > a.txt:2=x
+new a.txt:1-4 > a.txt:2-3=xd
+new a.txt:1-4 > a.txt:2-3=x
+new a.txt:1-4 > a.txt:2-3=xcd
+new a.txt:1-4 > a.txt:2-3=cx
+new a.txt:1-4 > a.txt:2-3=axc
+new a.txt:1-4 > a.txt:2=b
+aaaaaaa a.txt:1-3 > a.txt:2=b
+aaaaaaa a.txt:1-3 > a.txt:2=x
+aaaaaaa a.txt:1-3 > a.txt:2
+aaaaaaa a.txt:1-3 > a.txt:1-3=abc
+new a.txt:2-3 > a.txt:1-3
+new a.txt:2-3 > a.txt:2-4
+new a.txt:2-3 > a.txt:1
+new a.txt:1-2, a.txt:3-4 > a.txt:2-3
+new a.txt:1-2, a.txt:3-4 > a.txt:3-4=cd
+new a.txt:1-4 > b.txt:1
+new b.txt:1-4 > b.txt:1-4=e<&f
+new b.txt:1-4 > b.txt:1-4
+new b.txt:1-4 > b.txt:2=&
+new part: two.txt:1-2 > part: two.txt:1-2=gh
+new part: two.txt:1-2 > part: two.txt:2=g
+new a.txt:1-4 > a.txt:one
+new a.txt:1-4 > a.txt
+new a.txt:1-4 > a.txt:3-2
+new commit:aaaaaaa > commit:aaaaaaa
+new commit:aaaaaaa > a.txt:1
+new a.txt:1-4 > a.txt:1=a > a.txt:4=d
+new a.txt:1-4 > a.txt:1=a > a.txt:4=c
+new a.txt:1-4 > a.txt:1=b > a.txt:4=d
+new a.txt:1 ; new b.txt:1
+new a.txt:1 ; new b.txt:9
+new a.txt:9 ; new b.txt:1
+new a.txt:1 ; new
+new a.txt:1 || new b.txt:1
+new a.txt:1 || new b.txt:9
+new a.txt:9 || new b.txt:1
+new a.txt:1 || nothing
+nothing || new a.txt:1
+new a.txt:1 || new b.txt:1-4 > b.txt:2=f
+with a script ; new a.txt:1
+with a style ; new a.txt:1
+with a picture ; new a.txt:1
+with a handler ; new a.txt:1
+with a script link ; new a.txt:1
+with half a tag ; new a.txt:1
+with text of its own ; new a.txt:1
+with a second article ; new a.txt:1
+with no article ; new a.txt:1
+with no first line ; new a.txt:1
+with no last line ; new a.txt:1
+with an open passage ; new a.txt:1
+with a bad id ; new a.txt:1
+with an id used twice ; new a.txt:1
+with no kind ; new a.txt:1
+with another kind ; new a.txt:1
+with no commit ; new a.txt:1
+with a word nobody explains ; new a.txt:1
+with a word without its commit ; new a.txt:1
+with a word without its meaning ; new a.txt:1
+with a word without its reason ; new a.txt:1
+with a tag inside code ; new a.txt:1
+with a tag inside a diagram ; new a.txt:1
+with code of no place ; new a.txt:1
+new a.txt:1 || with a script ; new b.txt:1
+with a script ; new a.txt:1 || new b.txt:1
