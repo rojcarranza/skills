@@ -38,7 +38,7 @@ Every pull request runs the tests on Linux and macOS, and `test_powershell.py` a
 
 A change to the words of a skill or command is done when `python3 evals/run.py` passes and its `evals/result.json` is committed. Nobody tries it by hand.
 
-- `tests/test_evals.py` refuses a record of other words, with a failed case, or that cannot be read. It runs no model, so it cannot tell a forged record from a real one. Never write the record by hand.
+- `tests/test_evals.py` refuses a record of other words, with a failed case, or that cannot be read, and a suite with no case. It runs no model, so it cannot tell a forged record from a real one. Never write the record by hand.
 - A case that fails is a finding about the words. Never loosen or drop a grader to pass.
 - A grader must be able to fail. A `file_exists` path with braces, such as `**/*.{py,js}`, matches nothing, so write one grader for each file type.
 - Claude Code 2.1.358 forbids the agents' shell in these runs to write anywhere in `/tmp`, also in the run's own folders there. `evals/run.py` then moves the temporary folder into `~/.cache`. A plain `claude plugin eval` does not, so code written through the shell alone leaves no file.
