@@ -5,7 +5,7 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 ## Commands
 
 - Tests: `python3 -m unittest discover -s tests`
-- Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'`, `'test_evals.py'` and `'test_onboard.py'`
+- Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'`, `'test_evals.py'`, `'test_onboard.py'` and `'test_project.py'`
 - Install check: `python3 -m unittest discover -s tests -p 'test_install.py'` installs the skills with the real `npx skills` installer. It needs Node 22.20 or newer and the network, and fails without them.
 - Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words, to `evals/` or to `eval-path/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 36 sessions.
 - Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp`
@@ -17,7 +17,7 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 The first run of `test_proofs.py` fetches Lean and the TLA+ tools into `~/.cache/new-project`: 660 MB to download, 3.3 GB on disk.
 `test_verify_code.py` does the same into `~/.cache/verify-code`, unless `VERIFY_TOOLS` names another folder.
 It needs Java 11 or newer.
-Every pull request runs the tests on Linux and macOS, and `test_powershell.py` on Windows. That test is skipped elsewhere.
+Every pull request runs the tests on Linux and macOS, and `test_powershell.py` and `test_project.py` on Windows. `test_powershell.py` is skipped elsewhere.
 
 ## Rules the code does not show
 
