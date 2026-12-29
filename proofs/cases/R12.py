@@ -5,8 +5,8 @@ as "2-3 =ab.-c.=d". The answer says whether the book is recorded as current, and
 import re
 import subprocess
 
-from shipped import CLEAN, answer, script
-from project import Project
+from shipped import answer, script
+from project import ENV, Project
 from test_onboard import BOOK, chapter, passage
 
 
@@ -34,7 +34,7 @@ def judge(case):
         written = project.git("rev-parse", "HEAD").strip()
 
         def book(*args):
-            subprocess.run(["sh", script("book.sh"), *args], cwd=project.path, env=CLEAN, capture_output=True)
+            subprocess.run(["sh", script("book.sh"), *args], cwd=project.path, env=ENV, capture_output=True)
 
         page = chapter("one", *(
             passage(f"p{number}", "; ".join(f"{name}:{lines}" for name, lines in named), commit=written)

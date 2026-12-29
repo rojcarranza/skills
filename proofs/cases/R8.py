@@ -8,8 +8,8 @@ import shutil
 import subprocess
 import tempfile
 
-from shipped import CLEAN, answer, script
-from project import Project
+from shipped import answer, script
+from project import ENV, Project
 
 HEADER = "| Rule | In plain words | Tool | Covers | Checked |"
 # Ways to write a line that a reader takes for a row or for part of one, and lines nobody does.
@@ -52,9 +52,9 @@ def judge(case):
             (project.path / "proofs").symlink_to(f"{outside}/proofs")
         done = subprocess.run(
             ["sh", script("check.sh"), *([] if asked == "all" else asked.split())], cwd=project.path, capture_output=True,
-            text=True, env={**CLEAN, "GIT_CEILING_DIRECTORIES": str(project.path.parent)},
+            text=True, env={**ENV, "GIT_CEILING_DIRECTORIES": str(project.path.parent)},
         )
-    return {0: "passes", 1: "refuses", 2: "stops"}.get(done.returncode, f"ends with {done.returncode}: {done.stderr}")
+    return {0: "passes", 1: "refuses", 2: "stops"}.get(done.returncode, f"ends with {done.returncode}: {done.stderr!r}")
 
 
 answer(judge)

@@ -6,8 +6,8 @@ import html
 import shutil
 import subprocess
 
-from shipped import CLEAN, answer, script
-from project import Project
+from shipped import answer, script
+from project import ENV, Project
 from test_onboard import BOOK, chapter, passage
 
 WORD = ' data-word="till" data-short="Where money goes" data-since="{commit}"'
@@ -81,12 +81,12 @@ def judge(case):
             shutil.rmtree(project.path / ".git")
         if case == "no commit":
             project.git("checkout", "-q", "--orphan", "empty")
-        env = {**CLEAN, "GIT_CEILING_DIRECTORIES": str(project.path.parent)}
+        env = {**ENV, "GIT_CEILING_DIRECTORIES": str(project.path.parent)}
         done = subprocess.run(["sh", script("book.sh"), "build"], cwd=project.path, env=env, capture_output=True, text=True)
         built = (project.path / BOOK / "index.html").exists()
     if built != (done.returncode == 0):
         return f"ends with {done.returncode}, and index.html is {'there' if built else 'missing'}"
-    return {0: "passes", 1: "refuses", 2: "stops"}.get(done.returncode, f"ends with {done.returncode}: {done.stderr}")
+    return {0: "passes", 1: "refuses", 2: "stops"}.get(done.returncode, f"ends with {done.returncode}: {done.stderr!r}")
 
 
 answer(judge)
