@@ -31,6 +31,8 @@ TOOLS = pathlib.Path(os.environ.get("NEW_PROJECT_TOOLS") or pathlib.Path.home() 
 
 spec = importlib.util.spec_from_file_location("repeat", SCRIPT)
 repeat = importlib.util.module_from_spec(spec)
+# Python would leave its __pycache__ in the skill's folder, which people install whole.
+sys.dont_write_bytecode = True
 spec.loader.exec_module(repeat)
 
 # As if no other work ran, and as if it kept every processor busy.
