@@ -6,7 +6,7 @@ A version people can install, words that help them use it, and what was learned.
 
 - [ ] The end check of stage 5 found nothing missing.
 - [ ] Every "release 1 is done when" item is checked.
-- [ ] `sh scripts/proofs.sh` accepts every rule of the design. Put its output in the release notes' pull request.
+- [ ] `sh scripts/proofs.sh --fresh` accepts every rule of the design. It runs each proof again, with no saved result. Put its output in the release notes' pull request.
 - [ ] The steps only the owner can do are finished.
 - [ ] The owner merged the release change, and the tag exists.
 - [ ] Somebody installed or updated from the published release.

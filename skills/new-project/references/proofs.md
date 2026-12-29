@@ -3,6 +3,9 @@
 The design lists the rules. `scripts/proofs.sh` runs their proofs on every pull request, and refuses a finished piece while one is missing, unfinished or failing.
 It fetches Lean and the TLA+ tools itself. TLA+ needs Java 11 or newer.
 
+Rules are checked side by side. So a rule's cases must not use a port, a file or a folder that another rule's cases use at the same time.
+On your own computer a proof that passed is used again until something it reads changes. Its cases run every time. `sh scripts/proofs.sh --fresh` runs everything.
+
 | Tool | For | A pass means | It does not mean |
 |---|---|---|---|
 | TLA+ | State machines: orders of events, retries, restarts | No order of events breaks the rule, up to the size the config sets | Anything about larger sizes, or about your code |

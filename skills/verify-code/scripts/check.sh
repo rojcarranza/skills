@@ -182,13 +182,15 @@ lean_proof() {
     why="Lean's kernel refused the compiled proof: $(tail -1 "$work/kernel.log")"; return 1; }
 }
 
+# The folder of the compiled proof, when it is not the project's own.
+lean_lib=""
 lean_cases() {
   for part in txt lean sh; do
     [ -f "proofs/cases/$1.$part" ] || { why="proofs/cases/$1.$part is missing, so nothing ties the proof to the shipped program"; return 1; }
   done
   grep -q "^import Rules\\.$1[[:space:]]*\$" "proofs/cases/$1.lean" || { why="proofs/cases/$1.lean does not import Rules.$1, so it runs other code than the proof"; return 1; }
   tr -d '\r' <"proofs/cases/$1.txt" | grep -v '^[[:space:]]*$' >"$work/cases" || { why="proofs/cases/$1.txt holds no case"; return 1; }
-  (cd proofs && lake env lean --run "cases/$1.lean") <"$work/cases" >"$work/lean.raw" 2>"$work/lean.err" || {
+  (cd proofs && lake env ${lean_lib:+env "LEAN_PATH=$lean_lib"} lean --run "cases/$1.lean") <"$work/cases" >"$work/lean.raw" 2>"$work/lean.err" || {
     why="proofs/cases/$1.lean failed: $(cat "$work/lean.err" "$work/lean.raw" | head -1)"; return 1; }
   sh "proofs/cases/$1.sh" <"$work/cases" >"$work/program.raw" 2>"$work/program.err" || { why="proofs/cases/$1.sh failed: $(tail -1 "$work/program.err")"; return 1; }
   # Also ends the last line where a program did not.

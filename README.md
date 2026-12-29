@@ -73,10 +73,12 @@ Stage 1 adds three files, or the last document does in a project that joins. The
 | File | What it does |
 |---|---|
 | `scripts/plan-first.sh` | `status` names the open stage. `guard` refuses early code, a rule changed beside code, and code that names no piece. In a project that joined it refuses changes to unproved code instead. |
-| `scripts/proofs.sh` | Runs every proof the design's rules have. |
+| `scripts/proofs.sh` | Runs every proof the design's rules have, several at once, and says each rule's seconds. |
 | `.github/workflows/plan-first.yml` | Runs both, with the base branch's copy, so a pull request that edits them is judged by the old ones. |
 
 `plan-first.sh` needs a shell, awk and Git. `proofs.sh` fetches Lean (660 MB, 3.3 GB on disk) and the TLA+ tools the first time a rule needs them, and TLA+ needs Java 11 or newer. In Claude Code's sandbox on a Mac, that is a full JDK: with only a runtime, TLC needs a port the sandbox refuses.
+
+On your own computer `proofs.sh` saves a design proof that passed, and uses it again while every file it reads, the tools' versions, the settings and the script are the same, byte for byte. The shipped program is checked against each rule every time. `sh scripts/proofs.sh --fresh` runs everything, and so does GitHub.
 
 ### Limits
 
@@ -85,6 +87,8 @@ Stage 1 adds three files, or the last document does in a project that joins. The
 - A pull request's own `proofs/setup.sh` runs before the proof check. What it writes over the check or a committed file is undone, also when it hides the edit from Git, and a proof it writes that is not in the commit is refused. But it can still put another program or library in the place of a tool, such as Lean, write a file that a committed one calls, or leave a program running. Look at any change to that file before you merge it.
 - A pull request's `.gitattributes` can have Git write a file as other text than its commit shows, with an encoding or `ident`. The check reads the rules and pieces from the commit, but runs the proofs as Git writes them. Run by hand, `scripts/proofs.sh` reads them all from your files. Look at any change to a `.gitattributes` before you merge it.
 - In a project that joined, the check knows a rule's code only by the paths under `Covers`. A file nobody listed there merges without the proof.
+- A saved proof is as safe as `~/.cache/new-project`, where the tools are too. A program that writes there can make a rule look proved on that computer. GitHub's check uses no saved proof.
+- Rules are checked side by side, so two rules' cases must not use the same port or file at the same time.
 - No tool can tell whether a rule says what you meant. The check's summary shows your plain sentence beside the formal one.
 - The cases compare the program with Lean on the inputs somebody wrote down, not on every input.
 - Tested on Linux and macOS. Windows is untested.

@@ -487,7 +487,8 @@ class TheWorkflow(unittest.TestCase):
 
     def test_a_proof_the_setup_script_compiles_is_refused(self):
         """Intent: a finished piece passes only on proofs its commit holds. A setup script once compiled another
-        proof with the note of the unfinished one in the commit, and Lake took it for that one."""
+        proof with the note of the unfinished one in the commit, and Lake took it for that one. The build's extra option
+        has the check build in the project itself, where that can happen."""
         proof, trace = shop()[R1], "proofs/.lake/build/lib/lean/Rules/R1.trace"
         self.assertIn(PROOF, proof)
         build = "sh scripts/proofs.sh R1 >/dev/null 2>&1 || true\n"
@@ -495,7 +496,8 @@ class TheWorkflow(unittest.TestCase):
             "R1",
             f"{build}cp {trace} note\nsed 's/^  sorry$/  unfold refund; omega/' {R1} > proof\nmv proof {R1}\n"
             f"{build}cp note {trace}\n",
-            {R1: proof.replace(PROOF, "  sorry\n")},
+            {R1: proof.replace(PROOF, "  sorry\n"),
+             "proofs/lakefile.toml": shop()["proofs/lakefile.toml"] + 'srcDir = "."\n'},
         )
         self.assertIn("REFUSED  R1   Lean  the proof is unfinished (sorry)", said)
         self.assertFalse(passed, said)
