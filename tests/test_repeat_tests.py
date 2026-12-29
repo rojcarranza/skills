@@ -1,0 +1,401 @@
+"""The script of repeat-tests, run with real test runners' output and real programs.
+
+Intent, from the owner's request for one shared script: it runs a test command N rounds, adds a second copy and load
+by the owner's rule (under half busy: both; half busy or more: no load, and the second copy once), fails when no test
+ran, counts only rounds that the second copy overlapped, and ends everything it started, also when it is stopped.
+"""
+
+import concurrent.futures
+import contextlib
+import importlib.util
+import itertools
+import os
+import pathlib
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+from project import ROOT
+
+SCRIPT = ROOT / "skills" / "repeat-tests" / "scripts" / "repeat.py"
+READINGS = ROOT / "tests" / "readings"
+MODELS = ROOT / "docs" / "models"
+TOOLS = pathlib.Path(os.environ.get("NEW_PROJECT_TOOLS") or pathlib.Path.home() / ".cache" / "new-project")
+
+spec = importlib.util.spec_from_file_location("repeat", SCRIPT)
+repeat = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(repeat)
+
+# As if no other work ran, and as if it kept every processor busy.
+QUIET, BUSY = ("--busy-at", "101"), ("--busy-at", "0")
+
+BILL = """
+import os, pathlib, time, unittest
+here, copy = pathlib.Path(__file__).parent, os.environ["REPEAT_COPY"]
+
+class Bill(unittest.TestCase):
+    def test_total(self):
+        with open(here / "ran", "a") as file:
+            file.write(copy)
+        {body}
+
+def times(which):
+    return (here / "ran").read_text().count(which)
+
+def meet(round):
+    while times("12".replace(copy, "")) < round: time.sleep(0.01)
+    # The part of the test that the other copy runs beside.
+    time.sleep(0.5)
+"""
+# Each copy's test waits until the other's of that round has started, so they overlap on the slowest computer.
+MEETS = "meet(times(copy))"
+# One copy at a time gets in, as with SwiftPM's lock on its build folder.
+LOCKED = """
+import fcntl, os, pathlib, sys
+here = pathlib.Path(__file__).parent
+if not (here / "open").exists():
+    lock = open(here / "lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    os.set_inheritable(lock.fileno(), True)
+{more}
+os.execv(sys.executable, [sys.executable, "-m", "unittest", "-v"])
+"""
+# Programs that are hard to end: one that ignores TERM, one in a session of its own, one with an empty environment,
+# and one that starts another every few milliseconds, which it also does between a look and a signal.
+FAMILY = """
+import os, pathlib, signal, subprocess, sys, time
+here, kind = pathlib.Path(__file__).parent, sys.argv[1]
+def more(kind, **how):
+    return subprocess.Popen([sys.executable, __file__, kind], **how)
+if kind == "all":
+    more("deaf"); more("daemon", start_new_session=True); more("bare", env={}); more("forks")
+    while len(list(here.glob("up-*"))) < 4: time.sleep(0.01)
+    print("Test run started.", flush=True)
+    (here / ("all-" + os.environ["REPEAT_COPY"])).touch()
+if kind in ("deaf", "forks"): signal.signal(signal.SIGTERM, signal.SIG_IGN)
+if kind != "all" and kind != "leaf": (here / ("up-" + kind)).touch()
+while kind == "forks":
+    more("leaf"); time.sleep(0.01)
+time.sleep(300 if kind != "leaf" else 20)
+"""
+
+
+def until(true, seconds=90):
+    end = time.monotonic() + seconds
+    while not (found := true()):
+        if time.monotonic() > end:
+            raise AssertionError(f"not so after {seconds} seconds")
+        time.sleep(0.02)
+    return found
+
+
+def running():
+    """Every running process: {pid: (parent, its command)}."""
+    said = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,ppid=,stat=,args="], capture_output=True, text=True, errors="replace").stdout
+    found = {}
+    for line in said.splitlines():
+        # Load's program holds line ends, which macOS writes as they are.
+        if match := re.match(r"\s*(\d+)\s+(\d+)\s+(\S+)\s+(.*)", line):
+            if not match[3].startswith("Z"):
+                found[int(match[1])] = int(match[2]), match[4]
+    return found
+
+
+def under(front):
+    now = running()
+    found, reach = {}, [front]
+    while reach:
+        parent = reach.pop()
+        new = {pid: said for pid, (above, said) in now.items() if above == parent}
+        found.update(new)
+        reach += new
+    return found
+
+
+class Fixture:
+    """A folder with the test files a run uses, and the runs in it."""
+
+    def __init__(self, **files):
+        self.path = pathlib.Path(tempfile.mkdtemp(prefix="repeat-fixture-")).resolve()
+        for name, text in files.items():
+            (self.path / f"{name}.py").write_text(text)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        for pid in self.left():
+            with contextlib.suppress(OSError):
+                os.kill(pid, signal.SIGKILL)
+        shutil.rmtree(self.path, ignore_errors=True)
+
+    def left(self):
+        """What still runs from this folder, which each program here has in its command."""
+        return {pid: said for pid, (_, said) in running().items() if str(self.path) in said}
+
+    def start(self, *args):
+        (self.path / "tmp").mkdir(exist_ok=True)
+        return subprocess.Popen(
+            [sys.executable, str(SCRIPT), *args], cwd=self.path, env={**os.environ, "TMPDIR": str(self.path / "tmp")},
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+
+    def run(self, *args):
+        run = self.start(*args)
+        said = run.communicate(timeout=240)[0]
+        return run.returncode, said
+
+    def ran(self):
+        """The copies whose test ran, in order."""
+        return (self.path / "ran").read_text() if (self.path / "ran").exists() else ""
+
+
+UNITTEST = ("--", sys.executable, "-m", "unittest", "-v")
+
+
+class WhatRunnersWrite(unittest.TestCase):
+    """Rule: a run in which no test ran never passes, and a copy's tests start when its runner says so.
+
+    Each reading is what the runner wrote for a small project with one or two tests and one that is skipped, and, as
+    "-none", when its filter matched no test. Most runners end that with exit code 0.
+    """
+
+    # The tests that ran, and whether the output names a start.
+    WROTE = {
+        "unittest": (2, True), "unittest-none": (0, False),
+        "pytest": (2, True), "pytest-quiet": (1, False), "pytest-none": (0, True),
+        "cargo": (1, True), "cargo-none": (0, False),
+        "go": (1, True), "go-cached": (0, True), "go-none": (0, False),
+        "node": (1, False), "node-tap": (1, True), "node-none": (0, False),
+        "jest": (1, False), "jest-none": (0, False),
+        "vitest": (1, True), "vitest-none": (0, True),
+        "bats": (1, True), "bats-none": (0, False),
+        "swift": (2, True), "swift-none": (0, False),
+    }
+
+    def test_only_tests_that_ran_are_counted(self):
+        self.assertEqual(sorted(self.WROTE), sorted(p.stem for p in READINGS.glob("*.txt")))
+        for name, (ran, starts) in self.WROTE.items():
+            with self.subTest(name):
+                output = repeat.Output()
+                for moment, line in enumerate((READINGS / f"{name}.txt").read_text().splitlines()):
+                    output.line(line, moment)
+                self.assertEqual((output.ran, output.began is not None), (ran, starts))
+                if ran and starts:
+                    self.assertLess(output.began, output.ended)
+
+
+class WhichRoundsCount(unittest.TestCase):
+    def test_every_round_there_can_be(self):
+        """Rule: a round counts only when tests ran and passed in each copy, and there was a moment at which tests of
+        both ran, or other work kept the computer half busy and a round had counted with a second copy.
+
+        Bounded: every pair of copies with three exit codes, up to two tests, and starts and ends on four moments.
+        """
+        copies = [
+            (code, ran, began, ended)
+            for code, ran, began, ended in itertools.product((0, 1, -9), (0, 1, 2), (None, 0, 1, 2, 3), (0, 1, 2, 3))
+            if began is None or began <= ended
+        ]
+
+        def passed(copy):
+            return copy[0] == 0 and copy[1] > 0
+
+        def at_work(copy, moment):
+            return copy[2] is not None and copy[2] < moment < copy[3]
+
+        tried = counted = 0
+        for busy, overlapped in itertools.product((False, True), repeat=2):
+            for one in copies:
+                self.assertEqual(
+                    repeat.judge([one], busy, overlapped)[0] == "counts", passed(one) and busy and overlapped, one)
+                for two in copies:
+                    met = any(at_work(one, moment) and at_work(two, moment) for moment in (0.5, 1.5, 2.5))
+                    counts = repeat.judge([one, two], busy, overlapped)[0] == "counts"
+                    if counts != (passed(one) and passed(two) and met):
+                        self.fail(f"{one} beside {two}: counts is {counts}")
+                    tried, counted = tried + 1, counted + counts
+        self.assertEqual(tried, 4 * len(copies) ** 2)
+        self.assertGreater(counted, 0)
+
+
+class ARun(unittest.TestCase):
+    def test_a_quiet_computer_gets_load_and_a_second_copy_in_every_round(self):
+        body = MEETS + "\n        while not (here / 'go').exists(): time.sleep(0.01)"
+        with Fixture(test_bill=BILL.format(body=body)) as fixture:
+            run = fixture.start("--rounds", "3", *QUIET, *UNITTEST)
+            until(lambda: len(fixture.ran()) == 2)
+            load = [pid for pid, said in under(run.pid).items() if "range(1000000)" in said]
+            (fixture.path / "go").touch()
+            said = run.communicate(timeout=240)[0]
+            self.assertEqual(run.returncode, 0, said)
+            rounds = len(re.findall("^round", said, re.M))
+            self.assertEqual(sorted(fixture.ran()), sorted("12" * rounds), said)
+            named = re.search(r"^round 1: .*load on (\d+) processor", said, re.M)
+            self.assertTrue(named, said)
+            self.assertEqual(len(load), int(named[1]))
+            self.assertIn("ok: 3 rounds passed with 1 test in each copy, 3 beside a second copy, 3 under added load.", said)
+            self.assertEqual(os.listdir(fixture.path / "tmp"), [], "it left its output")
+
+    def test_a_busy_computer_gets_no_load_and_one_second_copy(self):
+        """The processors are kept busy here, so this also reads them for real."""
+        with Fixture(test_bill=BILL.format(body="meet(1)")) as fixture:
+            work = [subprocess.Popen([sys.executable, "-c", "while True: pass", str(fixture.path)]) for _ in range(os.cpu_count())]
+            try:
+                code, said = fixture.run("--rounds", "3", *UNITTEST)
+            finally:
+                for process in work:
+                    process.kill()
+                    process.wait()
+            self.assertEqual(code, 0, said)
+            # A round that did not count is tried again beside a second copy.
+            self.assertEqual(fixture.ran().count("2"), said.count("not counted") + 1, said)
+            self.assertEqual(fixture.ran().count("1"), said.count("not counted") + 3, said)
+            self.assertIn("1 beside a second copy, 0 under added load.", said)
+
+    def test_copies_that_ran_one_after_the_other_do_not_count(self):
+        with Fixture(test_bill=BILL.format(body="time.sleep(0.2)"), locked=LOCKED.format(more="")) as fixture:
+            code, said = fixture.run("--rounds", "1", *QUIET, "--", sys.executable, "locked.py")
+            self.assertEqual(code, 2, said)
+            self.assertIn("3 rounds in a row did not count, 0 of 1 did", said)
+            self.assertEqual(sorted(fixture.ran()), list("111222"), said)
+
+    def test_a_round_that_did_not_count_is_run_again(self):
+        # The copies of the first round share a lock. Then the lock is open, and they meet.
+        more = 'if (here / "ran").exists(): (here / "open").touch()'
+        body = "times(copy) > 1 and meet(times(copy))"
+        with Fixture(test_bill=BILL.format(body=body), locked=LOCKED.format(more=more)) as fixture:
+            code, said = fixture.run("--rounds", "1", *QUIET, "--", sys.executable, "locked.py")
+            self.assertEqual(code, 0, said)
+            self.assertIn("round 1: not counted", said)
+            self.assertIn("ok: 1 round passed", said)
+
+    def test_a_run_without_tests_fails(self):
+        only_one = 'import os, sys, unittest\nclass T(unittest.TestCase):\n    def test_a(self): pass\n' \
+                   'if __name__ == "__main__": unittest.main(argv=["x", "-v"] + (["-k", "none"] if os.environ["REPEAT_COPY"] == "2" else []))\n'
+        with Fixture(test_bill=BILL.format(body="pass"), one=only_one) as fixture:
+            cases = (
+                ("a command that says nothing", ["true"], "the command ended with exit code 0"),
+                ("a filter that matches no test", [*UNITTEST[1:], "-k", "nothing"], "the command ended with exit code 5"),
+                ("a command that breaks before its tests", ["sh", "-c", "echo no such scheme; exit 65"], "the command ended with exit code 65"),
+                ("a second copy without tests", [sys.executable, "one.py"], "the second copy ended with exit code 5"),
+            )
+            with concurrent.futures.ThreadPoolExecutor(4) as pool:
+                ends = list(pool.map(lambda case: fixture.run("--rounds", "1", *QUIET, "--", *case[1]), cases))
+            for (name, _, who), (code, said) in zip(cases, ends):
+                with self.subTest(name):
+                    self.assertEqual(code, 2, said)
+                    self.assertIn(f"no test ran that this script can see: {who}", said)
+                    self.assertNotIn("ok:", said)
+
+    def test_a_failure_in_either_copy_fails_the_run_and_is_shown(self):
+        for copy, name in (("1", "the command"), ("2", "the second copy")):
+            with self.subTest(name), Fixture(test_bill=BILL.format(body=f'self.assertNotEqual(copy, "{copy}", "off by one")')) as fixture:
+                code, said = fixture.run("--rounds", "2", *QUIET, *UNITTEST)
+                self.assertEqual(code, 1, said)
+                self.assertIn(f"round 1: a test failed: {name} ended with exit code 1", said)
+                self.assertIn("off by one", said)
+                kept = re.search(r"^--- the end of (.*)$", said, re.M)[1]
+                self.assertIn("off by one", pathlib.Path(kept).read_text())
+
+    def test_a_runner_it_does_not_know_needs_the_options(self):
+        with Fixture(test_bill=BILL.format(body=MEETS)) as fixture:
+            quiet = [*UNITTEST[1:-1]]
+            code, said = fixture.run("--rounds", "1", *QUIET, "--", *quiet)
+            self.assertEqual(code, 2, said)
+            self.assertIn("does not say when its first test starts", said)
+            code, said = fixture.run("--rounds", "1", *QUIET, "--starts-at-once", "--", *quiet)
+            self.assertEqual(code, 0, said)
+            mine = ["sh", "-c", "echo begin; sleep 1; echo checked 7 things"]
+            code, said = fixture.run("--rounds", "1", *QUIET, "--starts", "^begin", "--count", r"checked (\d+)", "--", *mine)
+            self.assertEqual(code, 0, said)
+            self.assertIn("passed, 7 tests", said)
+
+
+class NothingStaysBehind(unittest.TestCase):
+    """Rules: once the script has ended, none of the programs it started is running. When it is killed, so that it
+    cannot clean up, they still end. docs/models/RepeatStops.tla holds both for every order of its steps, and these
+    play the orders that break a script without one of the steps."""
+
+    def test_what_a_command_leaves_running_is_ended_after_its_round(self):
+        leaves = 'import subprocess, sys\nsubprocess.Popen([sys.executable, "family.py", "all"], stdout=subprocess.DEVNULL, ' \
+                 'start_new_session=True)\nimport os\nos.execv(sys.executable, [sys.executable, "-m", "unittest", "-v"])\n'
+        body = "while not (here / ('all-' + copy)).exists(): time.sleep(0.01)"
+        family = FAMILY.replace("[sys.executable, __file__", '[sys.executable, str(here / "family.py")')
+        with Fixture(test_bill=BILL.format(body=body), family=family, leaves=leaves) as fixture:
+            code, said = fixture.run("--rounds", "1", *QUIET, "--starts-at-once", "--", sys.executable, "leaves.py")
+            self.assertEqual(code, 0, said)
+            self.assertRegex(said, r"ended \d+ programs it left running")
+            self.assertEqual(fixture.left(), {})
+
+    def stop(self, how, moment):
+        """Stops a run at that moment, and says how it ended, what it said and what is left of it."""
+        family = f"{sys.executable} {{}}/family.py all"
+        with Fixture(family=FAMILY) as fixture:
+            run = fixture.start("--rounds", "2", *QUIET, "--", *family.format(fixture.path).split())
+            worker = until(lambda: [pid for pid, said in under(run.pid).items() if str(SCRIPT) in said])[0]
+            if moment != "before the first command":
+                until(lambda: {p.name for p in fixture.path.glob("all-*")} == {"all-1", "all-2"})
+            started = {**under(run.pid), **fixture.left()}
+            started.pop(run.pid, None)
+            if moment == "while it ends its programs":
+                os.kill(run.pid, signal.SIGTERM)
+                time.sleep(0.1)
+            os.kill(worker if how == "kill of the worker" else run.pid, getattr(signal, how, signal.SIGKILL))
+            said = run.communicate(timeout=60)[0]
+
+            def rest():
+                now = running()
+                return {**{p: s for p, s in started.items() if now.get(p, (0, ""))[1] == s}, **fixture.left()}
+
+            if how == "SIGKILL":
+                # Nobody waits for the worker then, so its end is the event.
+                until(lambda: not rest(), 30)
+            return run.returncode, said, rest(), started
+
+    def test_no_stop_leaves_a_program(self):
+        """Bounded: each stop below at each moment, with two copies that each started the family above, under load."""
+        hows = {"SIGTERM": 143, "SIGINT": 130, "SIGHUP": 129, "SIGKILL": -9, "kill of the worker": 2}
+        moments = ("before the first command", "while tests run", "while it ends its programs")
+        cases = list(itertools.product(hows, moments))
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            for (how, moment), (code, said, left, started) in zip(cases, pool.map(lambda case: self.stop(*case), cases)):
+                with self.subTest(how=how, moment=moment):
+                    self.assertEqual(left, {}, said)
+                    if moment == "while tests run":
+                        self.assertGreater(len(started), 10, "the family did not start")
+                    if moment != "while it ends its programs":
+                        self.assertEqual(code, hows[how], said)
+                    self.assertNotIn("ok:", said)
+
+
+class TheSpec(unittest.TestCase):
+    def tlc(self, config):
+        jar = next(TOOLS.glob("tla2tools-*.jar"))
+        with tempfile.TemporaryDirectory() as folder:
+            shutil.copy(MODELS / "RepeatStops.tla", folder)
+            shutil.copy(MODELS / config, f"{folder}/run.cfg")
+            return subprocess.run(
+                ["java", f"-Djava.io.tmpdir={folder}", "-cp", str(jar), "tlc2.TLC", "-config", "run.cfg", "RepeatStops.tla"],
+                cwd=folder, capture_output=True, text=True).stdout
+
+    def test_the_rules_hold_and_each_step_that_keeps_them_is_needed(self):
+        wanted = {
+            "RepeatStops.cfg": "No error has been found",
+            "RepeatStops.LooksAgain.cfg": "Error: Invariant NothingIsLeft is violated",
+            "RepeatStops.WatchesFront.cfg": "Error: Temporal properties were violated",
+            "RepeatStops.WatchesWorker.cfg": "Error: Invariant NothingIsLeft is violated",
+            "RepeatStops.reached.cfg": "Error: Invariant NothingIsLate is violated",
+        }
+        self.assertEqual(sorted(wanted), sorted(p.name for p in MODELS.glob("RepeatStops*.cfg")))
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            for (config, words), said in zip(wanted.items(), pool.map(self.tlc, wanted)):
+                self.assertIn(words, said, config)
+
+
+if __name__ == "__main__":
+    unittest.main()

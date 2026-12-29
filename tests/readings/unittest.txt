@@ -1,0 +1,8 @@
+test_refund (test_bill.Bill.test_refund) ... skipped 'later'
+test_split (test_bill.Bill.test_split) ... ok
+test_total (test_bill.Bill.test_total) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK (skipped=1)

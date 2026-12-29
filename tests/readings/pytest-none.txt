@@ -1,0 +1,6 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.1, pluggy-1.6.0
+rootdir: /work/bill
+collected 3 items / 3 deselected / 0 selected
+
+============================ 3 deselected in 0.00s =============================

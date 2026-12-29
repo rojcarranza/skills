@@ -1,0 +1,8 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.1, pluggy-1.6.0
+rootdir: /work/bill
+collected 3 items
+
+test_bill.py s..                                                         [100%]
+
+========================= 2 passed, 1 skipped in 0.01s =========================
