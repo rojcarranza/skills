@@ -58,10 +58,11 @@ def documents(status=APPROVED):
     }
 
 
+# Python before 3.15 reads a file on Windows in the encoding of the computer unless one is given.
 CHECK = {
-    "scripts/plan-first.sh": (SCRIPTS / "plan-first.sh").read_text(),
-    "scripts/proofs.sh": (SCRIPTS / "proofs.sh").read_text(),
-    ".github/workflows/plan-first.yml": (SKILL / "assets" / "plan-first.yml").read_text(),
+    "scripts/plan-first.sh": (SCRIPTS / "plan-first.sh").read_text(encoding="utf-8"),
+    "scripts/proofs.sh": (SCRIPTS / "proofs.sh").read_text(encoding="utf-8"),
+    ".github/workflows/plan-first.yml": (SKILL / "assets" / "plan-first.yml").read_text(encoding="utf-8"),
 }
 
 

@@ -32,6 +32,12 @@ sh <skill folder>/scripts/check.sh R2         # one rule
 sh <skill folder>/scripts/check.sh changed    # rules whose covered files changed
 ```
 
+In PowerShell on Windows, `sh` is not found, and `bash` is WSL's. Use the `sh` of Git for Windows there, with the same arguments:
+
+```powershell
+& "$(git --exec-path)/../../../bin/sh.exe" "<skill folder>/scripts/check.sh" R2
+```
+
 Exit 0 means passed, 1 refused, 2 that the check could not judge. A rule passes only when the script says `ok` for it.
 
 ## Before the first file

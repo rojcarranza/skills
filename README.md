@@ -123,7 +123,7 @@ Limits:
 
 - A Lean proof is about the Lean definitions. The cases tie it to the program on the inputs somebody wrote down.
 - A run of the app and a test show only the cases they ran. The check cannot tell that such a script can fail: the skill has the agent break the code and see it.
-- On Windows it runs in WSL and in Git Bash. Lean has no download for Windows itself, so in Git Bash a Lean rule needs [elan](https://github.com/leanprover/elan) installed, or WSL.
+- On Windows it runs in WSL and in Git Bash. An agent whose shell is PowerShell, such as Copilot in VS Code, starts it with the `sh` of [Git for Windows](https://git-scm.com/downloads/win). Lean has no download for Windows itself, so outside WSL a Lean rule needs [elan](https://github.com/leanprover/elan) installed.
 
 ## onboard
 
