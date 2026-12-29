@@ -153,16 +153,18 @@ class ReusedOnlyWhenNothingChanged(unittest.TestCase):
             self.assertRegex(line, r"\[proof ran in \d+ s; cases ran in \d+ s\]$")
 
     def test_one_changed_byte_runs_the_proofs_that_depend_on_it(self):
-        def changed(change):
+        # Before the pool: Git adding two worktrees at once can read the other's half-written one, and then fails.
+        trees = [self.tree(re.sub(r"\W", "-", file)) for file, *_ in self.FILES.values()]
+
+        def changed(change, tree):
             file, old, new, _ = change
-            tree = self.tree(re.sub(r"\W", "-", file))
             text = (tree / file).read_text()
             self.assertEqual(text.count(old), 1, file)
             (tree / file).write_text(text.replace(old, new))
             return check(tree, self.env)
 
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
-            for (name, change), (code, said) in zip(self.FILES.items(), pool.map(changed, self.FILES.values())):
+            for (name, change), (code, said) in zip(self.FILES.items(), pool.map(changed, self.FILES.values(), trees)):
                 with self.subTest(name):
                     self.assertEqual(how(said), {rule: "ran" if rule in change[3] else "reused" for rule in ("R1", "R2")}, said)
                     self.assertEqual(code, 0, said)
