@@ -409,6 +409,22 @@ def new_link_to_its_folder(project, file, text):
 WAYS = (new_file, ignored_file, committed_link, committed_link_to_its_folder, new_link_to_its_folder)
 
 
+# What Git itself can change in a file it writes, by an attribute that a commit holds.
+ATTRIBUTES = ("working-tree-encoding=UTF-16", "ident", "text eol=crlf")
+
+
+def written_with(project, file, attribute):
+    """Commits an attribute for one file, and has Git write that file as in a new checkout."""
+    folder, name = os.path.split(file)
+    pattern = name.replace('"', "?").replace(" ", "?")
+    # On its own, or "git add" would convert the file too.
+    project.write({f"{folder}/.gitattributes": f"{pattern} {attribute}\n"})
+    project.git("add", f"{folder}/.gitattributes")
+    project.git("commit", "-q", "-m", "attribute")
+    (project.path / file).unlink()
+    project.git("checkout", "-q", "--", file)
+
+
 class TheJudgedCommit(unittest.TestCase):
     """Intent: a finished piece passes only on proofs its commit holds. A setup script once wrote the missing
     replay while the check ran, and the piece passed."""
@@ -419,7 +435,7 @@ class TheJudgedCommit(unittest.TestCase):
             **shop(), "proofs/lakefile.lean": "import Lake\n", "proofs/Rules/Money/Cent.lean": "def cent := 1\n",
             "proofs/tla/Money.tla": "---- MODULE Money ----\n====\n",
         }
-        read = [file for file in files if file.startswith("proofs/") and file != "proofs/.gitignore"]
+        read = [file for file in files if file.startswith("proofs/") and not file.startswith("proofs/.git")]
         self.assertEqual(len(read), 13, read)
         for file, way in itertools.product(read, WAYS):
             with self.subTest(file=file, way=way.__name__), Project(files) as project:
@@ -430,6 +446,63 @@ class TheJudgedCommit(unittest.TestCase):
                 code, said = project.run("proofs.sh", env={"NEW_PROJECT_PLAN": "HEAD", "NEW_PROJECT_TOOLS": "/dev/null/none"})
                 self.assertIn(f"Refused: the commit does not hold {file},", said)
                 self.assertEqual(code, 1, said)
+
+    def test_a_proof_file_git_writes_as_other_text_is_refused(self):
+        """Intent: the check judges the proof files the commit holds, so a Git attribute on one never makes it read other text.
+
+        Bounded: each file of a Lean and a TLA+ rule, a file that a case calls, one with a name that Git quotes, and a
+        replay behind a link, each alone with each of ATTRIBUTES."""
+        files = {
+            **shop(), "proofs/cases/helper.py": "print(1)\n", 'proofs/cases/a "b".txt': "1\n",
+            "tests/replay.sh": "exit 0\n",
+        }
+        del files["proofs/cases/R2.sh"]
+        # With "ident" Git writes the hash of the text in this line.
+        files = {name: text + ("\n# $Id$\n" if name.startswith(("proofs/", "tests/")) else "") for name, text in files.items()}
+        shown = {file: file for file in files if file.startswith("proofs/") and not file.startswith("proofs/.git")}
+        shown['proofs/cases/a "b".txt'] = r'"proofs/cases/a \"b\".txt"'
+        shown["tests/replay.sh"] = "proofs/cases/R2.sh"
+        self.assertEqual(len(shown), 12, shown)
+        for file, attribute in itertools.product(shown, ATTRIBUTES):
+            with self.subTest(file=file, attribute=attribute), Project(files) as project:
+                link(project, "proofs/cases/R2.sh", "tests/replay.sh")
+                project.commit({})
+                written_with(project, file, attribute)
+                self.assertNotEqual((project.path / file).read_bytes(), files[file].encode())
+                self.assertEqual(project.git("status", "--porcelain"), "")
+                # No tool is fetched when the refusal is gone.
+                code, said = project.run("proofs.sh", env={"NEW_PROJECT_PLAN": "HEAD", "NEW_PROJECT_TOOLS": "/dev/null/none"})
+                self.assertIn(f"Refused: {shown[file]} is here with other text than the commit holds", said)
+                self.assertEqual(code, 1, said)
+
+    def test_a_proof_file_that_is_not_here_is_refused(self):
+        """Intent: the check judges the proof files the commit holds, so it reads each of them or refuses."""
+        with Project({**shop(), "proofs/cases/helper.py": "print(1)\n"}) as project:
+            (project.path / "proofs/cases/helper.py").unlink()
+            code, said = project.run("proofs.sh", env={"NEW_PROJECT_PLAN": "HEAD", "NEW_PROJECT_TOOLS": "/dev/null/none"})
+        self.assertIn("Refused: the commit holds proofs/cases/helper.py, and it cannot be read here", said)
+        self.assertEqual(code, 1, said)
+
+    def test_a_commit_whose_proof_files_it_cannot_list_stops_the_check(self):
+        """Intent: a check that cannot read its input never passes by default (AGENTS.md)."""
+        with Project({**shop(), "proofs/notes/later.md": "Later.\n"}) as project:
+            tree = project.git("rev-parse", "HEAD:proofs/notes").strip()
+            (project.path / ".git/objects" / tree[:2] / tree[2:]).unlink()
+            code, said = project.run("proofs.sh", env={"NEW_PROJECT_PLAN": "HEAD", "NEW_PROJECT_TOOLS": "/dev/null/none"})
+        self.assertIn("cannot list the proof files of the commit", said)
+        self.assertEqual(code, 2, said)
+
+    def test_a_new_project_passes_where_git_writes_windows_line_ends(self):
+        """Intent: a person on Windows, where Git often writes CRLF, is not refused for proofs that nobody changed."""
+        with Project(shop()) as project:
+            project.git("config", "core.autocrlf", "true")
+            shutil.rmtree(project.path / "proofs")
+            (project.path / PLAN).unlink()
+            project.git("checkout", "-q", "--", ".")
+            self.assertIn(b"\r\n", (project.path / PLAN).read_bytes())
+            code, said = project.run("proofs.sh", "R2", env={"NEW_PROJECT_PLAN": "HEAD", "NEW_PROJECT_TOOLS": TOOLS})
+        self.assertIn("the shipped code passes the replay", said)
+        self.assertEqual(code, 0, said)
 
     def test_a_folder_it_cannot_list_stops_the_check(self):
         """Intent: a check that cannot read its input never passes by default (AGENTS.md)."""
@@ -560,6 +633,25 @@ class TheWorkflow(unittest.TestCase):
         passed, said = self.pull_request("R2", "mkdir -p proofs/cases\necho 'exit 0' > proofs/cases/R2.sh\n", {"proofs/cases/R2.sh": None})
         self.assertIn("Refused: the commit does not hold proofs/cases/R2.sh,", said)
         self.assertFalse(passed, said)
+
+    def test_an_attribute_does_not_turn_a_replay_that_fails_into_one_that_passes(self):
+        """Intent: the check judges the proof files the commit holds. The committed replay fails. With "ident" Git writes
+        its first line without the "exit 1", and the piece once passed. The same attribute on a file it leaves as it is
+        refuses nothing."""
+        for replay, setup in itertools.product((": '$Id:'; exit 1; : '$'\n", "exit 0\n"), (None, "echo the setup ran\n")):
+            with self.subTest(replay=replay, setup=setup), Project({**CHECK, **documents()}) as project:
+                files = {name: text for name, text in shop(done=(1, 3)).items() if "R1" not in name}
+                project.branch({**files, "proofs/cases/R2.sh": replay, **({"proofs/setup.sh": setup} if setup else {})})
+                written_with(project, "proofs/cases/R2.sh", "ident")
+                self.assertNotIn("exit 1", (project.path / "proofs/cases/R2.sh").read_text())
+                passed, said = run_workflow(project, {"NEW_PROJECT_TOOLS": TOOLS})
+            self.assertEqual("the setup ran" in said, bool(setup), said)
+            if replay == "exit 0\n":
+                self.assertIn("the shipped code passes the replay", said)
+                self.assertTrue(passed, said)
+            else:
+                self.assertIn("Refused: proofs/cases/R2.sh is here with other text than the commit holds", said)
+                self.assertFalse(passed, said)
 
     def test_a_proof_the_setup_script_compiles_is_refused(self):
         """Intent: a finished piece passes only on proofs its commit holds. A setup script once compiled another

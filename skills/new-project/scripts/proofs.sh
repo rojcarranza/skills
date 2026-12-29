@@ -21,8 +21,9 @@
 #
 # Needs Git, curl and, for TLA+, Java 11 or newer. Lean and the TLA+ tools are fetched once into
 # NEW_PROJECT_TOOLS, by default ~/.cache/new-project, and checked against the hashes below.
-# NEW_PROJECT_PLAN names the commit to judge: the rules and pieces are read from it, and it has to hold every proof.
-# Without it they are read from the files here, which a .gitattributes file can make other than the committed text.
+# NEW_PROJECT_PLAN names the commit to judge: the rules and pieces are read from it, and it has to hold every proof,
+# byte for byte as it is here. A Git attribute or setting can write a file as other text, and is then refused.
+# Without it all are read from the files here, which can be other than the committed text.
 # Exit 0 means no rule asked for is refused, though one may have no proof yet, 1 refused, 2 the check could not judge.
 set -eu
 
@@ -330,11 +331,25 @@ if [ -n "${NEW_PROJECT_PLAN:-}" ]; then
         stop "cannot list $folder"
     done
   } >"$work/used"
+  : >"$work/held"
   while IFS= read -r file; do
     # Git follows a link only as far as the commit goes, and prints other words for one that leads out of it.
-    held=$(printf '%s\n' "$NEW_PROJECT_PLAN:$file" | git cat-file --batch-check='%(objecttype)' --follow-symlinks | head -1)
-    [ "$held" = blob ] || { echo "Refused: the commit does not hold $file, so what is there now proves nothing. Commit it."; refused=yes; }
+    held=$(printf '%s\n' "$NEW_PROJECT_PLAN:$file" | git cat-file --batch-check='%(objecttype) %(objectname)' --follow-symlinks | head -1)
+    case "$held" in
+      "blob "*) printf '%s\t%s\n' "${held#blob }" "$file" >>"$work/held" ;;
+      *) echo "Refused: the commit does not hold $file, so what is there now proves nothing. Commit it."; refused=yes ;;
+    esac
   done <"$work/used"
+  # A case can call any file beside it. A link is left out, since Git writes its text as it is.
+  git ls-tree -r "$NEW_PROJECT_PLAN" proofs/ >"$work/tree" || stop "cannot list the proof files of the commit"
+  sed -n 's/^100[0-7]* blob //p' "$work/tree" | sort -u - "$work/held" -o "$work/held"
+  # Git reads a name back in the quotes it printed it in. It ends at a file it cannot read, and the rest then has no hash.
+  cut -f 2- "$work/held" | git hash-object --no-filters --stdin-paths >"$work/here" 2>/dev/null || true
+  awk -F '\t' -v here="$work/here" '
+    (getline hash <here) <= 0 { print "Refused: the commit holds " $2 ", and it cannot be read here."; exit }
+    hash != $1 { print "Refused: " $2 " is here with other text than the commit holds, so it proves nothing. Undo the edit, or the Git attribute or setting that changes it, such as ident, an encoding or line ends." }
+  ' "$work/held" >"$work/other" || stop "cannot compare the proof files with the commit"
+  [ ! -s "$work/other" ] || { cat "$work/other"; refused=yes; }
   [ -z "$refused" ] || exit 1
 fi
 

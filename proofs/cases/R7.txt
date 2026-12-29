@@ -6,9 +6,13 @@ no-repository // all // header ; | R1 | It always holds. | Lean | ; | R2 | It al
 no-repository // R1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
 outside // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
 uncommitted // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+other-text // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+not-here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
 unlistable // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
 commit outside // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
 commit uncommitted // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit other-text // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit not-here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
 commit unlistable // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
 fresh outside // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
 fresh uncommitted // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
@@ -48,6 +52,8 @@ fails-R1 // R2 // header ; | R1 | It always holds. | Lean | ; | R2 | It always h
 proved-R9 // R1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
 proved-R1 // R1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
 commit proved-R1 uncommitted // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit proved-R1 other-text // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit proved-R1 not-here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
 outside proved-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
 here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [x] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
 proved-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [x] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
@@ -76,6 +82,8 @@ draft fresh outside // all // nothing // nothing
 draft fresh outside // all // none // nothing
 draft commit uncommitted // all // nothing // nothing
 draft commit uncommitted // all // none // nothing
+draft commit other-text // all // none // nothing
+draft commit not-here // all // none // nothing
 no-design // all // nothing // nothing
 no-design no-plan // all // nothing // nothing
 no-plan // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // nothing

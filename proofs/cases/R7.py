@@ -44,6 +44,9 @@ def judge(case):
         "proofs/lakefile.toml": 'name = "proofs"\n[[lean_lib]]\nname = "Rules"\nglobs = ["Rules.+"]\n',
         "proofs/lean-toolchain": "pinned\n",
     }
+    if {"other-text", "not-here"} & set(found):
+        files["proofs/cases/helper.sh"] = "# $Id$\n"
+        files[".gitattributes"] = "proofs/cases/helper.sh ident\n"
     if "no-design" in found:
         del files[DESIGN]
     if "no-plan" in found:
@@ -63,9 +66,15 @@ def judge(case):
             env["NEW_PROJECT_PLAN"] = "0" * 40
         if "uncommitted" in found:
             project.write({"proofs/Rules/Made.lean": "theorem Made : True := trivial\n"})
+        if "other-text" in found:
+            (project.path / "proofs/cases/helper.sh").unlink()
+            project.git("checkout", "-q", "--", "proofs/cases/helper.sh")
+        if "not-here" in found:
+            (project.path / "proofs/cases/helper.sh").unlink()
         if "unlistable" in found:
+            # Not a link that leads to itself: macOS's find lists that without an error.
             (project.path / "proofs/tla").mkdir(parents=True)
-            (project.path / "proofs/tla/loop").symlink_to(".")
+            (project.path / "proofs/tla").chmod(0o300)
         if "no-repository" in found:
             shutil.rmtree(project.path / ".git")
         if "outside" in found:
@@ -76,6 +85,8 @@ def judge(case):
             ["sh", script("proofs.sh"), *(["--fresh"] if "fresh" in found else []), *args], cwd=project.path, env=env,
             capture_output=True, text=True,
         )
+        if "unlistable" in found:
+            (project.path / "proofs/tla").chmod(0o700)
     return {0: "passes", 1: "refuses", 2: "stops"}.get(done.returncode, f"ends with {done.returncode}: {done.stderr!r}")
 
 
