@@ -24,7 +24,7 @@ from test_proofs import PLAN, PROOF, R1, R2, TOOLS, shop
 from test_proofs import setUpModule  # noqa: F401  fetches the tools
 
 SPEC = "proofs/tla/Order.tla"
-MODELS = ROOT / "docs" / "models"
+MODELS = ROOT / "proofs" / "tla"
 STARTER = SKILL / "assets" / "proofs"
 # The cases write down that they ran, outside the project's files.
 CASES = {
@@ -77,9 +77,8 @@ def with_lake(folder):
 
 
 class TheSpec(unittest.TestCase):
-    """Rule: a check uses a saved proof only when a proof of the same files, with the same tools and in the same
-    clone, ran to its end and passed. docs/models/SavedProofs.tla holds it for every order of two checks, edits, one
-    update of the tools and stops."""
+    """Rule R13 of VISION.md. proofs/tla/SavedProofs.tla holds it for every order of two checks, edits, one update of
+    the tools and stops. scripts/proofs.sh takes one broken setup for each rule, so the others run here."""
 
     def tlc(self, config):
         jar = next(pathlib.Path(TOOLS).glob("tla2tools-*.jar"))
@@ -91,14 +90,14 @@ class TheSpec(unittest.TestCase):
                 cwd=folder, capture_output=True, text=True).stdout
 
     def test_the_rule_holds_and_each_step_that_keeps_it_is_needed(self):
-        broken = sorted(p.name for p in MODELS.glob("SavedProofs.*.cfg"))
-        self.assertEqual(broken, [f"SavedProofs.{step}.cfg" for step in
-                                  ("AsksTools", "CopiesFiles", "MovesWhole", "NamesClone", "reached")])
+        broken = ["R13.broken.cfg", *sorted(p.name for p in MODELS.glob("SavedProofs.*.cfg"))]
+        self.assertEqual(broken[1:], [f"SavedProofs.{step}.cfg" for step in
+                                      ("AsksTools", "MovesWhole", "NamesClone", "reached")])
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
-            good, *others = pool.map(self.tlc, ["SavedProofs.cfg", *broken])
+            good, *others = pool.map(self.tlc, ["R13.cfg", *broken])
         self.assertIn("No error has been found", good)
         for config, said in zip(broken, others):
-            wanted = "NothingIsReused" if "reached" in config else "SavedAreTrue"
+            wanted = "NothingIsReused" if "reached" in config else "R13"
             self.assertIn(f"Error: Invariant {wanted} is violated", said, config)
 
 
@@ -222,7 +221,7 @@ class ReusedOnlyWhenNothingChanged(unittest.TestCase):
 
 
 class OnlyAWholePassIsSaved(unittest.TestCase):
-    """The orders in which docs/models/SavedProofs.tla breaks without one of its steps, and results that are no pass."""
+    """The orders in which proofs/tla/SavedProofs.tla breaks without one of its steps, and results that are no pass."""
 
     def shop(self, **changes):
         files = {**shop(), **CHECK, **CASES, **changes}

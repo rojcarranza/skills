@@ -1,13 +1,14 @@
 ---------------------------- MODULE SavedProofs ----------------------------
 (* The saved proofs of skills/new-project/scripts/proofs.sh, for one rule in two clones on one computer.
 
-   SavedAreTrue, in plain words: a check uses a saved proof only when a proof of the same files, with the same tools
-   and in the same clone, ran to its end and passed.
+   R13, in plain words: a saved proof is used only when a proof of the same files, tools, settings and script, in the
+   same clone of the project, ran to its end and passed.
 
    Covers: inputs, reuse, save and part in that script. A person edits the proof at any time, the tools are updated
-   once, two checks run at once, and either can be stopped at any step and started again.
+   once, two checks run at once, and either can be stopped at any step and started again. One text stands for all that
+   a check lists: the files, the settings and the script.
    Each constant is a step that keeps the rule. With one of them off, TLC finds an order that breaks it, and
-   tests/test_saved_proofs.py plays that order on the script. *)
+   proofs/cases/R13.sh plays that order on the script. *)
 EXTENDS Naturals
 
 CONSTANTS
@@ -80,7 +81,7 @@ Next == \/ Update
         \/ \E c \in Checks : List(c) \/ Reuse(c) \/ Run(c) \/ Save(c) \/ Finish(c) \/ Stop(c)
 Spec == Init /\ [][Next]_vars
 
-SavedAreTrue ==
+R13 ==
     \A c \in Checks : check[c].step = "reused" =>
         \A entry \in Found(c) : entry.whole /\ entry.ran = check[c].listed /\ Passes(entry.ran.text, entry.ran.tool)
 
