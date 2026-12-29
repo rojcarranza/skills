@@ -194,7 +194,7 @@ class Project:
         self.commit(files)
 
     def edit(self, name, old, new):
-        text = (self.path / name).read_text()
+        text = (self.path / name).read_text(encoding="utf-8")
         assert old in text, f"{old!r} is not in {name}"
         return {name: text.replace(old, new)}
 
@@ -212,7 +212,7 @@ class Project:
 def contents(folder):
     """Each file and link under a folder but Git's own, with its text or where it leads."""
     return {
-        str(path.relative_to(folder)): os.readlink(path) if path.is_symlink() else path.read_text()
+        str(path.relative_to(folder)): os.readlink(path) if path.is_symlink() else path.read_text(encoding="utf-8")
         for path in folder.rglob("*")
         if path.relative_to(folder).parts[0] != ".git" and (path.is_symlink() or not path.is_dir())
     }

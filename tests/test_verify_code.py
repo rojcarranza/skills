@@ -55,7 +55,7 @@ done
 def shop():
     """A project that already has code, with the skill's own examples as its proofs."""
     files = {
-        f"proofs/{file.relative_to(STARTER).as_posix()}": file.read_text()
+        f"proofs/{file.relative_to(STARTER).as_posix()}": file.read_text(encoding="utf-8")
         for file in STARTER.rglob("*")
         if file.is_file() and file.parent.name != "run"
     }
@@ -119,8 +119,8 @@ class TheExamples(unittest.TestCase):
 class OneText(unittest.TestCase):
     def test_both_skills_check_a_proof_the_same_way(self):
         """Intent: the check comes from new-project's proofs.sh, and each skill folder stands alone."""
-        theirs = (SCRIPTS / "proofs.sh").read_text()
-        ours = (SKILL / "scripts" / "check.sh").read_text()
+        theirs = (SCRIPTS / "proofs.sh").read_text(encoding="utf-8")
+        ours = (SKILL / "scripts" / "check.sh").read_text(encoding="utf-8")
         for start, end in (("ELAN_VERSION=", "stop() {"), ("# Two checks may start", "rules=$(plan rules)")):
             part = theirs[theirs.index(start):theirs.index(end)].rstrip("\n")
             self.assertIn(part, ours)
