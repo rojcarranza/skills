@@ -145,7 +145,7 @@ Each passage links to the lines it was written from and says whether the code st
 `scripts/book.sh` fills quoted code from Git, so a quote is never typed by the agent, and refuses a chapter with a claim that names no lines.
 The book stays on your computer and out of Git, unless you say it goes in.
 
-It needs Git and a shell with awk. The first book fetches [Mermaid](https://github.com/mermaid-js/mermaid) once (3.6 MB, a pinned version) into `~/.cache/onboard`.
+It needs Git and a shell with awk. On Windows, an agent whose shell is PowerShell, such as Copilot in VS Code, starts the script with the `sh` of [Git for Windows](https://git-scm.com/downloads/win). The first book fetches [Mermaid](https://github.com/mermaid-js/mermaid) once (3.6 MB, a pinned version) into `~/.cache/onboard`.
 
 Limits:
 

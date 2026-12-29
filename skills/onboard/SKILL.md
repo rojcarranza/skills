@@ -11,7 +11,13 @@ When they finish, they can explain how it is built and say which file to open fo
 The page reads on its own, with no agent. A button on it reaches an agent when a passage is unclear.
 
 `scripts/book.sh`, in this skill's folder, fills in quoted code, refuses what it cannot check, and finds what is out of date.
-Run it as `sh <this skill's folder>/scripts/book.sh`, inside the project. On Windows use the `sh` of Git Bash.
+Run it as `sh <this skill's folder>/scripts/book.sh`, inside the project.
+
+In PowerShell on Windows, `sh` is not found, and `bash` is WSL's. Use the `sh` of Git for Windows there, with the same arguments:
+
+```powershell
+& "$(git --exec-path)/../../../bin/sh.exe" "<this skill's folder>/scripts/book.sh" start "<title>"
+```
 
 ## Which job
 
