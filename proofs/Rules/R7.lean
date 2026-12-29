@@ -96,7 +96,8 @@ structure Input where
   /-- The folder of the proofs lies in the project. It matters where the check deletes an old build there. -/
   inside : Bool
   fresh : Bool
-  /-- The folders of the proofs can be listed, and the commit holds each file that a proof needs. -/
+  /-- The folders of the proofs can be listed, and the commit holds each file that a proof needs, with the text it has
+  here. -/
   listed : Bool
   committed : Bool
 

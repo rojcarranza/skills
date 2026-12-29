@@ -38,7 +38,7 @@ def inputOf (line : String) : Option (Input × (List Piece → Rule → Bool)) :
     inside := !found.contains "outside"
     fresh := found.contains "fresh"
     listed := !found.contains "unlistable"
-    committed := !found.contains "uncommitted"
+    committed := !["uncommitted", "other-text", "not-here"].any found.contains
   }
   -- In these cases a rule is refused when its proof fails, or when it has none and its piece is done.
   let proved (pieces : List Piece) (rule : Rule) : Bool :=
