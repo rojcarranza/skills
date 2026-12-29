@@ -33,7 +33,7 @@ In PowerShell on Windows, `sh` is not found, and `bash` is WSL's. Use the `sh` o
 1. Run `book.sh start "<title>"`. It puts the book in `onboard-book/`, which Git then skips on this computer. Do not ask about that. Only when they asked for a book in Git, run `book.sh start --commit "<title>"`. It says how much text the project holds.
 2. **Watch the cost.** Read the documents, the entry points and what they lead to, never the whole repository. Before you pass 1 million tokens of text read and written, stop, say how far the book is, and ask whether to go on.
 3. **Take stock** from the project itself: every top folder, every feature, every command, and what it needs to run. `references/writing.md` says where each list comes from. Read that file and `references/names.md` now.
-4. **Show the plan and wait.** One message holds the chapters and the exact commands you want to try, as below. Write no chapter and run none of the project's commands before their answer. When they already said to go on without them, write the book and try nothing.
+4. **Show the plan and wait.** One message holds two lists under these headings, so the person sees what they say yes to: **Chapters**, numbered, and **Commands to try**, each exactly as you will type it, as below. Write no chapter and run none of the project's commands before their answer. When they already said to go on without them, write the book and try nothing.
 5. **Try the steps** they said yes to.
 6. **Write each chapter** as `onboard-book/chapters/NN-name.html`, from `assets/chapter.html`.
 7. Run `book.sh build` after each chapter and mend what it refuses. Never change a claim only to get past it: read the code again.
