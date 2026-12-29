@@ -10,7 +10,6 @@ import itertools
 import os
 import pathlib
 import shutil
-import signal
 import subprocess
 import tempfile
 import unittest
@@ -56,7 +55,7 @@ done
 def shop():
     """A project that already has code, with the skill's own examples as its proofs."""
     files = {
-        f"proofs/{file.relative_to(STARTER).as_posix()}": file.read_text()
+        f"proofs/{file.relative_to(STARTER).as_posix()}": file.read_text(encoding="utf-8")
         for file in STARTER.rglob("*")
         if file.is_file() and file.parent.name != "run"
     }
@@ -113,14 +112,15 @@ class TheExamples(unittest.TestCase):
                     self.assertEqual(pid_file.exists(), not stops)
                 finally:
                     if not stops:
-                        os.kill(pid, signal.SIGKILL)
+                        # On Windows, $! is a process number of Git Bash, which os.kill does not know.
+                        subprocess.run(["sh", "-c", f"kill -9 {pid}"], check=True)
 
 
 class OneText(unittest.TestCase):
     def test_both_skills_check_a_proof_the_same_way(self):
         """Intent: the check comes from new-project's proofs.sh, and each skill folder stands alone."""
-        theirs = (SCRIPTS / "proofs.sh").read_text()
-        ours = (SKILL / "scripts" / "check.sh").read_text()
+        theirs = (SCRIPTS / "proofs.sh").read_text(encoding="utf-8")
+        ours = (SKILL / "scripts" / "check.sh").read_text(encoding="utf-8")
         for start, end in (("ELAN_VERSION=", "stop() {"), ("# Two checks may start", "rules=$(plan rules)")):
             part = theirs[theirs.index(start):theirs.index(end)].rstrip("\n")
             self.assertIn(part, ours)
@@ -201,7 +201,9 @@ class TheCheck(Checked):
                     self.assertIn(word, said)
 
     def test_outside_a_repository_nothing_passes(self):
-        with Project(shop()) as project:
+        # No commit: Git's objects are read-only, which keeps rmtree from deleting them on Windows.
+        with Project() as project:
+            project.write(shop())
             shutil.rmtree(project.path / ".git")
             code, said = project.run(CHECK, env={"GIT_CEILING_DIRECTORIES": str(project.path.parent)})
         self.assertEqual(code, 2, said)
@@ -222,7 +224,9 @@ class TheCheck(Checked):
 
     def test_no_pass_when_no_rule_was_checked(self):
         """Intent: a check never passes by default. Two names in one argument match no rule."""
-        code, said = self.check(shop(), "R4\nR9")
+        # Python quotes an argument for Windows only when it holds a space or a tab. Without the last space,
+        # Git Bash there reads the two lines as two rules.
+        code, said = self.check(shop(), "R4\nR9 ")
         self.assertEqual(code, 2, said)
         self.assertIn("no rule was checked", said)
 

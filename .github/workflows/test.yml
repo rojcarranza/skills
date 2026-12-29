@@ -64,3 +64,11 @@ jobs:
         run: python -m unittest discover -v -s tests -p 'test_powershell.py'
       - name: Made-up projects leave no folder behind
         run: python -m unittest discover -v -s tests -p 'test_project.py'
+      # The whole file takes too long on Windows, so only the tests whose own steps differ there.
+      - name: Tests of verify-code in Git Bash
+        shell: bash
+        run: |
+          python -m unittest discover -v -s tests -p 'test_verify_code.py' \
+            -k test_cleanup_fails_while_the_app_still_runs \
+            -k test_no_pass_when_no_rule_was_checked \
+            -k test_outside_a_repository_nothing_passes
