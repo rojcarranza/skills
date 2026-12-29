@@ -1,0 +1,104 @@
+list ; all ; | R1 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | - |
+list ; R2 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | - |
+list ; R1 R2 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | - |
+list ; all
+no-list ; all
+no-repository ; all ; | R1 | It holds. | Test | a.sh | - |
+outside ; all ; | R1 | It holds. | Test | a.sh | - |
+no-repository ; R1 ; | R1 | It holds. | Test | a.sh | - |
+no-list ; changed
+no-repository ; changed ; | R1 | It holds. | Test | a.sh | - |
+list ; R9 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | - |
+list ; R1 R9 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | - |
+list ; R ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | - |
+list ; R. ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | - |
+list ; R[1-2] ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | - |
+list ; r1 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | - |
+list ; -x ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | - |
+list ; R11 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | - |
+list ; 1 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | - |
+proof-of-R9 ; all ; | R1 | It holds. | Test | a.sh | - |
+proof-of-R9 ; R1 ; | R1 | It holds. | Test | a.sh | - |
+proof-of-R9 ; R9 ; | R1 | It holds. | Test | a.sh | - |
+proof-of-R1 ; all ; | R1 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | fails.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | fails.sh | - |
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | fails.sh | - |
+list ; R2 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | fails.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; lost-first-bar
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; lost-first-bar ; | R2 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; lost-indented
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; lost-indented ; | R2 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; lost-in-a-list
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; lost-in-a-list ; | R2 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; lost-text-below
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; lost-text-below ; | R2 | It holds. | Test | a.sh | - |
+list ; all ; lost-first-bar
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; other-empty ; | R2 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; other-empty
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; other-text ; | R2 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; other-text
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; other-heading ; | R2 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; other-heading
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; other-comment ; | R2 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; other-comment
+bare ; all ; other-text ; | Rule | In plain words | Tool | Covers | Checked | ; | R1 | It holds. | Test | a.sh | - |
+bare ; all ; | R1 | It holds. | Test | a.sh | - |
+bare ; all ; | Id | In plain words | Tool | Covers | Checked | ; | R1 | It holds. | Test | a.sh | - |
+bare ; all ; | Rule | In plain words | Tool | Covers | ; | R1 | It holds. | Test | a.sh | - |
+bare ; all ; | Rule | Tool | In plain words | Covers | Checked | ; | R1 | It holds. | Test | a.sh | - |
+bare ; all ; other-text
+bare ; all
+bare ; all ; | Rule | In plain words | Tool | Covers | Checked | ; | Rule | In plain words | Tool | Covers | Checked | ; | R1 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | X4 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | r1 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R1a | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; |  | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | 1 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R 1 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | RR1 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R1 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R1 | Other words. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R01 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R10 | It holds. | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 |  | Test | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test |  | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh |  |
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Hope | a.sh | - |
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. |  | a.sh | - |
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | lean | a.sh | - |
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Lean4 | a.sh | - |
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | TLA | a.sh | - |
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Lean, TLA+ | a.sh | - |
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Lean | a.sh | - |
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | TLA+ | a.sh | - |
+list ; R1 ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Run | a.sh | - |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | - | more |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | main |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | 12345 |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | 123456 |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | 1234567 |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | ABCDEF1 |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | 123456g |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | HEAD |
+list ; all ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | -- |
+list ; changed ; | R1 | It holds. | Test | a.sh | aaaaaaa |
+list ; changed ; | R1 | It holds. | Test | a.sh | aaaaaaa | ; | R2 | It holds. | Test | a.sh | aaaaaaa |
+list ; changed ; | R1 | It holds. | Test | a.sh | - |
+list ; changed ; | R1 | It holds. | Test | a.sh | aaaaaaa | ; | R2 | It holds. | Test | a.sh | - |
+list ; changed ; | R1 | It holds. | Test | a.sh | aaaaaaa | ; | R2 | It holds. | Test | edited.sh | aaaaaaa |
+list ; changed ; | R1 | It holds. | Test | a.sh | aaaaaaa | ; | R2 | It holds. | Test | gone.sh | aaaaaaa |
+list ; changed ; | R1 | It holds. | Test | gone.sh | aaaaaaa | ; | R2 | It holds. | Test | edited.sh | aaaaaaa |
+list ; changed ; | R1 | It holds. | Test | a.sh | aaaaaaa | ; | R2 | It holds. | Test | a.sh | 0000000 |
+list ; changed ; | R1 | It holds. | Test | a.sh | - | ; | R2 | It holds. | Test | a.sh | 0000000 |
+list ; changed ; | R1 | It holds. | Test | a.sh | aaaaaaa | ; | R1 | It holds. | Test | a.sh | aaaaaaa |
+list ; changed ; | R1 | It holds. | Test | a.sh | aaaaaaa | ; lost-first-bar
+list ; changed
+list ; changed ; | R1 | It holds. | Test | a.sh | aaaaaaa | ; | R2 | It holds. | Test | a.sh | main |
+proof-of-R9 ; changed ; | R1 | It holds. | Test | a.sh | aaaaaaa |
+outside ; changed ; | R1 | It holds. | Test | a.sh | aaaaaaa |
+outside ; changed ; | R2 | It holds. | Test | a.sh | - |
