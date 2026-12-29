@@ -46,7 +46,7 @@ Skills that any coding agent can install: `new-project` plans a project and prov
 | [ ] | 7 | Prove R6 | 1 | R6 | `sh scripts/proofs.sh R6` | the check passes |
 | [ ] | 8 | Prove R7 | 1 | R7 | `sh scripts/proofs.sh R7` | the check passes |
 | [ ] | 9 | Prove R8 | 1 | R8 | `sh scripts/proofs.sh R8` | the check passes |
-| [ ] | 10 | Prove R9 | 1 | R9 | `sh scripts/proofs.sh R9` | the check passes |
+| [x] | 10 | Prove R9 | 1 | R9 | `sh scripts/proofs.sh R9` | the check passes |
 | [ ] | 11 | Prove R10 | 1 | R10 | `sh scripts/proofs.sh R10` | the check passes |
 | [ ] | 12 | Prove R11 | 1 | R11 | `sh scripts/proofs.sh R11` | the check passes |
 | [ ] | 13 | Prove R12 | 1 | R12 | `sh scripts/proofs.sh R12` | the check passes |

@@ -42,6 +42,8 @@ def record(root, result, ran_with=None, said="Stage 1 Idea", traces=None):
 
 class TheCommittedRecord(unittest.TestCase):
     def test_it_shows_every_case_passing_with_these_words(self):
+        # run.refusals() looks at each case there is, so with none it finds nothing to refuse.
+        self.assertNotEqual(run.cases(ROOT), [], "evals/ holds no case, so its record shows nothing")
         self.assertEqual(run.refusals(ROOT), [], "run python3 evals/run.py and commit evals/result.json")
 
 
