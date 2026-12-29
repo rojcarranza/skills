@@ -453,6 +453,91 @@ class TheJudgedCommit(unittest.TestCase):
         self.assertEqual(code, 0, said)
 
 
+def contents(folder):
+    """Each file and link under a folder but Git's own, with its text or where it leads."""
+    return {
+        str(path.relative_to(folder)): os.readlink(path) if path.is_symlink() else path.read_text()
+        for path in folder.rglob("*")
+        if path.relative_to(folder).parts[0] != ".git" and (path.is_symlink() or not path.is_dir())
+    }
+
+
+class TheCleanUp(unittest.TestCase):
+    """Rule: whatever is a link in the way to the compiled proofs, the check deletes nothing that a link leads to.
+
+    Intent: a review found that a linked proofs/.lake had the check delete files outside the project.
+
+    Bounded: every mix of LEADS for proofs, LAKES for proofs/.lake, what is in there as folders or as links, and MODES.
+    No rule here has a proof or a finished piece, so no run needs Lean or Java.
+    """
+
+    LEADS = ("a folder", "a link inside the project", "a link out of the project")
+    EMPTY = ("a link to nothing", "missing")
+    LAKES = (*LEADS, "a link to a link out of the project", *EMPTY)
+    HELD = ("build", "packages", "notes")
+    # What each clean-up is for, of what is held in a proofs/.lake that is a folder.
+    MODES = {
+        "of a commit": ((), {"NEW_PROJECT_PLAN": "HEAD"}, {"build", "notes"}),
+        "fresh": (("--fresh",), {}, {"build"}),
+        "of a commit, fresh": (("--fresh",), {"NEW_PROJECT_PLAN": "HEAD"}, {"build", "notes"}),
+    }
+
+    def judge(self, proofs, lake, linked, mode):
+        args, env, cleaned = self.MODES[mode]
+        with Project(documents()) as project, tempfile.TemporaryDirectory(prefix=f"{project.path.name}-", dir=project.path.parent) as temp:
+            outside, inside = pathlib.Path(temp), project.path / "src"
+
+            def place(at, how, name):
+                """Makes `at` what `how` says, and gives the folder that holds its files."""
+                folder = {"a folder": at, "a link inside the project": inside / name}.get(how, outside / name)
+                folder.mkdir(parents=True)
+                if how == "a link to a link out of the project":
+                    (outside / "between").symlink_to(folder)
+                    at.symlink_to(outside / "between")
+                elif how != "a folder":
+                    at.symlink_to(folder)
+                return folder
+
+            home = place(project.path / "proofs", proofs, "home")
+            if lake == "a link to nothing":
+                (home / ".lake").symlink_to(outside / "nothing")
+            elif lake != "missing":
+                holds = place(home / ".lake", lake, "cache")
+                for name in self.HELD:
+                    folder = place(holds / name, "a link out of the project" if linked else "a folder", name)
+                    (folder / "file").write_text(f"the text of {name}")
+            before = {folder: contents(folder) for folder in (project.path, outside)}
+            code, said = project.run("proofs.sh", *args, env={**env, "GITHUB_STEP_SUMMARY": os.devnull})
+            after = {folder: contents(folder) for folder in (project.path, outside)}
+
+        lost = {str(folder / name) for folder in before for name in before[folder].keys() - after[folder].keys()}
+        if proofs == "a link out of the project":
+            self.assertEqual((code, lost), (2, set()), said)
+            self.assertIn("proofs leads out of the project", said)
+        else:
+            if lake == "a folder":
+                expected = {str(home / ".lake" / name / ("" if linked else "file")) for name in cleaned}
+            else:
+                expected = set() if lake == "missing" else {str(home / ".lake")}
+            self.assertEqual((code, lost), (0, expected), said)
+            self.assertEqual("proofs/.lake was a link" in said, "link" in lake, said)
+        for folder, files in after.items():
+            self.assertEqual(files, {name: text for name, text in before[folder].items() if str(folder / name) not in lost})
+
+    def test_every_mix_of_links(self):
+        mixes = [
+            (proofs, lake, linked, mode)
+            for proofs, lake, linked, mode in itertools.product(self.LEADS, self.LAKES, (False, True), self.MODES)
+            if not (linked and lake in self.EMPTY)
+        ]
+        self.assertEqual(len(mixes), 90)
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            runs = [(mix, pool.submit(self.judge, *mix)) for mix in mixes]
+            for mix, run in runs:
+                with self.subTest(mix):
+                    run.result()
+
+
 class TheWorkflow(unittest.TestCase):
     def pull_request(self, rule, setup, files):
         """Finishes the piece of one rule, with the files of its proof and a setup script."""
