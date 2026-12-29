@@ -370,15 +370,26 @@ for file in proofs/Rules/R[0-9]*.lean proofs/tla/R[0-9]*.cfg proofs/cases/R[0-9]
   cut -f 1 "$work/rules" | grep -qxF -- "$rule" || { echo "Refused: $file checks $rule, which proofs/RULES.md does not list."; refused=yes; }
 done
 
+# The check clears what an earlier run left in proofs/evidence, which through a link would delete files that are not
+# the check's. A linked evidence folder goes itself. A linked proofs folder cannot go, since it holds the proofs.
+case "$(cd proofs && pwd -P)/" in
+  "$(pwd -P)"/*) ;;
+  *) stop "proofs leads out of the project, and the check clears no evidence there. Put the proofs in the project" ;;
+esac
+if [ -L proofs/evidence ]; then
+  rm -f proofs/evidence || stop "cannot remove the link proofs/evidence"
+  echo "proofs/evidence was a link. The check removed the link and left what it led to as it was."
+fi
 mkdir -p proofs/evidence
 summary=${GITHUB_STEP_SUMMARY:-proofs/evidence/summary.md}
-[ -n "${GITHUB_STEP_SUMMARY:-}" ] || : >"$summary"
+# Removed first, as each log is below: emptying a link would empty the file it leads to.
+[ -n "${GITHUB_STEP_SUMMARY:-}" ] || { rm -f "$summary"; : >"$summary"; }
 printf '## Rules\n\nNo tool can tell whether a rule says what you meant. Hold the plain words beside the formal ones.\n' >>"$summary"
 while IFS='	' read -r rule tool words covers checked <&3; do
   if [ $# -gt 0 ]; then case " $* " in *" $rule "*) ;; *) continue ;; esac; fi
   checked_any=yes
   log=proofs/evidence/$rule.log
-  : >"$log"
+  rm -f "$log"; : >"$log"
   # Only a check that succeeded makes a rule ok. A step that failed without a word does not.
   why=""; said=""; result=REFUSED
   # A rule moved to a weaker tool would leave its proof unread.
