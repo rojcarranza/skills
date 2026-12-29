@@ -1,0 +1,68 @@
+lean // done R1
+lean // open R1
+lean proof=missing // done R1
+lean proof=missing // open R1
+lean proof=failed // done R1
+lean proof=failed // open R1
+lean audit=failed // done R1
+lean audit=failed // open R1
+lean kernel=failed // done R1
+lean kernel=failed // open R1
+lean cases=missing // done R1
+lean cases=missing // open R1
+lean cases=failed // done R1
+lean cases=failed // open R1
+lean reader=missing // done R1
+lean reader=missing // open R1
+lean reader=failed // done R1
+lean reader=failed // open R1
+lean program=missing // done R1
+lean program=missing // open R1
+lean program=failed // done R1
+lean program=failed // open R1
+lean agreement=missing // done R1
+lean agreement=missing // open R1
+lean agreement=failed // done R1
+lean agreement=failed // open R1
+tla // done R1
+tla // open R1
+tla config=missing // done R1
+tla config=missing // open R1
+tla config=failed // done R1
+tla config=failed // open R1
+tla broken=missing // done R1
+tla broken=missing // open R1
+tla broken=failed // done R1
+tla broken=failed // open R1
+tla spec=missing // done R1
+tla spec=missing // open R1
+tla steps=failed // done R1
+tla steps=failed // open R1
+tla replay=missing // done R1
+tla replay=missing // open R1
+tla replay=failed // done R1
+tla replay=failed // open R1
+lean cases=missing reader=missing program=missing // done R1
+lean cases=missing reader=missing program=missing // open R1
+lean program=missing kernel=failed // open R1
+tla replay=missing broken=missing // open R1
+lean ; tla // done R1 R2
+lean ; tla replay=failed // done R1 R2
+lean agreement=failed ; tla // done R1 R2
+lean ; tla // done R1 ; done R2
+lean ; tla config=missing // done R1 ; open R2
+lean ; tla config=missing // done R1 ; done R2
+lean proof=missing ; tla // done R1 ; done R2
+lean proof=missing ; tla // open R1 ; done R2
+lean ; tla config=missing // open R2 ; done R1 R2
+lean ; tla config=missing // done R1 ; open R1 R2
+lean proof=missing // open R1 ; done R1
+lean proof=missing // done none ; open R1
+lean // open R1 ; done none
+lean ; tla // done R1
+lean // done R1 R2
+lean // done none
+lean // open R1 R9
+lean ; tla ; lean // done R1 R2 R3
+lean ; tla ; lean audit=failed // done R1 R2 R3
+lean ; tla ; lean audit=failed // done R1 R2 ; open R3

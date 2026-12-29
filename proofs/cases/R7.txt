@@ -1,0 +1,180 @@
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+fresh // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+no-such-commit // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+no-repository // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+no-repository // R1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+outside // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+uncommitted // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+unlistable // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit outside // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit uncommitted // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit unlistable // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+fresh outside // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+fresh uncommitted // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+fresh unlistable // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit uncommitted unlistable // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit outside uncommitted // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // R1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // R2 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // R1 R2 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // R9 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // R1 R9 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // R9 R1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // R // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // R. // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // R[12] // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // r1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // -x // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // R11 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // 1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // an-empty-word // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // none // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // Lean // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit // R1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit // R9 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+proved-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+fails-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+proved-R9 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+fails-R9 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+proved-R1 proved-R9 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit proved-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit fails-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit proved-R9 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+fresh proved-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+draft proved-R9 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+fails-R1 // R1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+fails-R1 // R2 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+proved-R9 // R1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+proved-R1 // R1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit proved-R1 uncommitted // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+outside proved-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [x] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+proved-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [x] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+fails-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [x] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit proved-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [x] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+commit // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [x] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // R2 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [x] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // R1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [x] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // nothing // nothing
+here // all // none // nothing
+draft // all // nothing // nothing
+draft // all // none // nothing
+commit // all // nothing // nothing
+commit // all // none // nothing
+draft commit // all // nothing // nothing
+draft commit // all // none // nothing
+proved-R1 // all // nothing // nothing
+proved-R1 // all // none // nothing
+draft proved-R1 // all // nothing // nothing
+draft proved-R1 // all // none // nothing
+outside // all // nothing // nothing
+outside // all // none // nothing
+draft outside // all // nothing // nothing
+draft outside // all // none // nothing
+draft fresh outside // all // nothing // nothing
+draft fresh outside // all // none // nothing
+draft commit uncommitted // all // nothing // nothing
+draft commit uncommitted // all // none // nothing
+no-design // all // nothing // nothing
+no-design no-plan // all // nothing // nothing
+no-plan // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // nothing
+no-design proved-R1 // all // nothing // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+draft // R1 // nothing // nothing
+here // R1 // none // nothing
+here // none // none // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+draft // all // header // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; none // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // none ; header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // other-text // other-text
+draft // all // other-row-in-a-comment // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R3 | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; R3 | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R3 | It always holds. | Lean // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; R3 | It always holds. | Lean // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | **R3** | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | `R3` | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R3 | It always holds. | Lean 4 | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R3 | It always holds. | tla | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R3 | It always holds. | TLA+ or Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R3 | It always holds. | Rust | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R3 | It always holds. |  | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R1 | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R3 | Short. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R3 |  | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | r3 | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | Rule 3 | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | 3 | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; |  | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R3 | It always holds. | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R3 | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; | R3 | It always holds. | Lean | more | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; under R3 holds. // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; header // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; broken-comment // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; broken-comment
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; broken-comment-in-text // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; broken-comment-in-text
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; broken-comment-in-row // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; broken-comment-in-row
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; broken-code // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; broken-code
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; broken-by-an-arrow // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; broken-by-an-arrow
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; other-empty // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; other-empty
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; other-text // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; other-text
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; other-heading // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; other-heading
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; other-comment // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; other-comment
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; other-row-in-a-comment // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; other-row-in-a-comment
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; other-row-in-code // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; other-row-in-code
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; other-line-across // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; other-line-across
+here // all // broken-comment ; header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // broken-code ; header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; other-empty ; | R3 | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; other-text ; | R3 | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+draft // all // broken-comment // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // R1 // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | ; broken-comment // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; broken-code ; | R2 | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // | Rule | In plain words | ; | R1 | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // | Rule | Tool | ; | R1 | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // | Name | In plain words | Tool | ; | R1 | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // | Tool | Rule | More | In plain words | ; | Lean | R1 | x | It always holds. | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // | rule | IN PLAIN WORDS | tool | ; | R1 | It always holds. | Lean | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+draft // all // | Rule | Tool | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] | 3 | Build it | none |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] | 3 | Build it | None |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] | 3 | Build it | R1, R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] | 3 | Build it | R1,R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] | 3 | Build it | R1 R2 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] | 3 | Build it | R1, |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] | 3 | Build it | R1, none |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] | 3 | Build it |  |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] | 3 | Build it | - |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] | 3 | Build it | r1 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] | 1 | Build it | none |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] | 3a | Build it | none |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] |  | Build it | none |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [X] | 3 | Build it | none |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [] | 3 | Build it | none |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | x | 3 | Build it | none |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; |  | 3 | Build it | none |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [y] | 3 | Build it | none |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | done | 3 | Build it | none |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; [ ] | 3 | Build it | none
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ ] | 3 | Build it |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; under It is late.
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // | Done | # | Piece | ; | [ ] | 1 | Build it | none |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // | # | Piece | Rules | ; | [ ] | 1 | Build it | none |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // | Done | Piece | Rules | ; | [ ] | 1 | Build it | none |
+proved-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [X] | 3 | Build it | R1, R2 |
+proved-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ x ] | 3 | Build it | R 1 |
+here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [x] | 3 | Build it | R9 |

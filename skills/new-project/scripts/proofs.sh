@@ -44,7 +44,8 @@ script=$here/${0##*/}
 plan() { sh "$here/plan-first.sh" "$1" "${NEW_PROJECT_PLAN:-}"; }
 cd "$(git rev-parse --show-toplevel)" || stop "this is not a Git repository"
 tools=${NEW_PROJECT_TOOLS:-${XDG_CACHE_HOME:-$HOME/.cache}/new-project}
-case "$tools" in /*) ;; *) tools=$PWD/$tools ;; esac
+# Git Bash on Windows also takes a path such as C:\cache.
+case "$tools" in /* | [A-Za-z]:*) ;; *) tools=$PWD/$tools ;; esac
 # macOS's mktemp ignores TMPDIR unless it is given a path, and a sandbox may allow no other temporary folder.
 work=$(mktemp -d "${TMPDIR:-/tmp}/proofs.XXXXXX") || stop "cannot make a temporary folder in ${TMPDIR:-/tmp}"
 work=$(cd "$work" && pwd)
@@ -64,7 +65,8 @@ trap 'exit 2' HUP INT TERM
 fetch() { # url sha256 file
   mkdir -p "$(dirname "$3")"
   curl -fsSL --retry 2 -o "$3.$$" "$1" || { why="could not download $1"; return 1; }
-  if command -v sha256sum >/dev/null; then sum=$(sha256sum "$3.$$"); else sum=$(shasum -a 256 "$3.$$"); fi
+  # From standard input: for a file whose name holds a backslash, sha256sum puts one before the hash too.
+  if command -v sha256sum >/dev/null; then sum=$(sha256sum <"$3.$$"); else sum=$(shasum -a 256 <"$3.$$"); fi
   [ "${sum%% *}" = "$2" ] || { rm -f "$3.$$"; why="$1 does not match its pinned hash"; return 1; }
   mv "$3.$$" "$3" || { why="could not write $3"; return 1; }
 }

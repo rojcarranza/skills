@@ -10,14 +10,15 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 - Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words, to `evals/` or to `eval-path/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 36 sessions.
 - Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp`
 
-`tests/test_saved_proofs.py` checks that `proofs.sh` runs rules at once and uses a saved proof only when nothing changed. Its rule is a TLA+ spec in `docs/models/`, which it runs too. After a change to how that script saves or finds a proof, change the spec with it.
+`tests/test_saved_proofs.py` checks that `proofs.sh` runs rules at once and uses a saved proof only when nothing changed. Its rule is R13, and it runs the extra setups of `proofs/tla/SavedProofs.tla`, the spec of that rule. After a change to how that script saves or finds a proof, change the spec with it.
 
 `tests/test_repeat_tests.py` checks `repeat.py` of `repeat-tests`, and two extra setups of `proofs/tla/RepeatStops.tla`, the spec of how it ends programs. After a change to that, change the spec with it. It uses the TLA+ tools that `test_proofs.py` or `scripts/proofs.sh` fetched.
 
 The first run of `test_proofs.py` fetches Lean and the TLA+ tools into `~/.cache/new-project`: 660 MB to download, 3.3 GB on disk.
 `test_verify_code.py` does the same into `~/.cache/verify-code`, unless `VERIFY_TOOLS` names another folder.
-It needs Java 11 or newer.
-Every pull request runs the tests on Linux and macOS. On Windows it runs `test_powershell.py`, which is skipped elsewhere, `test_project.py`, and the tests of `test_verify_code.py` whose own steps differ there.
+`test_tools_folder.py` downloads the TLA+ tools and Mermaid on every run, into folders it removes.
+All three need Java 11 or newer.
+Every pull request runs the tests on Linux and macOS. On Windows it runs `test_powershell.py`, which is skipped elsewhere, `test_project.py`, `test_tools_folder.py`, and the tests of `test_verify_code.py` whose own steps differ there.
 
 ## Rules the code does not show
 

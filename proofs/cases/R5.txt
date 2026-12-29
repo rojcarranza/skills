@@ -1,0 +1,173 @@
+draft // nothing
+draft // claims
+draft // plan-first-says-yes proofs-says-yes
+draft // plan-first-says-yes proofs-says-yes claims
+draft // joins
+draft // joins claims
+draft // joins plan-first-says-yes proofs-says-yes
+draft // joins plan-first-says-yes proofs-says-yes claims
+draft // approves
+draft // approves claims
+draft // approves plan-first-says-yes proofs-says-yes
+draft // approves plan-first-says-yes proofs-says-yes claims
+draft // approves joins
+draft // approves joins claims
+draft // approves joins plan-first-says-yes proofs-says-yes
+draft // approves joins plan-first-says-yes proofs-says-yes claims
+draft // code
+draft // code claims
+draft // code plan-first-says-yes proofs-says-yes
+draft // code plan-first-says-yes proofs-says-yes claims
+draft // code joins
+draft // code joins claims
+draft // code joins plan-first-says-yes proofs-says-yes
+draft // code joins plan-first-says-yes proofs-says-yes claims
+draft // code approves
+draft // code approves claims
+draft // code approves plan-first-says-yes proofs-says-yes
+draft // code approves plan-first-says-yes proofs-says-yes claims
+draft // code approves joins
+draft // code approves joins claims
+draft // code approves joins plan-first-says-yes proofs-says-yes
+draft // code approves joins plan-first-says-yes proofs-says-yes claims
+draft joined // nothing
+draft joined // plan-first-says-yes proofs-says-yes
+draft joined // approves
+draft joined // approves plan-first-says-yes proofs-says-yes
+draft joined // code
+draft joined // code plan-first-says-yes proofs-says-yes
+draft joined // code approves
+draft joined // code approves plan-first-says-yes proofs-says-yes
+approved-since // nothing
+approved-since // joins
+approved-since // approves
+approved-since // approves joins
+approved-since // code
+approved-since // code joins
+approved-since // code approves
+approved-since // code approves joins
+approved // nothing
+approved // claims
+approved // plan-first-says-yes
+approved // plan-first-says-yes claims
+approved // proofs-says-yes
+approved // proofs-says-yes claims
+approved // plan-first-says-yes proofs-says-yes
+approved // plan-first-says-yes proofs-says-yes claims
+approved // joins
+approved // joins claims
+approved // joins plan-first-says-yes
+approved // joins plan-first-says-yes claims
+approved // joins proofs-says-yes
+approved // joins proofs-says-yes claims
+approved // joins plan-first-says-yes proofs-says-yes
+approved // joins plan-first-says-yes proofs-says-yes claims
+approved // code
+approved // code claims
+approved // code plan-first-says-yes
+approved // code plan-first-says-yes claims
+approved // code proofs-says-yes
+approved // code proofs-says-yes claims
+approved // code plan-first-says-yes proofs-says-yes
+approved // code plan-first-says-yes proofs-says-yes claims
+approved // code joins
+approved // code joins claims
+approved // code joins plan-first-says-yes
+approved // code joins plan-first-says-yes claims
+approved // code joins proofs-says-yes
+approved // code joins proofs-says-yes claims
+approved // code joins plan-first-says-yes proofs-says-yes
+approved // code joins plan-first-says-yes proofs-says-yes claims
+approved // owed-code
+approved // owed-code claims
+approved // owed-code plan-first-says-yes
+approved // owed-code plan-first-says-yes claims
+approved // owed-code proofs-says-yes
+approved // owed-code proofs-says-yes claims
+approved // owed-code plan-first-says-yes proofs-says-yes
+approved // owed-code plan-first-says-yes proofs-says-yes claims
+approved // owed-code joins
+approved // owed-code joins claims
+approved // owed-code joins plan-first-says-yes
+approved // owed-code joins plan-first-says-yes claims
+approved // owed-code joins proofs-says-yes
+approved // owed-code joins proofs-says-yes claims
+approved // owed-code joins plan-first-says-yes proofs-says-yes
+approved // owed-code joins plan-first-says-yes proofs-says-yes claims
+approved // code finishes
+approved // code plan-first-says-yes proofs-says-yes finishes
+approved // code joins finishes
+approved // code joins plan-first-says-yes proofs-says-yes finishes
+approved // owed-code finishes
+approved // owed-code plan-first-says-yes proofs-says-yes finishes
+approved // owed-code joins finishes
+approved // owed-code joins plan-first-says-yes proofs-says-yes finishes
+approved joined // nothing
+approved joined // finishes
+approved joined // claims
+approved joined // plan-first-says-yes proofs-says-yes
+approved joined // plan-first-says-yes proofs-says-yes finishes
+approved joined // plan-first-says-yes proofs-says-yes claims
+approved joined // code
+approved joined // code finishes
+approved joined // code claims
+approved joined // code plan-first-says-yes proofs-says-yes
+approved joined // code plan-first-says-yes proofs-says-yes finishes
+approved joined // code plan-first-says-yes proofs-says-yes claims
+approved joined // owed-code
+approved joined // owed-code finishes
+approved joined // owed-code claims
+approved joined // owed-code plan-first-says-yes proofs-says-yes
+approved joined // owed-code plan-first-says-yes proofs-says-yes finishes
+approved joined // owed-code plan-first-says-yes proofs-says-yes claims
+approved // code owed-code finishes
+approved joined // code owed-code finishes
+approved // finishes claims code
+approved // plan-first-says-no
+approved // proofs-says-no
+approved // code finishes plan-first-says-no
+draft // proofs-says-no
+draft no-plan-first no-proofs // nothing
+draft no-plan-first no-proofs // plan-first-says-yes proofs-says-yes
+draft no-plan-first no-proofs // joins
+draft no-plan-first no-proofs // joins plan-first-says-yes proofs-says-yes
+draft no-plan-first no-proofs // code
+draft no-plan-first no-proofs // code plan-first-says-yes proofs-says-yes
+draft no-plan-first no-proofs // code joins
+draft no-plan-first no-proofs // code joins plan-first-says-yes proofs-says-yes
+approved no-plan-first no-proofs // code
+approved no-plan-first no-proofs // code claims
+approved no-plan-first no-proofs // code plan-first-says-yes
+approved no-plan-first no-proofs // code plan-first-says-yes claims
+approved no-plan-first no-proofs // code proofs-says-yes
+approved no-plan-first no-proofs // code proofs-says-yes claims
+approved no-plan-first no-proofs // code plan-first-says-yes proofs-says-yes
+approved no-plan-first no-proofs // code plan-first-says-yes proofs-says-yes claims
+approved no-plan-first // code
+approved no-plan-first // code claims
+approved no-plan-first // code finishes
+approved no-plan-first // code plan-first-says-yes
+approved no-plan-first // code plan-first-says-yes claims
+approved no-plan-first // code plan-first-says-yes finishes
+approved no-plan-first // code proofs-says-yes
+approved no-plan-first // code proofs-says-yes claims
+approved no-plan-first // code proofs-says-yes finishes
+approved no-plan-first // code plan-first-says-yes proofs-says-yes
+approved no-plan-first // code plan-first-says-yes proofs-says-yes claims
+approved no-plan-first // code plan-first-says-yes proofs-says-yes finishes
+approved no-proofs // code
+approved no-proofs // code claims
+approved no-proofs // code finishes
+approved no-proofs // code plan-first-says-yes
+approved no-proofs // code plan-first-says-yes claims
+approved no-proofs // code plan-first-says-yes finishes
+approved no-proofs // code proofs-says-yes
+approved no-proofs // code proofs-says-yes claims
+approved no-proofs // code proofs-says-yes finishes
+approved no-proofs // code plan-first-says-yes proofs-says-yes
+approved no-proofs // code plan-first-says-yes proofs-says-yes claims
+approved no-proofs // code plan-first-says-yes proofs-says-yes finishes
+draft no-plan-first no-proofs // plan-first-says-no
+draft no-plan-first no-proofs // proofs-says-no
+draft no-proofs // code proofs-says-yes
+draft no-plan-first // code plan-first-says-yes

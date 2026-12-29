@@ -40,15 +40,15 @@ Skills that any coding agent can install: `new-project` plans a project and prov
 | [x] | 1 | The code as it was | - | none | `python3 -m unittest discover -s tests` | it joined |
 | [ ] | 2 | Prove R1 | 1 | R1 | `sh scripts/proofs.sh R1` | the check passes |
 | [ ] | 3 | Prove R2 | 1 | R2 | `sh scripts/proofs.sh R2` | the check passes |
-| [ ] | 4 | Prove R3 | 1 | R3 | `sh scripts/proofs.sh R3` | the check passes |
-| [ ] | 5 | Prove R4 | 1 | R4 | `sh scripts/proofs.sh R4` | the check passes |
-| [ ] | 6 | Prove R5 | 1 | R5 | `sh scripts/proofs.sh R5` | the check passes |
+| [x] | 4 | Prove R3 | 1 | R3 | `sh scripts/proofs.sh R3` | the check passes |
+| [x] | 5 | Prove R4 | 1 | R4 | `sh scripts/proofs.sh R4` | the check passes |
+| [x] | 6 | Prove R5 | 1 | R5 | `sh scripts/proofs.sh R5` | the check passes |
 | [ ] | 7 | Prove R6 | 1 | R6 | `sh scripts/proofs.sh R6` | the check passes |
-| [ ] | 8 | Prove R7 | 1 | R7 | `sh scripts/proofs.sh R7` | the check passes |
-| [ ] | 9 | Prove R8 | 1 | R8 | `sh scripts/proofs.sh R8` | the check passes |
+| [x] | 8 | Prove R7 | 1 | R7 | `sh scripts/proofs.sh R7` | the check passes |
+| [x] | 9 | Prove R8 | 1 | R8 | `sh scripts/proofs.sh R8` | the check passes |
 | [x] | 10 | Prove R9 | 1 | R9 | `sh scripts/proofs.sh R9` | the check passes |
-| [ ] | 11 | Prove R10 | 1 | R10 | `sh scripts/proofs.sh R10` | the check passes |
-| [ ] | 12 | Prove R11 | 1 | R11 | `sh scripts/proofs.sh R11` | the check passes |
-| [ ] | 13 | Prove R12 | 1 | R12 | `sh scripts/proofs.sh R12` | the check passes |
-| [ ] | 14 | Prove R13, from `docs/models/SavedProofs.tla` | 1 | R13 | `sh scripts/proofs.sh R13` | the check passes |
+| [x] | 11 | Prove R10 | 1 | R10 | `sh scripts/proofs.sh R10` | the check passes |
+| [x] | 12 | Prove R11 | 1 | R11 | `sh scripts/proofs.sh R11` | the check passes |
+| [x] | 13 | Prove R12 | 1 | R12 | `sh scripts/proofs.sh R12` | the check passes |
+| [x] | 14 | Prove R13, from `proofs/tla/SavedProofs.tla` | 1 | R13 | `sh scripts/proofs.sh R13` | the check passes |
 | [x] | 15 | Repeat a test, and prove R14, R15 and R16 | 1 | R14, R15, R16 | `sh scripts/proofs.sh R14 R15 R16` | the check passes |

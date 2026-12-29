@@ -74,7 +74,8 @@ fetch_mermaid() {
     curl -fsSL --retry 2 -o "$kept.$$" \
       "https://cdn.jsdelivr.net/npm/mermaid@$MERMAID_VERSION/dist/mermaid.min.js" ||
       { rm -f "$kept.$$"; return 1; }
-    if command -v sha256sum >/dev/null; then sum=$(sha256sum "$kept.$$"); else sum=$(shasum -a 256 "$kept.$$"); fi
+    # From standard input: for a file whose name holds a backslash, sha256sum puts one before the hash too.
+    if command -v sha256sum >/dev/null; then sum=$(sha256sum <"$kept.$$"); else sum=$(shasum -a 256 <"$kept.$$"); fi
     [ "${sum%% *}" = "$MERMAID_SHA256" ] || { rm -f "$kept.$$"; return 1; }
     mv "$kept.$$" "$kept"
   fi

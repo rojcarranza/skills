@@ -1,0 +1,131 @@
+open src/refund.py // src/refund.py edited ; src/ui.py kept
+open src/refund.py // src/ui.py edited ; src/refund.py kept
+open src/refund.py // docs/notes.md edited ; src/refund.py kept ; src/ui.py kept
+done complete src/refund.py // src/refund.py edited ; src/ui.py kept
+done complete src/refund.py // src/ui.py edited ; src/refund.py kept
+done complete src/refund.py // docs/notes.md edited ; src/refund.py kept ; src/ui.py kept
+done failing src/refund.py // src/refund.py edited ; src/ui.py kept
+done failing src/refund.py // src/ui.py edited ; src/refund.py kept
+done failing src/refund.py // docs/notes.md edited ; src/refund.py kept ; src/ui.py kept
+done src/refund.py // src/refund.py edited ; src/ui.py kept
+done src/refund.py // src/ui.py edited ; src/refund.py kept
+done src/refund.py // docs/notes.md edited ; src/refund.py kept ; src/ui.py kept
+open complete src/refund.py // src/refund.py edited ; src/ui.py kept
+open complete src/refund.py // src/ui.py edited ; src/refund.py kept
+open complete src/refund.py // docs/notes.md edited ; src/refund.py kept ; src/ui.py kept
+open failing src/refund.py // src/refund.py edited ; src/ui.py kept
+open failing src/refund.py // src/ui.py edited ; src/refund.py kept
+open failing src/refund.py // docs/notes.md edited ; src/refund.py kept ; src/ui.py kept
+done-before complete src/refund.py // src/refund.py edited ; src/ui.py kept
+done-before complete src/refund.py // src/ui.py edited ; src/refund.py kept
+open src/refund.py, src/ship/van.py // src/refund.py removed ; src/ship/van.py kept
+open src/refund.py // src/refund.py removed ; src/ship/van.py kept
+done complete src/refund.py, src/ship/van.py // src/refund.py removed ; src/ship/van.py kept
+open src // src/refund.py removed ; src/ship/van.py kept
+open src // src/new.py added ; src/refund.py kept
+done complete src // src/new.py added ; src/refund.py kept
+done complete src/refund.py ; open src/ship/van.py // src/ship/van.py edited ; src/refund.py kept
+done complete src/refund.py ; open src/ship/van.py // src/refund.py edited ; src/ship/van.py kept
+open src/refund.py ; done-before complete src/ship/van.py // src/ship/van.py edited ; src/refund.py kept
+done complete src ; open src/ship/van.py // src/ship/van.py edited ; src/refund.py kept
+done complete src ; open src/ship/van.py // src/refund.py edited ; src/ship/van.py kept
+done complete src/refund.py ; done complete src/ship/van.py // src/refund.py edited ; src/ship/van.py edited
+done complete src/refund.py ; done failing src/ship/van.py // src/refund.py edited ; src/ship/van.py edited
+done complete src/refund.py ; open src/ship/van.py // src/refund.py edited ; src/ship/van.py edited
+open src, bin // src/ship/van.py edited ; bin/run kept
+open src/, bin // src/ship/van.py edited ; bin/run kept
+open src/ship, bin // src/ship/van.py edited ; bin/run kept
+open src/ship/, bin // src/ship/van.py edited ; bin/run kept
+open src/ship/van, bin // src/ship/van.py edited ; bin/run kept
+open src/ship/van.py/, bin // src/ship/van.py edited ; bin/run kept
+open src/ship/van.py, bin // src/ship/van.py edited ; bin/run kept
+open sr, bin // src/ship/van.py edited ; bin/run kept
+open ship, bin // src/ship/van.py edited ; bin/run kept
+open van.py, bin // src/ship/van.py edited ; bin/run kept
+open src/s*, bin // src/ship/van.py edited ; bin/run kept
+open src/*, bin // src/ship/van.py edited ; bin/run kept
+open *, bin // src/ship/van.py edited ; bin/run kept
+open *.py, bin // src/ship/van.py edited ; bin/run kept
+open */van.py, bin // src/ship/van.py edited ; bin/run kept
+open src/*.py, bin // src/ship/van.py edited ; bin/run kept
+open src/*/van.py, bin // src/ship/van.py edited ; bin/run kept
+open src/ship/*.py, bin // src/ship/van.py edited ; bin/run kept
+open src/ship*, bin // src/ship/van.py edited ; bin/run kept
+open src/shi*p/v*n.py, bin // src/ship/van.py edited ; bin/run kept
+open *ship, bin // src/ship/van.py edited ; bin/run kept
+open src/*ship, bin // src/ship/van.py edited ; bin/run kept
+open src/ship/van.py*, bin // src/ship/van.py edited ; bin/run kept
+open src/ship/van.pyc, bin // src/ship/van.py edited ; bin/run kept
+open src/ship/*.js, bin // src/ship/van.py edited ; bin/run kept
+open src/**/van.py, bin // src/ship/van.py edited ; bin/run kept
+open src/Ship, bin // src/ship/van.py edited ; bin/run kept
+open src/ship, src/dock* // src/dock.py edited ; src/ship/van.py kept
+open src/ship, src/dock* // src/shipping.py edited ; src/ship/van.py kept ; src/dock.py kept
+open a b.py // a b.py edited
+open a b.py // a.py edited ; a b.py kept
+open skills // skills/a.md edited ; src/refund.py kept
+open Makefile // Makefile edited
+open Makefile // Makefile.old edited ; Makefile kept
+open none // src/refund.py edited
+open src/gone.py // src/ui.py edited
+open src/refund.py, src/gone.py // src/ui.py edited ; src/refund.py kept
+open docs // docs/notes.md edited ; src/refund.py kept
+open docs, src/refund.py // docs/notes.md edited ; src/refund.py kept
+open none // docs/notes.md edited ; src/refund.py kept
+done complete none // src/refund.py edited
+done complete src/gone.py // src/ui.py edited
+done complete src/refund.py, src/gone.py // src/ui.py edited ; src/refund.py kept
+done complete docs // docs/notes.md edited ; src/refund.py kept
+done complete docs, src/refund.py // docs/notes.md edited ; src/refund.py kept
+done complete none // docs/notes.md edited ; src/refund.py kept
+open src/refund.py => src/ui.py // src/refund.py edited ; src/ui.py kept
+open src/refund.py => none // src/refund.py edited ; src/ui.py kept
+open src/refund.py => src/ui.py // bin/run edited ; src/refund.py kept ; src/ui.py kept
+open src/refund.py => src/refund.py, src/ui.py // bin/run edited ; src/refund.py kept ; src/ui.py kept
+open src/refund.py => src/refund.py, src/ui.py // src/ui.py edited ; src/refund.py kept
+open src/refund.py => src // src/ui.py edited ; src/refund.py kept
+open src/refund.py => src // bin/run edited ; src/refund.py kept ; src/ui.py kept
+open src => src/refund.py // src/ui.py edited ; src/refund.py kept
+open src => src/refund.py // src/refund.py edited
+open src => src/* // bin/run edited ; src/refund.py kept
+open src/refund.py => src/ui.py // docs/notes.md edited ; src/refund.py kept ; src/ui.py kept
+open src/refund.py => none // docs/notes.md edited ; src/refund.py kept ; src/ui.py kept
+done complete src/refund.py => src/ui.py // src/refund.py edited ; src/ui.py kept
+done complete src/refund.py => src/refund.py, src/ui.py // src/refund.py edited ; src/ui.py kept
+done complete src/refund.py => src/refund.py, src/ui.py // src/ui.py edited ; src/refund.py kept
+done complete src/refund.py => src/ui.py // src/refund.py removed ; src/ui.py edited
+open src/refund.py => src/ui.py // src/refund.py removed ; src/ui.py kept
+open src/refund.py => src/money.py // src/refund.py removed ; src/money.py added
+done complete src/refund.py => src/money.py // src/refund.py removed ; src/money.py added
+open none => src/refund.py // src/refund.py edited
+open none => src/refund.py // src/ui.py edited ; src/refund.py kept
+done complete none => src/refund.py // src/refund.py edited
+open src/refund.py => docs // src/refund.py removed ; docs/notes.md edited ; src/ui.py kept
+open src/refund.py, docs => src/refund.py // src/ui.py edited ; docs/notes.md edited ; src/refund.py kept
+open README.md, src/refund.py // README.md edited ; src/refund.py kept
+open src, * // README.md edited ; src/refund.py kept
+open LICENSE, src/refund.py // LICENSE edited ; src/refund.py kept
+open src, * // LICENSE edited ; src/refund.py kept
+open LICENSE.txt, src/refund.py // LICENSE.txt edited ; src/refund.py kept
+open src, * // LICENSE.txt edited ; src/refund.py kept
+open NOTICE, src/refund.py // NOTICE edited ; src/refund.py kept
+open src, * // NOTICE edited ; src/refund.py kept
+open .gitignore, src/refund.py // .gitignore edited ; src/refund.py kept
+open src, * // .gitignore edited ; src/refund.py kept
+open proofs/notes.txt, src/refund.py // proofs/notes.txt edited ; src/refund.py kept
+open src, * // proofs/notes.txt edited ; src/refund.py kept
+open docs/a/b.py, src/refund.py // docs/a/b.py edited ; src/refund.py kept
+open src, * // docs/a/b.py edited ; src/refund.py kept
+open .agents/skills/x/run.sh, src/refund.py // .agents/skills/x/run.sh edited ; src/refund.py kept
+open src, * // .agents/skills/x/run.sh edited ; src/refund.py kept
+open .claude/skills/x/SKILL.md, src/refund.py // .claude/skills/x/SKILL.md edited ; src/refund.py kept
+open src, * // .claude/skills/x/SKILL.md edited ; src/refund.py kept
+open skills-lock.json, src/refund.py // skills-lock.json edited ; src/refund.py kept
+open src, * // skills-lock.json edited ; src/refund.py kept
+open src, * // guide/a.md edited ; src/refund.py kept
+open src, * // LICENSES edited ; src/refund.py kept
+open src, * // scripts/other.sh edited ; src/refund.py kept
+open src, * // .github/workflows/test.yml edited ; src/refund.py kept
+open src, * // .claude/settings.json edited ; src/refund.py kept
+open src, * // readme.txt edited ; src/refund.py kept
+open src, * // docs.py edited ; src/refund.py kept

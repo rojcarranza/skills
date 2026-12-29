@@ -94,7 +94,7 @@ On your own computer `proofs.sh` saves a design proof that passed, and uses it a
 - Rules are checked side by side, so two rules' cases must not use the same port or file at the same time.
 - No tool can tell whether a rule says what you meant. The check's summary shows your plain sentence beside the formal one.
 - The cases compare the program with Lean on the inputs somebody wrote down, not on every input.
-- Tested on Linux and macOS. Windows is untested.
+- Tested on Linux and macOS. On Windows, only the check of a TLA+ rule in Git Bash is tested.
 
 ## verify-code
 

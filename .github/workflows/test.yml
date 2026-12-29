@@ -51,6 +51,8 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_repeat_tests.py'
       - name: Check of verify-code with Lean and TLA+
         run: python3 -m unittest discover -s tests -p 'test_verify_code.py'
+      - name: Tools folder with a backslash in its path
+        run: python3 -m unittest discover -s tests -p 'test_tools_folder.py'
       - name: Install with the real skills installer
         run: python3 -m unittest discover -s tests -p 'test_install.py'
   windows:
@@ -72,3 +74,9 @@ jobs:
             -k test_cleanup_fails_while_the_app_still_runs \
             -k test_no_pass_when_no_rule_was_checked \
             -k test_outside_a_repository_nothing_passes
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Tools folder with a backslash in its path
+        run: python -m unittest discover -v -s tests -p 'test_tools_folder.py'
