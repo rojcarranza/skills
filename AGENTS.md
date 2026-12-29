@@ -16,8 +16,9 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 
 The first run of `test_proofs.py` fetches Lean and the TLA+ tools into `~/.cache/new-project`: 660 MB to download, 3.3 GB on disk.
 `test_verify_code.py` does the same into `~/.cache/verify-code`, unless `VERIFY_TOOLS` names another folder.
-It needs Java 11 or newer.
-Every pull request runs the tests on Linux and macOS. On Windows it runs `test_powershell.py`, which is skipped elsewhere, `test_project.py`, and the tests of `test_verify_code.py` whose own steps differ there.
+`test_tools_folder.py` downloads the TLA+ tools and Mermaid on every run, into folders it removes.
+All three need Java 11 or newer.
+Every pull request runs the tests on Linux and macOS. On Windows it runs `test_powershell.py`, which is skipped elsewhere, `test_project.py`, `test_tools_folder.py`, and the tests of `test_verify_code.py` whose own steps differ there.
 
 ## Rules the code does not show
 
