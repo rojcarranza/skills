@@ -19,6 +19,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 from project import ROOT
 
@@ -34,7 +35,14 @@ spec.loader.exec_module(repeat)
 # As if no other work ran, and as if it kept every processor busy.
 QUIET, BUSY = ("--busy-at", "101"), ("--busy-at", "0")
 
-BILL = """
+# Every program below ends itself after this many seconds, whatever the script or the test does. It is longer than any
+# wait for the script to end them, so a program that ended by itself is never taken for one that was ended.
+LIFE = 120
+WAIT = 45
+# The most programs that one forking program below starts, in all.
+FORKS = 150
+
+BILL = f"import signal; signal.alarm({LIFE})" + """
 import os, pathlib, time, unittest
 here, copy = pathlib.Path(__file__).parent, os.environ["REPEAT_COPY"]
 
@@ -55,7 +63,7 @@ def meet(round):
 # Each copy's test waits until the other's of that round has started, so they overlap on the slowest computer.
 MEETS = "meet(times(copy))"
 # One copy at a time gets in, as with SwiftPM's lock on its build folder.
-LOCKED = """
+LOCKED = f"import signal; signal.alarm({LIFE})" + """
 import fcntl, os, pathlib, sys
 here = pathlib.Path(__file__).parent
 if not (here / "open").exists():
@@ -65,10 +73,10 @@ if not (here / "open").exists():
 {more}
 os.execv(sys.executable, [sys.executable, "-m", "unittest", "-v"])
 """
-# Programs that are hard to end: one that ignores TERM, one in a session of its own, one with an empty environment,
-# and one that starts another every few milliseconds, which it also does between a look and a signal.
-FAMILY = """
-import os, pathlib, signal, subprocess, sys, time
+# Programs that are hard to end: one that ignores TERM, one that also has a session of its own, one with an empty
+# environment, and one that ignores TERM and starts another every few milliseconds, which it also does between a look and a signal.
+FAMILY = f"FORKS = {FORKS}; import signal; signal.alarm({LIFE})" + """
+import os, pathlib, subprocess, sys, time
 here, kind = pathlib.Path(__file__).parent, sys.argv[1]
 def more(kind, **how):
     return subprocess.Popen([sys.executable, __file__, kind], **how)
@@ -77,11 +85,11 @@ if kind == "all":
     while len(list(here.glob("up-*"))) < 4: time.sleep(0.01)
     print("Test run started.", flush=True)
     (here / ("all-" + os.environ["REPEAT_COPY"])).touch()
-if kind in ("deaf", "forks"): signal.signal(signal.SIGTERM, signal.SIG_IGN)
+if kind in ("deaf", "daemon", "forks"): signal.signal(signal.SIGTERM, signal.SIG_IGN)
 if kind != "all" and kind != "leaf": (here / ("up-" + kind)).touch()
-while kind == "forks":
-    more("leaf"); time.sleep(0.01)
-time.sleep(300 if kind != "leaf" else 20)
+for _ in range(FORKS if kind == "forks" else 0):
+    more("leaf"); time.sleep(0.03)
+time.sleep(2 if kind == "leaf" else 300)
 """
 
 
@@ -121,6 +129,7 @@ class Fixture:
     """A folder with the test files a run uses, and the runs in it."""
 
     def __init__(self, **files):
+        self.runs = []
         self.path = pathlib.Path(tempfile.mkdtemp(prefix="repeat-fixture-")).resolve()
         for name, text in files.items():
             (self.path / f"{name}.py").write_text(text)
@@ -129,24 +138,31 @@ class Fixture:
         return self
 
     def __exit__(self, *_):
-        for pid in self.left():
-            with contextlib.suppress(OSError):
-                os.kill(pid, signal.SIGKILL)
+        # Again until none is left: a program can start another between the look and the signal.
+        end = time.monotonic() + 20
+        while rest := {**self.left(), **{pid: "" for run in self.runs if run.poll() is None for pid in (*under(run.pid), run.pid)}}:
+            for pid in rest:
+                with contextlib.suppress(OSError):
+                    os.kill(pid, signal.SIGKILL)
+            if time.monotonic() > end:
+                raise AssertionError(f"still running: {rest}")
         shutil.rmtree(self.path, ignore_errors=True)
 
     def left(self):
-        """What still runs from this folder, which each program here has in its command."""
+        """What still runs from this folder, by the programs that name it in their command."""
         return {pid: said for pid, (_, said) in running().items() if str(self.path) in said}
 
     def start(self, *args):
         (self.path / "tmp").mkdir(exist_ok=True)
-        return subprocess.Popen(
+        run = subprocess.Popen(
             [sys.executable, str(SCRIPT), *args], cwd=self.path, env={**os.environ, "TMPDIR": str(self.path / "tmp")},
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        self.runs.append(run)
+        return run
 
     def run(self, *args):
         run = self.start(*args)
-        said = run.communicate(timeout=240)[0]
+        said = run.communicate(timeout=LIFE)[0]
         return run.returncode, said
 
     def ran(self):
@@ -231,7 +247,7 @@ class ARun(unittest.TestCase):
             until(lambda: len(fixture.ran()) == 2)
             load = [pid for pid, said in under(run.pid).items() if "range(1000000)" in said]
             (fixture.path / "go").touch()
-            said = run.communicate(timeout=240)[0]
+            said = run.communicate(timeout=LIFE)[0]
             self.assertEqual(run.returncode, 0, said)
             rounds = len(re.findall("^round", said, re.M))
             self.assertEqual(sorted(fixture.ran()), sorted("12" * rounds), said)
@@ -244,7 +260,7 @@ class ARun(unittest.TestCase):
     def test_a_busy_computer_gets_no_load_and_one_second_copy(self):
         """The processors are kept busy here, so this also reads them for real."""
         with Fixture(test_bill=BILL.format(body="meet(1)")) as fixture:
-            work = [subprocess.Popen([sys.executable, "-c", "while True: pass", str(fixture.path)]) for _ in range(os.cpu_count())]
+            work = [subprocess.Popen([sys.executable, "-c", f"import signal; signal.alarm({LIFE})\nwhile True: pass", str(fixture.path)]) for _ in range(os.cpu_count())]
             try:
                 code, said = fixture.run("--rounds", "3", *UNITTEST)
             finally:
@@ -316,14 +332,45 @@ class ARun(unittest.TestCase):
             self.assertIn("passed, 7 tests", said)
 
 
+    def test_a_load_that_ended_early_fails_the_run(self):
+        body = MEETS + "\n        while not (here / 'go').exists(): time.sleep(0.01)"
+        with Fixture(test_bill=BILL.format(body=body)) as fixture:
+            run = fixture.start("--rounds", "1", *QUIET, *UNITTEST)
+            until(lambda: len(fixture.ran()) == 2)
+            os.kill([pid for pid, said in under(run.pid).items() if "range(1000000)" in said][0], signal.SIGKILL)
+            (fixture.path / "go").touch()
+            said = run.communicate(timeout=WAIT)[0]
+            self.assertEqual(run.returncode, 2, said)
+            self.assertIn("a program that kept a processor busy ended early", said)
+
+    def test_a_command_it_cannot_start_fails(self):
+        with Fixture() as fixture:
+            code, said = fixture.run("--rounds", "1", *QUIET, "--", str(fixture.path / "gone"))
+            self.assertEqual(code, 2, said)
+            self.assertIn("cannot start the command", said)
+
+    def test_options_it_cannot_use_are_refused(self):
+        with Fixture() as fixture:
+            for args, words in (
+                (["--rounds", "0", "--", "true"], "--rounds has to be 1 or more"),
+                (["--rounds", "3"], "no command given"),
+                (["--count", "(a)(b)", "--", "true"], "--count takes one group at most"),
+                (["--starts", "(", "--", "true"], "not a regular expression"),
+            ):
+                with self.subTest(args):
+                    code, said = fixture.run(*args)
+                    self.assertEqual(code, 2, said)
+                    self.assertIn(words, said)
+
+
 class NothingStaysBehind(unittest.TestCase):
     """Rules: once the script has ended, none of the programs it started is running. When it is killed, so that it
     cannot clean up, they still end. docs/models/RepeatStops.tla holds both for every order of its steps, and these
     play the orders that break a script without one of the steps."""
 
     def test_what_a_command_leaves_running_is_ended_after_its_round(self):
-        leaves = 'import subprocess, sys\nsubprocess.Popen([sys.executable, "family.py", "all"], stdout=subprocess.DEVNULL, ' \
-                 'start_new_session=True)\nimport os\nos.execv(sys.executable, [sys.executable, "-m", "unittest", "-v"])\n'
+        leaves = 'import os, subprocess, sys\nsubprocess.Popen([sys.executable, os.path.abspath("family.py"), "all"], stdout=subprocess.DEVNULL, ' \
+                 'start_new_session=True)\nos.execv(sys.executable, [sys.executable, "-m", "unittest", "-v"])\n'
         body = "while not (here / ('all-' + copy)).exists(): time.sleep(0.01)"
         family = FAMILY.replace("[sys.executable, __file__", '[sys.executable, str(here / "family.py")')
         with Fixture(test_bill=BILL.format(body=body), family=family, leaves=leaves) as fixture:
@@ -331,6 +378,26 @@ class NothingStaysBehind(unittest.TestCase):
             self.assertEqual(code, 0, said)
             self.assertRegex(said, r"ended \d+ programs it left running")
             self.assertEqual(fixture.left(), {})
+
+    def test_a_program_it_cannot_end_or_see_is_refused(self):
+        """A program of another user cannot be signalled, and a sandbox can hide every program."""
+        mark = "REPEAT_TESTS_OF_A_TEST"
+        held = subprocess.Popen(
+            [sys.executable, "-c", f"import signal, time; signal.alarm({LIFE}); time.sleep({LIFE})"], env={**os.environ, mark: "1"})
+        try:
+            started = repeat.Started(-1, mark.encode())
+            until(lambda: held.pid in started.look(marks=True))
+            with unittest.mock.patch.object(repeat.os, "kill", side_effect=PermissionError):
+                with self.assertRaises(repeat.Refused) as refused:
+                    started.end()
+            self.assertEqual(refused.exception.args, (2, f"could not end these processes: {held.pid}"))
+            with unittest.mock.patch.object(repeat, "processes", return_value={}):
+                with self.assertRaises(repeat.Refused) as refused:
+                    started.end()
+            self.assertEqual(refused.exception.args[0], 2)
+        finally:
+            held.kill()
+            held.wait()
 
     def stop(self, how, moment):
         """Stops a run at that moment, and says how it ended, what it said and what is left of it."""
@@ -344,9 +411,11 @@ class NothingStaysBehind(unittest.TestCase):
             started.pop(run.pid, None)
             if moment == "while it ends its programs":
                 os.kill(run.pid, signal.SIGTERM)
-                time.sleep(0.1)
+                # One that ends on TERM is gone, and those that ignore it are still there.
+                obeys = {pid for pid, said in started.items() if said.endswith("family.py bare")}
+                until(lambda: obeys - set(running()))
             os.kill(worker if how == "kill of the worker" else run.pid, getattr(signal, how, signal.SIGKILL))
-            said = run.communicate(timeout=60)[0]
+            said = run.communicate(timeout=WAIT)[0]
 
             def rest():
                 now = running()
@@ -354,7 +423,7 @@ class NothingStaysBehind(unittest.TestCase):
 
             if how == "SIGKILL":
                 # Nobody waits for the worker then, so its end is the event.
-                until(lambda: not rest(), 30)
+                until(lambda: not rest(), WAIT)
             return run.returncode, said, rest(), started
 
     def test_no_stop_leaves_a_program(self):
@@ -381,7 +450,7 @@ class TheSpec(unittest.TestCase):
             shutil.copy(MODELS / config, f"{folder}/run.cfg")
             return subprocess.run(
                 ["java", f"-Djava.io.tmpdir={folder}", "-cp", str(jar), "tlc2.TLC", "-config", "run.cfg", "RepeatStops.tla"],
-                cwd=folder, capture_output=True, text=True).stdout
+                cwd=folder, capture_output=True, text=True, timeout=300).stdout
 
     def test_the_rules_hold_and_each_step_that_keeps_them_is_needed(self):
         wanted = {

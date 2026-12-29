@@ -7,6 +7,7 @@ Skills for coding agents. Each is a folder of instructions and small scripts tha
 | [`new-project`](skills/new-project/SKILL.md) | Takes a new idea to a released project, one approved stage at a time, with its state machines checked in TLA+ and its core rules proved in Lean 4. A project that already has code can join. |
 | [`verify-code`](skills/verify-code/SKILL.md) | Checks code you already have against rules that must always hold, with TLA+, Lean 4 or a run of the real app. |
 | [`onboard`](skills/onboard/SKILL.md) | Writes a book about a repository that you read in the browser, with diagrams and real code, ask about while you read, and update when the code changes. |
+| [`repeat-tests`](skills/repeat-tests/SKILL.md) | Runs a test command many times on a busy computer beside a second copy of itself, fails when no test ran, and ends everything it started. |
 
 ## Install
 
@@ -14,12 +15,14 @@ Skills for coding agents. Each is a folder of instructions and small scripts tha
 npx skills add rojcarranza/skills --skill new-project -g
 npx skills add rojcarranza/skills --skill verify-code -g
 npx skills add rojcarranza/skills --skill onboard -g
+npx skills add rojcarranza/skills --skill repeat-tests -g
 ```
 
 Without `-g` it goes into the current project alone. Add `-a claude-code`, `-a codex`, `-a github-copilot`, `-a gemini-cli` or `-a opencode` to pick one agent.
 Then tell your agent about the idea, or type `/new-project` in Claude Code.
 For `verify-code`, ask your agent to verify some code, or type `/verify-code`.
 For `onboard`, ask for a book about the repository you are in, or type `/onboard`.
+For `repeat-tests`, ask your agent to repeat a test, or type `/repeat-tests`.
 
 ## new-project
 
@@ -150,6 +153,29 @@ Limits:
 - A passage counts as out of date when a line it names changes. A change elsewhere can make it wrong unseen, so the agent also reads which other files changed.
 - The Claude Code button works only for a project whose `origin` is on GitHub, on a computer where Claude Code is set up.
 - A first book costs many tokens. The agent stops and asks at 1 million.
+
+## repeat-tests
+
+A test that passes alone can fail on a busy computer, or beside another run of itself. One script repeats it under both:
+
+```bash
+python3 skills/repeat-tests/scripts/repeat.py --rounds 10 -- python3 -m unittest -v tests.test_bill
+```
+
+When other work keeps the processors less than half busy, it keeps the rest busy and runs a second copy in every round. Otherwise it adds no load, and runs the second copy until one round has counted with it.
+
+- A round counts only when tests ran and passed in each copy, and the tests of the two copies ran at the same time.
+- A run in which no test ran fails, also when the runner itself ends with 0.
+- Everything the command and the script started is ended after each round, and also when the script is stopped or killed.
+
+It needs Python 3.9 or newer, on Linux or macOS, and nothing else.
+
+Limits:
+
+- It reads the runner's output to see when tests start and how many ran. It knows unittest, pytest, cargo, Go, Node, Vitest, XCTest, Swift Testing and TAP. Jest and other runners need an option that says when their tests start.
+- The script runs as two processes, and each ends the programs when the other is killed. When both are killed at once, only its own load ends by itself.
+- A program is missed when it leaves the script's session, loses its parent within half a second of its start, and has no environment that can be read. macOS shows no environment for its own programs, such as `/bin/sleep`.
+- A command that never ends keeps the script waiting until you stop it.
 
 ## For Infinitary
 
