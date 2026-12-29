@@ -5,15 +5,17 @@ app, at work, on existing code, without planning documents and without Infinitar
 only when its check succeeded: no check passes by default.
 """
 
+import concurrent.futures
 import itertools
 import os
 import pathlib
 import shutil
 import signal
 import subprocess
+import tempfile
 import unittest
 
-from project import ENDS_THE_TABLE, ENV, ROOT, ROW_FORMS, SCRIPTS, Project, written
+from project import ENDS_THE_TABLE, ENV, ROOT, ROW_FORMS, SCRIPTS, Project, contents, written
 
 SKILL = ROOT / "skills" / "verify-code"
 CHECK = str(SKILL / "scripts" / "check.sh")
@@ -279,6 +281,97 @@ class EveryRunOfTheApp(Checked):
             code, said = project.run(CHECK, "R3")
         self.assertEqual(code, 1, said)
         self.assertIn("left no evidence", said)
+
+
+class TheCleanUp(Checked):
+    """Rule: whatever is a link on the way to the evidence, the check deletes, empties and changes nothing it leads to.
+
+    Intent: a review of the same fault in new-project's proofs.sh found that a linked proofs/evidence had this check
+    delete the folders of the same name outside the project.
+
+    Bounded: every mix of LEADS for proofs, EVIDENCE for proofs/evidence, and HELD each as itself or as a link.
+    """
+
+    LEADS = ("a folder", "a link inside the project", "a link out of the project")
+    EMPTY = ("a link to nothing", "missing")
+    EVIDENCE = (*LEADS, "a link to a link out of the project", *EMPTY)
+    # What an earlier run left: the folder of a run of the app, a log of its own, and the summary.
+    HELD = ("R3", "R3.log", "summary.md")
+
+    def judge(self, proofs, evidence, linked):
+        with Project(shop()) as project, tempfile.TemporaryDirectory(dir=project.path.parent) as temp:
+            outside, inside = pathlib.Path(temp), project.path / "src"
+            inside.mkdir()
+
+            def place(at, how, name):
+                """Makes `at` a folder or a link to one, as `how` says, and gives the folder that holds its files."""
+                folder = {"a folder": at, "a link inside the project": inside / name}.get(how, outside / name)
+                folder.mkdir(parents=True, exist_ok=True)
+                if how == "a link to a link out of the project":
+                    (outside / "between").symlink_to(folder)
+                    at.symlink_to(outside / "between")
+                elif how != "a folder":
+                    at.symlink_to(folder)
+                return folder
+
+            home = project.path / "proofs"
+            if proofs != "a folder":
+                moved = (inside if proofs == "a link inside the project" else outside) / "home"
+                home.rename(moved)
+                home.symlink_to(moved)
+                home = moved
+            if evidence == "a link to nothing":
+                (home / "evidence").symlink_to(outside / "nothing")
+            elif evidence != "missing":
+                holds = place(home / "evidence", evidence, "kept")
+                (holds / "notes.txt").write_text("notes of the owner")
+                for name, link in zip(self.HELD, linked):
+                    if name == "R3":
+                        folder = place(holds / name, "a link out of the project" if link else "a folder", name)
+                        (folder / "old.txt").write_text("seen last week")
+                    elif link:
+                        (outside / name).write_text(f"the text of {name}")
+                        (holds / name).symlink_to(outside / name)
+                    else:
+                        (holds / name).write_text(f"the text of {name}")
+            before = {folder: contents(folder) for folder in (project.path, outside)}
+            # Set empty, since GitHub's own runs give a summary file and the check then leaves its own alone.
+            code, said = project.run(CHECK, "R3", env={"GITHUB_STEP_SUMMARY": ""})
+            after = {folder: contents(folder) for folder in (project.path, outside)}
+
+        if proofs == "a link out of the project":
+            self.assertEqual((code, after), (2, before), said)
+            self.assertIn("proofs leads out of the project", said)
+            return
+        self.assertEqual(code, 0, said)
+        self.assertEqual("proofs/evidence was a link" in said, "link" in evidence, said)
+        own = (home / "evidence").relative_to(project.path)
+
+        def split(files):
+            """What is under the check's own evidence folder, and everything else."""
+            ours = {name: text for name, text in files.items() if pathlib.Path(name).is_relative_to(own)}
+            return ours, {name: text for name, text in files.items() if name not in ours}
+
+        made, others = split(after[project.path])
+        self.assertEqual((others, after[outside]), (split(before[project.path])[1], before[outside]), said)
+        # A folder keeps what no run of the check wrote, and what a run wrote is new.
+        kept = {"notes.txt"} if evidence == "a folder" else set()
+        self.assertEqual(set(made), {str(own / name) for name in {"R3/refund.txt", "R3.log", "summary.md"} | kept}, said)
+        self.assertEqual(made[str(own / "R3/refund.txt")], "asked 1001 of 1000, got 1000\n")
+        self.assertIn("The shop never pays back more than was paid.", made[str(own / "summary.md")])
+
+    def test_every_mix_of_links(self):
+        mixes = [
+            (proofs, evidence, linked)
+            for proofs, evidence, *linked in itertools.product(self.LEADS, self.EVIDENCE, *[(False, True)] * len(self.HELD))
+            if evidence not in self.EMPTY or not any(linked)
+        ]
+        self.assertEqual(len(mixes), 102)
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            runs = [(mix, pool.submit(self.judge, *mix)) for mix in mixes]
+            for mix, run in runs:
+                with self.subTest(mix):
+                    run.result()
 
 
 def touch(project):

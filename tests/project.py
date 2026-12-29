@@ -201,3 +201,12 @@ class Project:
             text=True,
         )
         return done.returncode, done.stdout + done.stderr
+
+
+def contents(folder):
+    """Each file and link under a folder but Git's own, with its text or where it leads."""
+    return {
+        str(path.relative_to(folder)): os.readlink(path) if path.is_symlink() else path.read_text()
+        for path in folder.rglob("*")
+        if path.relative_to(folder).parts[0] != ".git" and (path.is_symlink() or not path.is_dir())
+    }

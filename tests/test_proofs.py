@@ -14,7 +14,7 @@ import shutil
 import tempfile
 import unittest
 
-from project import CHECK, DRAFT, REFUSING_PORTS, SKILL, Project, documents, run_workflow
+from project import CHECK, DRAFT, REFUSING_PORTS, SKILL, Project, contents, documents, run_workflow
 
 STARTER = SKILL / "assets" / "proofs"
 SHOP = """#!/bin/sh
@@ -451,15 +451,6 @@ class TheJudgedCommit(unittest.TestCase):
             code, said = project.run("proofs.sh", "R2", env={"NEW_PROJECT_PLAN": "HEAD", "NEW_PROJECT_TOOLS": TOOLS})
         self.assertIn("the shipped code passes the replay", said)
         self.assertEqual(code, 0, said)
-
-
-def contents(folder):
-    """Each file and link under a folder but Git's own, with its text or where it leads."""
-    return {
-        str(path.relative_to(folder)): os.readlink(path) if path.is_symlink() else path.read_text()
-        for path in folder.rglob("*")
-        if path.relative_to(folder).parts[0] != ".git" and (path.is_symlink() or not path.is_dir())
-    }
 
 
 class TheCleanUp(unittest.TestCase):
