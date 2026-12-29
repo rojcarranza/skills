@@ -122,7 +122,7 @@ Each feature is one job that the reader does: what they want, the steps, and wha
 
 All means all. Take the list from the project itself: its help text and the code that reads the arguments. Its own scripts for build, test and lint count too, such as those in `package.json` or a `Makefile`.
 
-- The first passage says how many of them the chapter explains and how many there are, always in the form "31 of 31 commands", so a missing one shows. It also says where the list comes from. Name a command you leave out, with the reason.
+- The first passage says how many of them the chapter explains and how many there are, always in the form "31 of 31 commands", so a missing one shows. It also says where the list comes from. Its `data-src` holds the whole list with the line before it and the line after it, so a command added at either end makes the count out of date. Name a command you leave out, with the reason.
 - Then a table of all of them by group, then one passage for each group.
 - An option that every command shares is explained once, before the groups.
 - A project with no commands gets every page, button or endpoint that people use, in the same form and with the same count.

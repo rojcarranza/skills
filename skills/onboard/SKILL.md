@@ -37,7 +37,7 @@ In PowerShell on Windows, `sh` is not found, and `bash` is WSL's. Use the `sh` o
 5. **Try the steps** they said yes to.
 6. **Write each chapter** as `onboard-book/chapters/NN-name.html`, from `assets/chapter.html`.
 7. Run `book.sh build` after each chapter and mend what it refuses. Never change a claim only to get past it: read the code again.
-8. **Read it as the reader.** Take three claims from each chapter and hold them against the code. Count the commands and folders in the book against your lists, and see that each command says what it does, when to use it, an example and what you see. Mend each sentence that a junior could not follow without asking. If you can start a helper agent, give one the page alone and ask it to set the project up, use one feature, and name the file for two changes. Where it goes wrong, the chapter is unclear.
+8. **Read it as the reader.** Take three claims from each chapter and hold them against the code. Count the commands and folders in the book against your lists, and see that each command says what it does, when to use it, an example and what you see. Mend each sentence that a junior could not follow without asking. If you can start a helper agent, give one the page alone. It runs nothing: ask it which commands it would type to set the project up and to use one feature, and which file it would open for two changes. Where it goes wrong, the chapter is unclear.
 9. Open it as `references/asking.md` says, or give the path of `onboard-book/index.html`. Say what the book leaves out and which steps were not tried.
 
 ## Try the steps before you teach them
@@ -45,7 +45,7 @@ In PowerShell on Windows, `sh` is not found, and `bash` is WSL's. Use the `sh` o
 A junior cannot tell a broken step from their own mistake, so try the setup steps, the jobs and the commands first.
 
 - **List each command as you will type it**, in order, and say what it downloads or starts. Their yes covers that list alone. A command that is new or changed needs a new yes.
-- **Work in a copy.** Clone the last commit into a new temporary folder, and give every command an empty folder there as `HOME`. A tool that lives in the real home folder may need its own setting to be found, such as `RUSTUP_HOME`. Nothing runs in the reader's own project folder.
+- **Work in a copy.** Clone the last commit into a new temporary folder, and give every command an empty folder there as `HOME`. Point the other variables that lead to the reader's own files there too: `XDG_CONFIG_HOME` and its like, and on Windows `USERPROFILE`, `APPDATA` and `LOCALAPPDATA`. A tool that lives in the real home folder may need its own setting to be found, such as `RUSTUP_HOME`. Nothing runs in the reader's own project folder.
 - **Never install a program.** What the project itself downloads into the copy, such as its packages, is a step on the list. When a program is missing, its steps are not tried.
 - **Never run a command that deletes, sends, publishes, pays or signs in**, also with a yes to the list. The book explains it.
 - Stop every server you started, and remove the copy when the book is done.

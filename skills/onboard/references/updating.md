@@ -3,7 +3,7 @@
 An update rewrites the passages whose code changed and leaves every other chapter as it is, to the byte. Its `data-written` too: only a chapter you rewrite gets today's date, as `date +%F` prints it.
 
 1. Run `book.sh update`. It names each passage that is out of date and why, and says one of three things under `next`:
-   - **Nothing to rewrite.** Go to step 3 if the project gained something the reader should know. Otherwise say the book is current, and stop.
+   - **Nothing to rewrite.** Do step 3 all the same. When it finds nothing missing, say the book is current, and stop. Otherwise go on.
    - **Rewrite the passages below.** Go on.
    - **Rebuild the whole book**, because more than half of its passages are out of date. Tell the reader that and the reason, then write every chapter again as for a new book. Keep `onboard-book/` and its settings.
 2. Run `book.sh diff`. It shows the commits since the book was last current, every changed file by name, and the changes inside the files the book was written from. When it is long, read it file by file.
