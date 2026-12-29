@@ -67,6 +67,7 @@ Write `none` for a rule whose code does not exist yet, and name the code in the 
 
 Piece 1 is finished and names only rules that `proofs.sh` already accepts.
 Each other rule gets one open piece of its own, so a fix waits for one proof and no more.
+When `proofs.sh` refuses a rule that piece 1 names, also because a tool could not be fetched, move that rule to an open piece of its own. Piece 1 stays marked `[x]`.
 
 ## A spec the project already has
 
