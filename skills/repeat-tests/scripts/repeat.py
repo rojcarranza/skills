@@ -262,11 +262,14 @@ class Started:
         """Ends them all, and says how many were still there after the grace. Looks again after each signal, for
         what a program started before the signal reached it."""
         left = None
-        for number, wait in ((0, grace), (signal.SIGTERM, 2), (signal.SIGKILL, 5)):
+        for number, wait in ((0, grace), (signal.SIGTERM, 2), (signal.SIGKILL, 10)):
             until = time.monotonic() + wait
-            told = set()
+            told, last = set(), None
             while True:
                 ours = self.look(marks=True)
+                # A killed program can take seconds to be gone on a busy computer. Only one that never goes is given up.
+                if number == signal.SIGKILL and ours != last:
+                    until, last = time.monotonic() + wait, ours
                 if not ours:
                     return left or 0
                 if number:

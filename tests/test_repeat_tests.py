@@ -38,8 +38,8 @@ QUIET, BUSY = ("--busy-at", "101"), ("--busy-at", "0")
 
 # Every program below ends itself after this many seconds, whatever the script or the test does. It is longer than any
 # wait for the script to end them, so a program that ended by itself is never taken for one that was ended.
-LIFE = 120
-WAIT = 45
+LIFE = 180
+WAIT = 75
 # The most programs that one forking program below starts, in all.
 FORKS = 150
 
@@ -408,6 +408,31 @@ class NothingStaysBehind(unittest.TestCase):
             held.kill()
             held.wait()
 
+    def test_programs_that_take_long_to_end_are_waited_for(self):
+        """On a busy computer the killed programs ended one by one for longer than the script waited, and it left them."""
+        mark = f"REPEAT_TESTS_{uuid.uuid4().hex}"
+        code = f"import signal, time; signal.alarm({LIFE}); signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep({LIFE})"
+        held = [subprocess.Popen([sys.executable, "-c", code], env={**os.environ, mark: "1"}) for _ in range(3)]
+        kill, ends = os.kill, {}
+
+        def slow(pid, number):
+            """The kill reaches one program each 6 s, so the last is there for 18 s."""
+            if number == signal.SIGKILL:
+                now = time.monotonic()
+                if now >= ends.setdefault(pid, now + 6 * (len(ends) + 1)):
+                    kill(pid, number)
+
+        try:
+            started = repeat.Started(-1, mark.encode())
+            until(lambda: started.look(marks=True) >= {one.pid for one in held})
+            with unittest.mock.patch.object(repeat.os, "kill", side_effect=slow):
+                started.end()
+            self.assertEqual([one.wait(WAIT) for one in held], [-signal.SIGKILL] * 3)
+        finally:
+            for one in held:
+                one.kill()
+                one.wait()
+
     def stop(self, how, moment):
         """Stops a run at that moment, and says how it ended, what it said and what is left of it."""
         family = f"{sys.executable} {{}}/family.py all"
@@ -447,6 +472,12 @@ class NothingStaysBehind(unittest.TestCase):
     def every_moment(self, hows):
         """Bounded: each of these stops, with the exit code it gives, at each moment below, with two copies that each
         started the family above, under load."""
+        # A shell starts a background job, such as a check of proofs.sh, with SIGINT ignored. The script then ignores it
+        # too, as a program under nohup does, so the signals get their usual meaning back before it starts.
+        for number in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+            if signal.getsignal(number) == signal.SIG_IGN:
+                signal.signal(number, signal.SIG_DFL)
+                self.addCleanup(signal.signal, number, signal.SIG_IGN)
         moments = ("before the first command", "while tests run", "while it ends its programs")
         cases = list(itertools.product(hows, moments))
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
