@@ -13,6 +13,11 @@
     return node;
   };
   const short = (commit) => commit.slice(0, 7);
+  // At noon, or a day would show as the one before it west of Greenwich. Empty when the text is no day.
+  const day = (text) => {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(text || "") ? new Date(`${text}T12:00`) : NaN;
+    return isNaN(date) ? "" : date.toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" });
+  };
 
   // The folder beside the opened file, taken for the project: the book never stores where that is, so a copied book guesses wrong.
   const folder = location.protocol === "file:"
@@ -76,6 +81,11 @@
     const number = alone ? parseInt(location.pathname.split("/").pop(), 10) || "" : index + 1;
     chapter.prepend(make("div", { className: "number" }, `Chapter ${number}`));
   });
+  // A book from before the dates has none, and an update dates only the chapters it rewrites.
+  for (const chapter of chapters) {
+    const written = day(chapter.dataset.written);
+    chapter.querySelector("h1")?.after(make("p", { className: "when" }, written ? `Written ${written}` : "No date"));
+  }
   // The page is a still file and cannot know of newer code, so it names the commit it was checked against.
   const state = data.missing ? make("span", { className: "old" }, "Not checked against the code")
     : count ? make("span", { className: "old" }, count === 1 ? "1 passage out of date" : `${count} passages out of date`)
@@ -94,8 +104,10 @@
         make("a", { href: `#${chapter.id}` }, chapter.dataset.title || chapter.id),
         ...(stale ? [make("span", { className: "old" }, `${stale} out of date`)] : [])));
     }
-    let about = data.missing ? "Not checked against the code: the book's data did not load." : `Checked against the code as of ${data.date}, commit ${short(data.commit)}.`;
+    let about = data.missing ? "Not checked against the code: the book's data did not load." : `Checked against the code as of ${day(data.date)}, commit ${short(data.commit)}.`;
     if (data.edited) about += ` ${data.edited} changed ${data.edited === 1 ? "file is" : "files are"} not committed, so the book does not cover ${data.edited === 1 ? "it" : "them"}.`;
+    const generated = chapters.map((chapter) => chapter.dataset.written).filter(day).sort().pop();
+    about = `${generated ? `Last generated ${day(generated)}.` : "No date: this book is from before books kept one."} ${about}`;
     main.prepend(make("nav", { className: "contents", id: "contents" }, list, make("p", {}, about)));
   }
 

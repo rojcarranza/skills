@@ -6,7 +6,7 @@ Skills for coding agents. Each is a folder of instructions and small scripts tha
 |---|---|
 | [`new-project`](skills/new-project/SKILL.md) | Takes a new idea to a released project, one approved stage at a time, with its state machines checked in TLA+ and its core rules proved in Lean 4. A project that already has code can join. |
 | [`verify-code`](skills/verify-code/SKILL.md) | Checks code you already have against rules that must always hold, with TLA+, Lean 4 or a run of the real app. |
-| [`onboard`](skills/onboard/SKILL.md) | Writes a book about a repository that you read in the browser, with diagrams and real code, ask about while you read, and update when the code changes. |
+| [`onboard`](skills/onboard/SKILL.md) | Teaches you a project like a new joiner on the team: how to set it up, run it and use every feature and command, its folders and important files, and how it works. You read it in the browser, ask about it while you read, and update it when the code changes. |
 | [`repeat-tests`](skills/repeat-tests/SKILL.md) | Runs a test command many times on a busy computer beside a second copy of itself, fails when no test ran, and ends everything it started. |
 
 ## Install
@@ -21,7 +21,7 @@ npx skills add rojcarranza/skills --skill repeat-tests -g
 Without `-g` it goes into the current project alone. Add `-a claude-code`, `-a codex`, `-a github-copilot`, `-a gemini-cli` or `-a opencode` to pick one agent.
 Then tell your agent about the idea, or type `/new-project` in Claude Code.
 For `verify-code`, ask your agent to verify some code, or type `/verify-code`.
-For `onboard`, ask for a book about the repository you are in, or type `/onboard`.
+For `onboard`, ask to be taught the project you are in, or for a book about it, or type `/onboard`.
 For `repeat-tests`, ask your agent to repeat a test, or type `/repeat-tests`.
 
 ## new-project
@@ -136,8 +136,17 @@ flowchart LR
   C["The code changes"] -->|only the passages it touched| B
 ```
 
+| Part | Its chapters |
+|---|---|
+| Run it and use it | What it is, set it up and run it, use it step by step, every command |
+| Understand it | Folders and important files, the map, one request from start to end, features and their files, design choices, agents and prompts |
+| Work on it | Words to know, your first change |
+
+It is written for a junior: it explains tech words, says what you should see after each command, and gives a hint before an answer. A chapter is left out when the project has nothing for it.
+The agent first shows the chapters and the commands it wants to try. After your yes it tries them in a copy of the project and marks each step Tried or Not tried. It installs no program, and never runs a command that deletes, sends, publishes, pays or signs in.
+
 The book is `onboard-book/index.html`, with each chapter as a file of its own beside it. It opens on any computer, phone or tablet, with no server and no agent.
-Each passage links to the lines it was written from and says whether the code states it or the agent worked it out.
+Each passage links to the lines it was written from and says whether the code states it or the agent worked it out. The top says when the book was last generated, and each chapter when it was written.
 
 | To | Do |
 |---|---|
@@ -145,13 +154,13 @@ Each passage links to the lines it was written from and says whether the code st
 | Bring it up to date | Say "update the book". Only passages whose lines changed are rewritten. When that is more than half of them, the whole book is written again |
 
 `scripts/book.sh` fills quoted code from Git, so a quote is never typed by the agent, and refuses a chapter with a claim that names no lines.
-The book stays on your computer and out of Git, unless you say it goes in.
+The book stays on your computer, in the project's folder, and Git skips it. Say "commit the book" to put it in Git. `git clean -fdx` deletes a book that is not committed.
 
 It needs Git and a shell with awk. On Windows, an agent whose shell is PowerShell, such as Copilot in VS Code, starts the script with the `sh` of [Git for Windows](https://git-scm.com/downloads/win). The first book fetches [Mermaid](https://github.com/mermaid-js/mermaid) once (3.6 MB, a pinned version) into `~/.cache/onboard`.
 
 Limits:
 
-- The script checks that quotes and line numbers are right. It cannot tell whether an explanation is.
+- The script checks that quotes and line numbers are right. It cannot tell whether an explanation is, whether a step was really tried, or whether a folder or command is missing.
 - A passage counts as out of date when a line it names changes. A change elsewhere can make it wrong unseen, so the agent also reads which other files changed.
 - The Claude Code button works only for a project whose `origin` is on GitHub, on a computer where Claude Code is set up.
 - A first book costs many tokens. The agent stops and asks at 1 million.
