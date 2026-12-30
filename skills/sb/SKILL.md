@@ -28,7 +28,7 @@ A ticket can come as pasted text, a file, or a key you can read through a connec
 An idea or ticket can hold names, plans and faults that are not public. So, in this order:
 
 1. **Choose the folder.** The one the person names, else the one in the variable `SOUNDBOARD_DIR`, else `sb` in their home folder. It is outside every project on purpose: Git, a package, a cleanup or a deleted working copy never touches the page there, and one page can cover a ticket over several repositories. Only where you may not write there, use `.sb/` at the top of the repository.
-2. **Close it to Git.** Put a file `.gitignore` with one line, `*`, in the folder, unless it is there. When the folder is inside a Git repository, run `git check-ignore <folder>/sb-<ticket-id>.md`. If it does not print that path, stop and say so.
+2. **Close it to Git.** Unless the folder has one, put a file `.gitignore` in it. In a folder for such pages alone it holds one line, `*`. In a folder with other files it holds two, `sb-*.md` and `.gitignore`, because `*` would hide the team's own new files from Git. When the folder is inside a Git repository, run `git check-ignore <folder>/sb-<ticket-id>.md`. If it does not print that path, stop and say so.
 3. Only then write the page.
 
 - Never commit, post, upload or publish the page or words from it, and write nothing to Jira. The person shares it.
@@ -40,10 +40,10 @@ An idea or ticket can hold names, plans and faults that are not public. So, in t
 
 ## Write the page
 
-1. **Read** what they gave you, then the code it touches, until you can say how that works today and what the change would touch. When the change needs another repository, look for it beside this one, and ask for its folder when it is not there.
+1. **Read** what they gave you. When the folder already has a page of this change, go on with that page. Then read the code it touches, until you can say how that works today and what the change would touch. When the change needs another repository, look for it beside this one, and ask for its folder when it is not there.
 2. **Look up facts yourself.** Ask only for what a person must decide or confirm. When the code or a comment in it claims something about a system you cannot see, quote it and ask whether it still holds.
 3. **Ask the person** until nothing is unclear, as the next part says. Only then write the page. With nothing open, ask nothing. When they tell you to go on without their answers, put the open decisions under **Questions for the team** instead.
-4. **Fill in** `assets/template.md` as `sb-<ticket-id>.md` in that folder, with the ticket's key as Jira writes it. Without a key, use two to four plain words, such as `sb-retry-invoice-upload.md`, and say that the file can take the key later. `assets/example.md` is a filled page of a made-up ticket, for when you are not sure how a line should read.
+4. **Fill in** `assets/template.md` as `sb-<ticket-id>.md` in that folder, with the ticket's key as Jira writes it. Without a key, use two to four plain words, such as `sb-retry-invoice-upload.md`, and say that the file can take the key later. Look first whether that name is taken: a page is the only copy, so never write over the page of another change, and take another name. `assets/example.md` is a filled page of a made-up ticket, for when you are not sure how a line should read.
 5. **Cut it.** Above the line: at most 300 words, not counting the questions, the picture and the Testing table, and at most five questions. Below it: at most 450. Count them. State a fact once. Leave out a line that has nothing to say, but keep the order of the headings.
 6. **Check it as three readers.** A teammate can say yes or no, and answer each question, from what is above the line, without opening the code. A tester finds a test for each criterion. An agent finds, for each task, the file, the criterion and the test that shows it is done. No task needs a thing listed under Not checked, or a choice the page does not make: that is a question.
 7. **Say** where the page is, which questions wait for whom, and what you did not read. When questions are open, ask them to come back after the meeting and tell you here what the team said. Say that this is the only copy. When it had to go into `.sb/` in a temporary copy of the project, such as a worktree, hand the file over. Remove what your own test runs made, by its exact path, and nothing else. Then stop.
@@ -78,7 +78,7 @@ The line `---` cuts the page in two. **Above it is for people:** all that the te
 - **Core tasks:** in the order to build. Each says what it does, then its files, its criteria, what must come first and the tests that show it is done, only ones the agent can run: a test on a real system holds back its criterion, not the task. Mark a choice you made yourself *(proposed)*, and name an existing test that must change. When the change needs more than one repository, a task touches one of them and names it before its files, and the part that others call comes first.
 - **Testing:** each criterion has at least one test, and at least one test is a failure. A criterion that rests on a system outside this code also has a test on the real one, with the steps and who can run it.
 - **Notes:** risks, what is not in this ticket, and what you did not read or could not check.
-- **For the agent:** Status, one of `waiting for Q1`, `agreed`, `building T2` or `built`. With more than one repository, each one's folder and test command. How it works today, with `path:line`. Each decision with its reason, what was not chosen and its task, those the person made in your round too.
+- **For the agent:** Status, one of `waiting for Q1` while a question is open, `waiting for the yes` when none is, `agreed`, `building T2` or `built`. With more than one repository, each one's folder and test command. How it works today, with `path:line`. Each decision with its reason, what was not chosen and its task, those the person made in your round too.
 
 ## Fold answers in
 
@@ -89,12 +89,12 @@ An answer settles its own question and nothing else:
 1. Move the question below the line, as one decision: the answer, the role that gave it, the date, and the lines it changed, such as `Changed: T2, TC-4`. Ask who gave it when nobody says so. When no question is left, take the heading out too.
 2. Change every line the answer touches: criteria, picture, tasks, tests and decisions. Leave the others word for word. Keep every number, and give a new line the next one.
 3. What nobody could say in the meeting stays open, with who would know. A comment that answers nothing becomes a question.
-4. The result of a test that a person ran goes into Result, and its criterion is ticked when all its tests have passed.
-5. Say what changed, and whether the page is ready to agree. A page that was agreed goes back to `waiting for Q4` when a criterion, a task or a decision changes.
+4. The result of a test that a person ran goes into Result, and its criterion is ticked when all its tests have passed. Correct the counts in Status.
+5. Say what changed, and whether the page is ready to agree. Status stays `waiting for Q4` while a question is open. With none open it becomes `waiting for the yes`, on an agreed page only when a criterion, a task or a decision changed.
 
 ## Mark it agreed
 
-Only when the person says so, and no question that blocks a task is open.
+Only when the person says so, and no question is open.
 Set Status to `agreed`, and **Agreed** to the roles that agreed, who told you, and the date. Take out the *(proposed)* marks, name to them each line you added since they last read the page, and check that nothing is left open or empty.
 Then give them the words that start the build: `/sb build sb-<ticket-id>`, or, when roj loaded this skill, `/roj use sb to build sb-<ticket-id>`.
 

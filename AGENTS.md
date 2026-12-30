@@ -58,7 +58,7 @@ A change to the words of a skill or command is done when `python3 evals/run.py` 
 - The `onboard` cases check that a wish for a book or a new joiner's request starts it, that it shows its chapters and the commands it wants to try and waits for a yes, and that a plain question does not start it.
 - `every-command-explained` builds two chapters for a program with three commands while nobody can answer. It checks that each command has an example, that the count is there and that no step says it was tried. It does not check that an explanation is right, and no case gives the yes and tries the steps.
 - Each `sb` case is one message, with what came before told in it or written on a page of the fixture. So no case shows a whole conversation, or the page in the home folder.
-- `answers-become-a-private-page` names a folder inside a repository, because a file grader does not see the home folder. It checks that the page is closed to Git, not that a page could still be added by force.
+- `answers-become-a-private-page` names a folder inside a repository, because a file grader does not see the home folder. It checks that the page is closed to Git and that the team's own files there are not. No case sees `.gitignore` with `*`, which belongs in a folder for pages alone.
 - `agreed-page-is-built` checks that the page agrees with the tests that ran, not that the code is good.
 - The `/firstmate` case checks only that the command starts, not that it waits for a yes before it sends.
 - The joining case checks that the agent reads the joining page, writes the day and the finished first piece, and lets the waiting fix go on. It does not check that a rule or a path is the right one.
