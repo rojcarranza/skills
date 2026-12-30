@@ -35,7 +35,7 @@ Never change what was agreed to fit what you built. Decide everything else yours
 
 1. Run every test in the table once more on the final code, and correct Result and the ticks.
 2. Read the whole change since the commit you started from. Every decision is followed, nothing that Notes put outside this ticket is built, what must keep working still works, and every other change has a finding.
-3. Read the page once more. Each line with `Met` has its box ticked, and no other has. Set Status to what you count there: `built: <n> of <m> criteria met, <n> wait for a person`. While a question is open, write `waiting for Q4` in place of `built`. Say done only when every task and criterion is ticked.
+3. Read the page once more. Each criterion with `Met` has its box ticked, and no other criterion has. Set Status to what you count there: `built: <n> of <m> criteria met, <n> wait for a person`. While a question is open, write `waiting for Q4` in place of `built`. Say done only when every task and criterion is ticked.
 4. Tell the person what is met, what is not and why, and each finding that needs them. The page and your words must agree.
 5. Commit only when they or the project's instructions ask for it.
 

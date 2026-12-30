@@ -89,7 +89,7 @@ An answer settles its own question and nothing else:
 1. Move the question below the line, as one decision: the answer, the role that gave it, the date, what in the code it overrules, and the lines it changed, such as `Changed: T2, TC-4`. Ask who gave it when nobody says so. When no question is left, take the heading out too.
 2. Change every line the answer touches: criteria, picture, tasks, tests and decisions. Leave the others word for word. Keep every number, and give a new line the next one.
 3. What nobody could say in the meeting stays open, with who would know. A comment that answers nothing becomes a question.
-4. The result of a test that a person ran goes into Result, and its criterion is ticked when all its tests have passed. Correct the counts in Status.
+4. The result of a test that a person ran goes into Result. When all tests of its criterion have passed, tick the criterion and end its line with `Met: <the tests>`, in place of `Passed here` and `Not yet`. Correct the counts in Status.
 5. Say what changed, and whether the page is ready to agree. Status stays `waiting for Q4` while a question is open. With none open it becomes `waiting for the yes`, on an agreed page only when a criterion, a task or a decision changed.
 
 ## Mark it agreed
