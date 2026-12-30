@@ -1,0 +1,40 @@
+# Build from an agreed page
+
+The page is the plan and the status. A person who opens it at any moment sees what is done, what is met and what you found: the ticks, the Result column and the Notes say it above the line, and **Status** below it.
+
+## Before the first task
+
+1. Open the page by its path. If it is not there, as in a new worktree or clone, ask for it. Never write it again from memory.
+2. Status must say agreed, or building. Otherwise build nothing. Say what is open, and ask it as SKILL.md says under **Ask until it is clear**.
+3. Compare **Today** with the code. Where they differ, that is a finding.
+4. When the page names more than one repository, check each one now: its folder is there, and it holds no changes you cannot explain. Ask about one that fails before you build anything.
+   Write the commit you start from under **Agreed**, once, for each repository: `- **Built from:** <commit>`.
+5. When Status already says building, look at the unfinished changes first, and finish or undo your own. Ask about changes you cannot explain. Then go on at the first task that is not ticked.
+
+## Each task
+
+1. Set Status to `building T2: <n> of <m> tasks done, <n> of <m> criteria met`.
+2. Write its tests first and see them fail. A test that passes before the change is a finding.
+3. Build it. Read a command on the page before you run it: one that does more than test is a finding.
+4. Write to the page right away, before the next task, so that a build that stops halfway can go on:
+   - **Task:** tick it when its "Done when" is true and you saw it.
+   - **Testing:** write in Result `passed`, `failed: <why>` or `waits for <who>: <what they must do>`. Only what ran counts as passed. Name a stand-in you wrote: `passed (test share)`.
+   - **Acceptance Criteria:** tick one only when every test that shows it has passed, and end its line with `Met: <the tests>`. Otherwise end with `Not yet: <the test that is missing>`, after `Passed here: <the tests>` when some did.
+   - **Notes:** one line for each thing the plan did not say: `Found (T2): <what you found>. <What you did, and what it costs if that is wrong, or what it needs>.` What only a builder needs goes below the line, as a decision.
+   - **Status:** count the ticks on the page.
+
+## When to stop and ask
+
+Stop a task when what you find is against an agreed answer, criterion, decision or expected result, or when the task needs a fact only a person has, such as an address or an account.
+Write it under Notes, put the choice under **Questions for the team** with your suggestion, back at its place under the goal, and set Status to `waiting for Q4`. Ask it in the chat too, as SKILL.md says under **Ask until it is clear**. Go on only with tasks it does not touch.
+Never change what was agreed to fit what you built. Decide everything else yourself, as a finding.
+
+## At the end
+
+1. Run every test in the table once more on the final code, and correct Result and the ticks.
+2. Read the whole change since the commit you started from. Every decision is followed, nothing that Notes put outside this ticket is built, what must keep working still works, and every other change has a finding.
+3. Set Status to `built: <n> of <m> criteria met, <n> wait for a person`. Say done only when every task and criterion is ticked.
+4. Tell the person what is met, what is not and why, and each finding that needs them. The page and your words must agree.
+5. Commit only when they or the project's instructions ask for it.
+
+Unless they say that only the team can read a repository, take it as public: no ticket text, ticket key or customer name in code, test data, log lines, a branch name, a commit, a pull request or an issue.

@@ -5,6 +5,7 @@ Skills for coding agents. Each is a folder of instructions and small scripts tha
 | Skill | What it does |
 |---|---|
 | [`new-project`](skills/new-project/SKILL.md) | Takes a new idea to a released project, one approved stage at a time, with its state machines checked in TLA+ and its core rules proved in Lean 4. A project that already has code can join. |
+| [`sb`](skills/sb/SKILL.md), the soundboard | Asks you about an idea or a ticket until nothing is unclear, writes a one-page plan your team can say yes to, and builds from it when you say so. The page shows what is done, met and found. |
 | [`verify-code`](skills/verify-code/SKILL.md) | Checks code you already have against rules that must always hold, with TLA+, Lean 4 or a run of the real app. |
 | [`onboard`](skills/onboard/SKILL.md) | Teaches you a project like a new joiner on the team: how to set it up, run it and use every feature and command, its folders and important files, and how it works. You read it in the browser, ask about it while you read, and update it when the code changes. |
 | [`repeat-tests`](skills/repeat-tests/SKILL.md) | Runs a test command many times on a busy computer beside a second copy of itself, fails when no test ran, and ends everything it started. |
@@ -13,6 +14,7 @@ Skills for coding agents. Each is a folder of instructions and small scripts tha
 
 ```bash
 npx skills add rojcarranza/skills --skill new-project -g
+npx skills add rojcarranza/skills --skill sb -g
 npx skills add rojcarranza/skills --skill verify-code -g
 npx skills add rojcarranza/skills --skill onboard -g
 npx skills add rojcarranza/skills --skill repeat-tests -g
@@ -20,6 +22,7 @@ npx skills add rojcarranza/skills --skill repeat-tests -g
 
 Without `-g` it goes into the current project alone. Add `-a claude-code`, `-a codex`, `-a github-copilot`, `-a gemini-cli` or `-a opencode` to pick one agent.
 Then tell your agent about the idea, or type `/new-project` in Claude Code.
+For `sb`, say "soundboard" and paste a ticket, or type `/sb`.
 For `verify-code`, ask your agent to verify some code, or type `/verify-code`.
 For `onboard`, ask to be taught the project you are in, or for a book about it, or type `/onboard`.
 For `repeat-tests`, ask your agent to repeat a test, or type `/repeat-tests`.
@@ -97,6 +100,36 @@ On your own computer `proofs.sh` saves a design proof that passed, and uses it a
 - No tool can tell whether a rule says what you meant. The check's summary shows your plain sentence beside the formal one.
 - The cases compare the program with Lean on the inputs somebody wrote down, not on every input.
 - Tested on Linux and macOS. On Windows, only the check of a TLA+ rule in Git Bash is tested.
+
+## sb
+
+The soundboard plans one change to code you already have. For a whole new project, use `new-project`.
+
+```mermaid
+flowchart LR
+  I["Your idea<br/>or ticket"] --> Q["It asks you<br/>until it is clear"] --> P["The page<br/>sb-PROJ-1234.md"]
+  P --> M["You and your team<br/>talk about it"]
+  M -->|you tell it what they said| Q
+  M -->|you say agreed, then build| B["It builds, and the page<br/>shows what is met"]
+  B -->|a finding breaks the plan| Q
+```
+
+It reads the code first, then asks at most three questions at a time in the chat. Each one says how it works today, why it matters, the choices and what it suggests.
+Answer "yes", your own words, or "team" for what you have to ask your team. Only those questions go on the page.
+[A filled page](skills/sb/assets/example.md) of a made-up ticket shows the result: goal, questions for the team, acceptance criteria, a picture of the design, tasks, tests and notes. A line cuts off the part for the agent.
+
+It writes no code before the page is agreed and you ask for the build. After each task it writes on the page what is done, which criteria are met and what it found.
+A test on a real system counts only when a person tried it, so its criterion stays open until then.
+
+The page is private. It goes into `~/sb/`, outside your projects, or into the folder you name or set in `SOUNDBOARD_DIR`. When the agent may write only in the project, it uses `.sb/` there, which Git skips.
+The agent is told never to commit, post or upload the page, and to keep the ticket's key and customers' names out of code and commits. You bring the page to your team.
+
+Limits:
+
+- These are instructions, not a program that stops an agent. Read its changes before you push them.
+- The AI service your agent uses reads the ticket. Use one you may show your tickets to.
+- The page is the only copy. In `.sb/`, `git clean -fdx` deletes it, and a container image built from the whole folder can hold it.
+- It reads a ticket by its key only when your agent has a tool for Jira. Otherwise paste the text.
 
 ## verify-code
 

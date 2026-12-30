@@ -123,7 +123,7 @@ class TheSkill(unittest.TestCase):
 
     def test_no_command_is_installed_as_a_skill(self):
         """Intent: /firstmate is a Claude Code command, so no other agent installs it as a skill."""
-        self.assertEqual(sorted(p.parent.name for p in ROOT.rglob("SKILL.md")), ["new-project", "onboard", "repeat-tests", "verify-code"])
+        self.assertEqual(sorted(p.parent.name for p in ROOT.rglob("SKILL.md")), ["new-project", "onboard", "repeat-tests", "sb", "verify-code"])
 
 
 class TheCommand(unittest.TestCase):

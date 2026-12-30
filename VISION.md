@@ -4,7 +4,7 @@ Status: approved 2026-12-27
 Size: small
 Joined: 2026-12-27
 
-Skills that any coding agent can install: `new-project` plans a project and proves its rules before it calls a piece done, `verify-code` checks rules in code that already exists, `onboard` writes a book about a repository that you can question, and `repeat-tests` repeats a test on a busy computer beside a second copy of itself.
+Skills that any coding agent can install: `new-project` plans a project and proves its rules before it calls a piece done, `sb` plans one change with you and your team before it builds it, `verify-code` checks rules in code that already exists, `onboard` writes a book about a repository that you can question, and `repeat-tests` repeats a test on a busy computer beside a second copy of itself.
 
 ## Done when
 

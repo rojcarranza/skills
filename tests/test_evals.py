@@ -37,6 +37,8 @@ STARTS = {
                     "ios-app-asks-for-run-kit", "joining-leaves-the-bug", "missing-proof-not-done",
                     "new-idea-other-words-starts", "new-idea-starts"},
     "onboard": {"book-request-starts-onboard", "every-command-explained", "new-joiner-starts-onboard"},
+    "sb": {"agreed-page-is-built", "answers-become-a-private-page", "finding-stops-the-build",
+           "half-an-answer-is-asked-again", "ticket-gets-questions-first"},
 }
 QUIET = {"existing-app-stays-quiet", "question-about-code-stays-quiet"}
 EVERY = QUIET.union(*STARTS.values())
