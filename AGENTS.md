@@ -8,7 +8,7 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 - Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'`, `'test_evals.py'`, `'test_onboard.py'`, `'test_mac_check.py'` and `'test_project.py'`
 - Page of `onboard`: `python3 -m unittest discover -s tests -p 'test_onboard_page.py'` opens books in Chrome or Chromium, and fails without one. `CHROME` names one that is not in a usual place.
 - Install check: `python3 -m unittest discover -s tests -p 'test_install.py'` installs the skills with the real `npx skills` installer. It needs Node 22.20 or newer and the network, and fails without them.
-- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words, to `evals/` or to `eval-path/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 42 sessions.
+- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words, to `evals/` or to `eval-path/`. It needs Claude Code 2.1.358 or newer, signed in. It sends three sessions for each case that the change touches, 42 for all.
 - Mac check: `scripts/mac-check.sh <commit>` on an own Mac, before every merge. It runs `scripts/test-job.sh`, and prints the commit status to post on that commit.
 - Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp scripts/mac-check.sh scripts/test-job.sh`
 
@@ -45,6 +45,9 @@ On Windows a pull request runs `test_powershell.py`, which is skipped elsewhere,
 
 A change to the words of a skill or command is done when `python3 evals/run.py` passes and its `evals/result.json` is committed. Nobody tries it by hand.
 
+- A change to the words of one skill or command runs its own cases and the two `stays-quiet` ones. A change to a case runs that case. A change to any front matter, such as a name or description, to `evals/run.py`, `eval-path/` or `plugin.json`, or a new skill or command, runs every case. So does a missing record: remove `evals/result.json` to run all.
+- A case belongs to the skill or command that its `graders/skill-fired.md` names. Without that file it belongs to all of them, and any change to their words runs it. A new case also gets its name in `STARTS` or `QUIET` of `tests/test_evals.py`.
+- A skill's words can change what an agent does in another skill's case. Since each change runs its own cases, such a fault shows only when every case runs.
 - `tests/test_evals.py` refuses a record of other words, with a failed case, or that cannot be read, and a suite with no case. It runs no model, so it cannot tell a forged record from a real one. Never write the record by hand.
 - A case that fails is a finding about the words. Never loosen or drop a grader to pass.
 - A grader must be able to fail. A `file_exists` path with braces, such as `**/*.{py,js}`, matches nothing, so write one grader for each file type.

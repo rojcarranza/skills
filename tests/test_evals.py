@@ -1,7 +1,8 @@
 """The record of the agent runs in evals/: what it takes for the free check to accept it.
 
 Intent: a change to the words of a skill or command is proved with real runs, so a pull request whose record
-is stale, shows a failed case or cannot be read is refused.
+is stale, shows a failed case or cannot be read is refused. To save sessions, the owner asked that a change to one
+skill runs only its own cases and those that check that the skills stay quiet, and a new name or description every case.
 """
 
 import importlib.util
@@ -10,6 +11,7 @@ import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -28,6 +30,36 @@ RESULT = {
 }
 
 
+# The skill or command that each case expects to start, and the cases that expect none to.
+STARTS = {
+    "firstmate": {"ask-first-mate-starts-command"},
+    "new-project": {"design-answers-five-questions", "early-code-refused", "existing-project-joins",
+                    "ios-app-asks-for-run-kit", "joining-leaves-the-bug", "missing-proof-not-done",
+                    "new-idea-other-words-starts", "new-idea-starts"},
+    "onboard": {"book-request-starts-onboard", "every-command-explained", "new-joiner-starts-onboard"},
+}
+QUIET = {"existing-app-stays-quiet", "question-about-code-stays-quiet"}
+EVERY = QUIET.union(*STARTS.values())
+
+# claude plugin eval without a model: it notes the case it was asked for, and each run of it passes.
+STAND_IN = """\
+import json, pathlib, sys
+said = sys.argv[1:]
+root, out = pathlib.Path(said[2]), pathlib.Path(said[said.index("--output-dir") + 1])
+asked = said[said.index("--case") + 1] if "--case" in said else None
+with open(root / "asked", "a") as notes:
+    notes.write(f"{asked}\\n")
+out.mkdir(parents=True)
+(out / "trace.jsonl").write_text("{}\\n")
+ran = {"passed": True, "error": None, "tracePath": str(out / "trace.jsonl")}
+names = [asked] if asked else [p.name for p in (root / "evals").iterdir() if (p / "prompt.md").is_file()]
+arms = {"with": [ran] * int(said[said.index("--runs") + 1])}
+(out / "aggregate-result.json").write_text(json.dumps({
+    "claudeVersion": "2.1.358", "partial": False, "suite": {"modelOverride": said[said.index("--model") + 1]},
+    "cases": [{"name": name, "arms": arms} for name in names]}))
+"""
+
+
 def record(root, result, ran_with=None, said="Stage 1 Idea", traces=None):
     """run.record(), with a trace for each run in which the shell answered with `said`."""
     with tempfile.TemporaryDirectory() as temp:
@@ -37,13 +69,11 @@ def record(root, result, ran_with=None, said="Stage 1 Idea", traces=None):
         files = [pathlib.Path(temp) / f"run-{number}.jsonl" for number in range(traces)]
         for file in files:
             file.write_text(json.dumps({"message": {"content": [block]}}) + "\n")
-        return run.record(root, result, ran_with or run.words_hash(root), files)
+        return run.record(root, result, ran_with or run.words_hashes(root), files)
 
 
 class TheCommittedRecord(unittest.TestCase):
     def test_it_shows_every_case_passing_with_these_words(self):
-        # run.refusals() looks at each case there is, so with none it finds nothing to refuse.
-        self.assertNotEqual(run.cases(ROOT), [], "evals/ holds no case, so its record shows nothing")
         self.assertEqual(run.refusals(ROOT), [], "run python3 evals/run.py and commit evals/result.json")
 
 
@@ -71,33 +101,99 @@ class TheCheck(unittest.TestCase):
     def test_it_accepts_a_record_of_these_words(self):
         self.assertEqual(run.refusals(self.root), [])
 
-    def test_any_change_to_the_words_or_cases_is_refused(self):
-        stale = ["the skill words, commands or cases changed since the runs"]
-        covered = [p for p in self.root.rglob("*") if p.is_file() and p.name != "result.json"
-                   and (p.suffix == ".md" or p.relative_to(self.root).parts[0] in ("evals", "eval-path", ".claude-plugin"))]
+    def refused(self):
+        """The cases whose words changed since their runs. Any other refusal fails the test."""
+        said = [line.removesuffix(" has not run since its words changed") for line in run.refusals(self.root)]
+        return {line.removeprefix("case ") for line in said}
+
+    def asks_for(self, path):
+        """The cases a change to a file asks for, a change that leaves the front matter as it was."""
+        kind, name = path.parts[:2]
+        if kind == "evals" and name != "run.py":
+            return {name}
+        if kind in ("skills", "commands"):
+            return QUIET | STARTS.get(path.stem if kind == "commands" else name, set())
+        return EVERY
+
+    def test_the_cases_are_those_named_here(self):
+        self.assertEqual(set(run.cases(ROOT)), EVERY)
+
+    def test_a_change_asks_for_the_cases_it_can_touch(self):
+        covered = {p.relative_to(self.root) for p in self.root.rglob("*") if p.is_file() and p.name != "result.json"}
+        covered = {p for p in covered if p.suffix == ".md" or p.parts[0] in ("evals", "eval-path", ".claude-plugin")}
         for expected in ("skills/new-project/SKILL.md", "skills/verify-code/SKILL.md", "commands/firstmate.md",
                          "evals/run.py", "evals/early-code-refused/fixture.sh", "eval-path/mktemp",
                          ".claude-plugin/plugin.json"):
-            self.assertIn(self.root / expected, covered)
-        for file in covered:
+            self.assertIn(pathlib.Path(expected), covered)
+        for path in covered:
+            file = self.root / path
             held = file.read_bytes()
-            for change in (lambda: file.write_bytes(held + b"x"), file.unlink, lambda: file.rename(f"{file}.old.md")):
+            described = path.name == "SKILL.md" or path.parts[0] == "commands"
+            file.write_bytes(held + b"x")
+            self.assertEqual(self.refused(), self.asks_for(path), path)
+            for change in (file.unlink, lambda: file.rename(f"{file}.old.md")):
                 change()
-                self.assertEqual(run.refusals(self.root)[:1], stale, file.relative_to(self.root))
+                # What the skill or command is called and says of itself went with the file. Without its grader, a
+                # case no longer says which skill it expects, but is still the one case that changed.
+                self.assertEqual(self.refused(), EVERY if described else self.asks_for(path), path)
                 pathlib.Path(f"{file}.old.md").unlink(missing_ok=True)
                 file.write_bytes(held)
-        for added in ("skills/new-project/references/7-more.md", "commands/more.md",
-                      "evals/early-code-refused/graders/more.md"):
+            if described:
+                for word in (b"name: ", b"description: "):
+                    if word in held:
+                        file.write_bytes(held.replace(word, word + b"x", 1))
+                        self.assertEqual(self.refused(), EVERY, (path, word))
+                file.write_bytes(held.replace(b"---", b"***", 1))
+                self.assertEqual(self.refused(), EVERY, f"{path} with front matter that cannot be read")
+                file.write_bytes(held)
+        for added, asked in (("skills/new-project/references/7-more.md", QUIET | STARTS["new-project"]),
+                             ("skills/more/SKILL.md", EVERY), ("skills/more.md", EVERY), ("commands/more.md", EVERY),
+                             ("evals/early-code-refused/graders/more.md", {"early-code-refused"})):
+            (self.root / added).parent.mkdir(exist_ok=True)
             (self.root / added).write_text("More.\n")
-            self.assertEqual(run.refusals(self.root), stale, added)
+            self.assertEqual(self.refused(), asked, added)
             (self.root / added).unlink()
+
+    def test_no_case_is_refused(self):
+        for name in run.cases(self.root):
+            shutil.rmtree(self.root / "evals" / name)
+        self.assertEqual(run.refusals(self.root), ["evals/ holds no case, so its record shows nothing"])
+
+    def runs(self):
+        """What python3 evals/run.py asks of claude in this copy, one line for each time it starts it."""
+        folder = self.root / "bin"
+        folder.mkdir(exist_ok=True)
+        (folder / "claude").write_text(f"#!{sys.executable}\n{STAND_IN}")
+        (folder / "claude").chmod(0o755)
+        env = {**os.environ, "HOME": str(self.root), "PATH": f"{folder}{os.pathsep}{os.environ['PATH']}"}
+        (self.root / "asked").write_text("")
+        done = subprocess.run([sys.executable, "-B", "evals/run.py"], cwd=self.root, env=env, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return (self.root / "asked").read_text().split()
+
+    def test_the_command_runs_those_cases_alone(self):
+        self.assertEqual(self.runs(), [])
+        page = self.root / "skills" / "onboard" / "SKILL.md"
+        page.write_text(page.read_text() + "More.\n")
+        failed = json.loads(json.dumps(self.record))
+        failed["cases"]["new-idea-starts"]["passes"] = 2
+        self.save(failed)
+        asked = self.runs()
+        self.assertEqual((len(asked), set(asked)), (6, QUIET | STARTS["onboard"] | {"new-idea-starts"}))
+        self.assertEqual(run.refusals(self.root), [])
+        page.write_text(page.read_text().replace("description: ", "description: Now ", 1))
+        self.assertEqual(self.runs(), ["None"])
+        self.assertEqual(run.refusals(self.root), [])
+        (self.root / "evals" / "result.json").unlink()
+        self.assertEqual(self.runs(), ["None"])
+        self.assertEqual(run.refusals(self.root), [])
 
     def test_a_case_that_did_not_pass_every_run_is_refused(self):
         for name in run.cases(self.root):
             for passes in range(run.RUNS + 2):
                 for runs in range(run.RUNS + 2):
                     record = json.loads(json.dumps(self.record))
-                    record["cases"][name] = {"passes": passes, "runs": runs}
+                    record["cases"][name].update(passes=passes, runs=runs)
                     self.save(record)
                     self.assertEqual(not run.refusals(self.root), passes == runs == run.RUNS, (name, passes, runs))
             del record["cases"][name]
@@ -107,8 +203,10 @@ class TheCheck(unittest.TestCase):
     def test_a_record_it_cannot_read_is_refused(self):
         file = self.root / "evals" / "result.json"
         unreadable = ["", "{", "[]", "null", json.dumps({**self.record, "cases": None})]
-        unreadable += [json.dumps({k: v for k, v in self.record.items() if k != key}) for key in ("hash", "cases")]
-        unreadable.append(json.dumps({**self.record, "cases": {name: {} for name in self.record["cases"]}}))
+        unreadable.append("{}")
+        for key in (None, "hash", "passes", "runs"):
+            cases = {name: {k: v for k, v in case.items() if key and k != key} for name, case in self.record["cases"].items()}
+            unreadable.append(json.dumps({"cases": cases}))
         for text in unreadable:
             file.write_text(text)
             self.assertIn("cannot be read", "".join(run.refusals(self.root)), text[:60])
@@ -156,8 +254,8 @@ class TheRecord(unittest.TestCase):
         first["arms"]["with"][0]["passed"] = False
         second["arms"]["with"][0]["error"] = "timed out"
         cases = record(ROOT, result)["cases"]
-        self.assertEqual(cases[first["name"]], {"passes": 0, "runs": 1})
-        self.assertEqual(cases[second["name"]], {"passes": 0, "runs": 1})
+        for case in (first, second):
+            self.assertEqual((cases[case["name"]]["passes"], cases[case["name"]]["runs"]), (0, 1))
 
     def test_a_run_that_stopped_early_is_not_recorded(self):
         with self.assertRaisesRegex(SystemExit, "stopped early"):
@@ -165,7 +263,7 @@ class TheRecord(unittest.TestCase):
 
     def test_words_changed_during_the_runs_are_not_recorded(self):
         with self.assertRaisesRegex(SystemExit, "changed during the runs"):
-            record(ROOT, RESULT, ran_with="0" * 64)
+            record(ROOT, RESULT, ran_with={"early-code-refused": "0" * 64})
 
     def test_runs_without_a_trace_or_a_shell_are_not_recorded(self):
         with self.assertRaisesRegex(SystemExit, "left no trace"):

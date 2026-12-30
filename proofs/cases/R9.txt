@@ -1,105 +1,105 @@
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}}
-starts refuses | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}, "refuses": {"passes": 3, "runs": 3}}}
-refuses starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}, "refuses": {"passes": 3, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}, "model": "claude-sonnet-5-6", "claudeVersion": "2.1.358"}
-starts refuses | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}}
-refuses starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}}
-starts refuses | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}, "refuses": {"passes": 2, "runs": 3}}}
-starts refuses | {"hash": "<words>", "cases": {"starts": {"passes": 0, "runs": 0}, "refuses": {"passes": 3, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {}}
-Starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}}
-start | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}, "gone": {"passes": 0, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}, "gone": {}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}, "gone": null}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}, "gone": [3, 3]}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}, "gone": {"passes": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}, "gone": {"runs": 3}}}
-(none) | {"hash": "<words>", "cases": {}}
-(none) | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}}
+starts refuses | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}, "refuses": {"hash": "<words of refuses>", "passes": 3, "runs": 3}}}
+refuses starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}, "refuses": {"hash": "<words of refuses>", "passes": 3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}, "model": "claude-sonnet-5-6", "claudeVersion": "2.1.358"}
+starts refuses | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}}
+refuses starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}}
+starts refuses | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}, "refuses": {"hash": "<words of refuses>", "passes": 2, "runs": 3}}}
+starts refuses | {"cases": {"starts": {"hash": "<words of starts>", "passes": 0, "runs": 0}, "refuses": {"hash": "<words of refuses>", "passes": 3, "runs": 3}}}
+starts | {"cases": {}}
+Starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}}
+start | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}, "gone": {"hash": "<words of gone>", "passes": 0, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}, "gone": {"hash": "<words of gone>"}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}, "gone": null}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}, "gone": [3, 3]}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}, "gone": {"hash": "<words of gone>", "passes": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}, "gone": {"hash": "<words of gone>", "runs": 3}}}
+(none) | {"cases": {}}
+(none) | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}}
 (none) | (no file)
 (none) | {}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 0, "runs": 0}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 0, "runs": 1}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 0, "runs": 2}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 0, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 0, "runs": 4}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 1, "runs": 0}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 1, "runs": 1}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 1, "runs": 2}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 1, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 1, "runs": 4}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 2, "runs": 0}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 2, "runs": 1}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 2, "runs": 2}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 2, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 2, "runs": 4}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 0}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 1}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 2}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 4}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 4, "runs": 0}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 4, "runs": 1}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 4, "runs": 2}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 4, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 4, "runs": 4}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3.0, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3.0}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 300e-2, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 300e-2}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 0.3e1, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 0.3e1}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3.5, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3.5}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 30, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 30}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": -3, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": -3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": -0, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": -0}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 1000000000000000000000, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 1000000000000000000000}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": "3", "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": "3"}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": null, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": null}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": true, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": true}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": [3], "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": [3]}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": {}, "runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": {}}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": null, "runs": null}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": "3", "runs": "3"}}}
-starts | {"hash": "<words>", "cases": {"starts": {}}}
-starts | {"hash": "<words>", "cases": {"starts": null}}
-starts | {"hash": "<words>", "cases": {"starts": []}}
-starts | {"hash": "<words>", "cases": {"starts": [3, 3]}}
-starts | {"hash": "<words>", "cases": {"starts": "passes runs"}}
-starts | {"hash": "<words>", "cases": {"starts": 3}}
-starts | {"hash": "<words>", "cases": {"starts": true}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"runs": 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"Passes": 3, "Runs": 3}}}
-starts | {"hash": "", "cases": {"starts": {"passes": 3, "runs": 3}}}
-starts | {"hash": "<words", "cases": {"starts": {"passes": 3, "runs": 3}}}
-starts | {"hash": "<words> ", "cases": {"starts": {"passes": 3, "runs": 3}}}
-starts | {"hash": "0000000000000000000000000000000000000000000000000000000000000000", "cases": {"starts": {"passes": 3, "runs": 3}}}
-starts | {"hash": null, "cases": {"starts": {"passes": 3, "runs": 3}}}
-starts | {"hash": 3, "cases": {"starts": {"passes": 3, "runs": 3}}}
-starts | {"hash": true, "cases": {"starts": {"passes": 3, "runs": 3}}}
-starts | {"hash": ["<words>"], "cases": {"starts": {"passes": 3, "runs": 3}}}
-starts | {"hash": {"<words>": 1}, "cases": {"starts": {"passes": 3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 0, "runs": 0}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 0, "runs": 1}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 0, "runs": 2}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 0, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 0, "runs": 4}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 1, "runs": 0}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 1, "runs": 1}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 1, "runs": 2}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 1, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 1, "runs": 4}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 2, "runs": 0}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 2, "runs": 1}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 2, "runs": 2}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 2, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 2, "runs": 4}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 0}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 1}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 2}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 4}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 4, "runs": 0}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 4, "runs": 1}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 4, "runs": 2}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 4, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 4, "runs": 4}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3.0, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3.0}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 300e-2, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 300e-2}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 0.3e1, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 0.3e1}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3.5, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3.5}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 30, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 30}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": -3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": -3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": -0, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": -0}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 1000000000000000000000, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 1000000000000000000000}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": "3", "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": "3"}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": null, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": null}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": true, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": true}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": [3], "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": [3]}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": {}, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": {}}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": null, "runs": null}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": "3", "runs": "3"}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>"}}}
+starts | {"cases": {"starts": null}}
+starts | {"cases": {"starts": []}}
+starts | {"cases": {"starts": [3, 3]}}
+starts | {"cases": {"starts": "passes runs"}}
+starts | {"cases": {"starts": 3}}
+starts | {"cases": {"starts": true}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "Passes": 3, "Runs": 3}}}
+starts | {"cases": {"starts": {"hash": "", "passes": 3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts", "passes": 3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts> ", "passes": 3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "0000000000000000000000000000000000000000000000000000000000000000", "passes": 3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": null, "passes": 3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": 3, "passes": 3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": true, "passes": 3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": ["<words of starts>"], "passes": 3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": {"<words of starts>": 1}, "passes": 3, "runs": 3}}}
 starts | {"cases": {"starts": {"passes": 3, "runs": 3}}}
-starts | {"Hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}}
-starts | {"hash": "<words>"}
-starts | {"hash": "<words>", "cases": null}
-starts | {"hash": "<words>", "cases": []}
-starts | {"hash": "<words>", "cases": ["starts"]}
-starts | {"hash": "<words>", "cases": "starts"}
-starts | {"hash": "<words>", "cases": 3}
-starts | {"hash": "<words>", "cases": false}
-starts | {"hash": "<words>", "cases": [{"starts": {"passes": 3, "runs": 3}}]}
+starts | {"cases": {"starts": {"Hash": "<words of starts>", "passes": 3, "runs": 3}}}
+starts | {"hash": "<words of starts>"}
+starts | {"cases": null}
+starts | {"cases": []}
+starts | {"cases": ["starts"]}
+starts | {"cases": "starts"}
+starts | {"cases": 3}
+starts | {"cases": false}
+starts | {"cases": [{"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}]}
 starts | (no file)
 starts | (empty)
 starts | (not text)
@@ -111,10 +111,16 @@ starts | null
 starts | 3
 starts | true
 starts | "starts"
-starts | [{"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}}]
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}} {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}}
-starts | {'hash': '<words>', 'cases': {'starts': {'passes': 3, 'runs': 3}}}
-starts | {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3},}}
-starts | // kept by hand {"hash": "<words>", "cases": {"starts": {"passes": 3, "runs": 3}}}
+starts | [{"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}}]
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}} {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}}
+starts | {'cases': {'starts': {'hash': '<words of starts>', 'passes': 3, 'runs': 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3},}}
+starts | // kept by hand {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}}}
+starts refuses | {"cases": {"starts": {"hash": "<words of refuses>", "passes": 3, "runs": 3}, "refuses": {"hash": "<words of starts>", "passes": 3, "runs": 3}}}
+starts refuses | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}, "refuses": {"hash": "<words of starts>", "passes": 3, "runs": 3}}}
+starts refuses | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}, "refuses": {"hash": "old", "passes": 3, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}, "gone": {"hash": "old", "passes": 0, "runs": 3}}}
+starts | {"cases": {"starts": {"hash": "<words of starts>", "passes": 3, "runs": 3}, "gone": {"passes": 3, "runs": 3}}}
+starts | {"hash": "<words of starts>", "cases": {"starts": {"passes": 3, "runs": 3}}}
