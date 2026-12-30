@@ -5,11 +5,12 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 ## Commands
 
 - Tests: `python3 -m unittest discover -s tests`
-- Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'`, `'test_evals.py'`, `'test_onboard.py'` and `'test_project.py'`
+- Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'`, `'test_evals.py'`, `'test_onboard.py'`, `'test_mac_check.py'` and `'test_project.py'`
 - Page of `onboard`: `python3 -m unittest discover -s tests -p 'test_onboard_page.py'` opens books in Chrome or Chromium, and fails without one. `CHROME` names one that is not in a usual place.
 - Install check: `python3 -m unittest discover -s tests -p 'test_install.py'` installs the skills with the real `npx skills` installer. It needs Node 22.20 or newer and the network, and fails without them.
 - Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words, to `evals/` or to `eval-path/`. It needs Claude Code 2.1.358 or newer, signed in, and sends 42 sessions.
-- Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp`
+- Mac check: `scripts/mac-check.sh <commit>` on an own Mac, before every merge. It runs `scripts/test-job.sh`, and prints the commit status to post on that commit.
+- Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp scripts/mac-check.sh scripts/test-job.sh`
 
 `tests/test_saved_proofs.py` checks that `proofs.sh` runs rules at once and uses a saved proof only when nothing changed. Its rule is R13, and it runs the extra setups of `proofs/tla/SavedProofs.tla`, the spec of that rule. After a change to how that script saves or finds a proof, change the spec with it.
 
@@ -19,7 +20,9 @@ The first run of `test_proofs.py` fetches Lean and the TLA+ tools into `~/.cache
 `test_verify_code.py` does the same into `~/.cache/verify-code`, unless `VERIFY_TOOLS` names another folder.
 `test_tools_folder.py` downloads the TLA+ tools and Mermaid on every run, into folders it removes.
 All three need Java 11 or newer.
-Every pull request runs the tests on Linux and macOS. On Windows it runs `test_powershell.py`, which is skipped elsewhere, `test_project.py`, `test_tools_folder.py`, and the tests of `test_verify_code.py` whose own steps differ there.
+Every pull request runs the tests on Linux at GitHub and, before its merge, on an own Mac. GitHub often has no Mac to give, so its Macs test only main and tags.
+`scripts/test-job.sh` names every test file these jobs run. Add a new one there.
+On Windows a pull request runs `test_powershell.py`, which is skipped elsewhere, `test_project.py`, `test_tools_folder.py`, and the tests of `test_verify_code.py` whose own steps differ there.
 
 ## Rules the code does not show
 
@@ -29,6 +32,8 @@ Every pull request runs the tests on Linux and macOS. On Windows it runs `test_p
 - `skills/new-project/scripts/` is copied into other people's projects. It and `skills/verify-code/scripts/` stay plain POSIX shell with awk and Git, and works with both GNU and BSD tools.
 - `skills/onboard/scripts/book.sh` runs in other people's projects under the same shell rules, and its page works opened from a file: no server, no key, no network.
 - macOS's `mktemp` ignores `TMPDIR` unless it is given a path, and Claude Code's sandbox refuses the folder it uses then. A script gives it one: `mktemp -d "${TMPDIR:-/tmp}/name.XXXXXX"`.
+- `scripts/mac-check.sh` runs a commit's code under your account without a sandbox, so it refuses one that is on no branch of this project. It needs Python, Node, Java, Chrome and the network.
+- Built on a computer that is not a Mac: ask for that run on one. The status goes on the newest commit of the pull request.
 - The programs that `tests/test_repeat_tests.py` starts are hard to end on purpose. Each ends itself after a set time, and one that starts others has a most number. Break the ending of `repeat.py` one break at a time, under a limit on processes and memory, such as `systemd-run --user --scope -p TasksMax=900 -p MemoryMax=6G`, and check that nothing is left. Without these, breaks once left 2,000 programs running.
 - A check that cannot read its input refuses. It never passes by default.
 - Each refusal of a check has a test that was seen failing with that refusal taken out.
@@ -73,4 +78,4 @@ A project whose `VISION.md` says `Size: small` has that one document.
 - Only the owner drops or changes a rule to prove, by merging a pull request with documents alone.
 - Never edit this section, `scripts/plan-first.sh`, `scripts/proofs.sh` or `.github/workflows/plan-first.yml` to get past a refusal.
 
-Here `scripts/` at the top is this repository's own copy of the check. Change `skills/new-project/scripts/` as product code, and the copy in a pull request of its own.
+Here `scripts/plan-first.sh` and `scripts/proofs.sh` are this repository's own copy of the check. Change `skills/new-project/scripts/` as product code, and the copy in a pull request of its own.

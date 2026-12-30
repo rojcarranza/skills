@@ -29,7 +29,8 @@ def shown(page):
     profile = tempfile.mkdtemp(prefix="onboard-page-")
     # West of Greenwich, where a day read as midnight UTC shows as the day before.
     process = subprocess.Popen(
-        [browser(), "--headless", "--disable-gpu", "--no-first-run", f"--user-data-dir={profile}", "--dump-dom", page.as_uri()],
+        # Without the mock, Chrome on a Mac may ask for the keychain, which the scratch home of scripts/mac-check.sh lacks.
+        [browser(), "--headless", "--disable-gpu", "--no-first-run", "--use-mock-keychain", f"--user-data-dir={profile}", "--dump-dom", page.as_uri()],
         env={**os.environ, "TZ": "America/Los_Angeles"}, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         encoding="utf-8",
     )
