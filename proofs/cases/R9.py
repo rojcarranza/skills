@@ -1,6 +1,7 @@
 """How the test of the committed record ends on each case of R9: "names of the cases | text of the record".
 
-Each runs in a small copy of this repository, where <words> in the record is the hash of the copy's own words.
+Each runs in a small copy of this repository, where <words of NAME> in the record is the hash of the copy's words for that
+case.
 """
 
 import concurrent.futures
@@ -38,7 +39,9 @@ def judge(line):
         for name in names.split() if names != "(none)" else []:
             (root / "evals" / name).mkdir()
             (root / "evals" / name / "prompt.md").write_text("Build me a shop.\n")
-        data = WRITTEN[text] if text in WRITTEN else text.replace("<words>", run.words_hash(root)).encode()
+        for name, words in run.words_hashes(root).items():
+            text = text.replace(f"<words of {name}>", words)
+        data = WRITTEN[text] if text in WRITTEN else text.encode()
         if data is not None:
             (root / "evals" / "result.json").write_bytes(data)
         done = subprocess.run([sys.executable, "-B", "-m", "unittest", "test_evals.TheCommittedRecord"],
