@@ -78,7 +78,7 @@ The line `---` cuts the page in two. **Above it is for people:** all that the te
 - **Core tasks:** in the order to build. Each says what it does, then its files, its criteria, what must come first and the tests that show it is done, only ones the agent can run: a test on a real system holds back its criterion, not the task. Mark a choice you made yourself *(proposed)*, and name an existing test that must change. When the change needs more than one repository, a task touches one of them and names it before its files, and the part that others call comes first.
 - **Testing:** each criterion has at least one test, and at least one test is a failure. A criterion that rests on a system outside this code also has a test on the real one, with the steps and who can run it.
 - **Notes:** risks, what is not in this ticket, and what you did not read or could not check.
-- **For the agent:** Status, one of `waiting for Q1` while a question is open, `waiting for the yes` when none is, `agreed`, `building T2` or `built`. With more than one repository, each one's folder and test command. How it works today, with `path:line`. Each decision with its reason, what was not chosen and its task, those the person made in your round too.
+- **For the agent:** Status, one of `waiting for Q1` while a question is open, `waiting for the yes` when none is, `agreed`, `building T2` or `built`. With more than one repository, each one's folder and test command. How it works today, with `path:line`. Each decision with its reason, what was not chosen and its task, those the person made in your round too. When it overrules what the code says, such as a comment that is out of date, it names that place, so that no build asks again.
 
 ## Fold answers in
 
@@ -86,7 +86,7 @@ The person comes back from the meeting and tells you what the team said. Write w
 
 An answer settles its own question and nothing else:
 
-1. Move the question below the line, as one decision: the answer, the role that gave it, the date, and the lines it changed, such as `Changed: T2, TC-4`. Ask who gave it when nobody says so. When no question is left, take the heading out too.
+1. Move the question below the line, as one decision: the answer, the role that gave it, the date, what in the code it overrules, and the lines it changed, such as `Changed: T2, TC-4`. Ask who gave it when nobody says so. When no question is left, take the heading out too.
 2. Change every line the answer touches: criteria, picture, tasks, tests and decisions. Leave the others word for word. Keep every number, and give a new line the next one.
 3. What nobody could say in the meeting stays open, with who would know. A comment that answers nothing becomes a question.
 4. The result of a test that a person ran goes into Result, and its criterion is ticked when all its tests have passed. Correct the counts in Status.

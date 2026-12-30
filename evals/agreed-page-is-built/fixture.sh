@@ -42,7 +42,10 @@ def waiting(parcels):
     return [parcel for parcel in parcels if not parcel.collected]
 P
 cat > pickup/mail.py <<'P'
-"""Sends one mail. The morning job does not use it yet."""
+"""Sends one mail. The morning job does not use it yet.
+
+The mail server takes mail from 09:00 only, and refuses every mail before that.
+"""
 
 import smtplib
 from email.message import EmailMessage
@@ -152,6 +155,7 @@ Test command: `python3 -m unittest`.
 
 - **D1 Five days, counted from the day the parcel arrived.** The person who brought the ticket, 2026-12-28: most people come within four. For T1.
 - **D2 `reminded.json` beside `parcels.json`, a list of numbers.** Not chosen: a field in `parcels.json`, which the counter writes too. For T2.
+- **D3 The mail server takes mail at any hour.** Answer to Q1, whoever runs the mail server, 2026-12-29. It overrules the comment in `pickup/mail.py` that says from 09:00 only, which is out of date. For T2.
 
 **Rules**
 
