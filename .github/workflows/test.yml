@@ -4,20 +4,24 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ["**"]
 
 permissions:
   contents: read
 
 concurrency:
   group: test-${{ github.ref }}
-  cancel-in-progress: true
+  # Main's own run is the only one on GitHub's Macs, so the next merge waits for it instead of ending it.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # Not on a pull request: GitHub often has no Mac to give, so scripts/mac-check.sh runs the same tests
+        # on an own Mac before the merge.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -33,36 +37,9 @@ jobs:
           node-version: 24
       - name: Lint the shell scripts
         if: runner.os == 'Linux'
-        run: shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp
-      # One test file leaves a third or more of a Mac's processors idle, and one after another they once passed 30 minutes.
-      # Each group holds one file that starts several TLC at once, since two such files together may need more
-      # memory than the Mac's 7 GB.
-      - parallel:
-          - name: Stage check, skill, workflow and runbook
-            run: |
-              python3 -m unittest discover -s tests -p 'test_plan_first.py'
-              python3 -m unittest discover -s tests -p 'test_repository.py'
-              python3 -m unittest discover -s tests -p 'test_project.py'
-          - name: Proof check with Lean and TLA+
-            run: python3 -m unittest discover -s tests -p 'test_proofs.py'
-          - name: Page of onboard in Chrome
-            run: python3 -m unittest discover -s tests -p 'test_onboard_page.py'
-      - parallel:
-          - name: Book script of onboard
-            run: python3 -m unittest discover -s tests -p 'test_onboard.py'
-          - name: Record of the agent runs
-            run: python3 -m unittest discover -s tests -p 'test_evals.py'
-          - name: Check of verify-code with Lean and TLA+
-            run: python3 -m unittest discover -s tests -p 'test_verify_code.py'
-          - name: Rules checked at once and saved proofs
-            run: python3 -m unittest discover -s tests -p 'test_saved_proofs.py'
-      # Alone, since its tests time programs and keep every processor busy themselves.
-      - name: Script of repeat-tests
-        run: python3 -m unittest discover -s tests -p 'test_repeat_tests.py'
-      - name: Tools folder with a backslash in its path
-        run: python3 -m unittest discover -s tests -p 'test_tools_folder.py'
-      - name: Install with the real skills installer
-        run: python3 -m unittest discover -s tests -p 'test_install.py'
+        run: shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp scripts/mac-check.sh scripts/test-job.sh
+      - name: Every test file
+        run: scripts/test-job.sh
   windows:
     runs-on: windows-latest
     timeout-minutes: 10
