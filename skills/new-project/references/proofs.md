@@ -6,6 +6,14 @@ It fetches Lean and the TLA+ tools itself. TLA+ needs Java 11 or newer.
 Rules are checked side by side. So a rule's cases must not use a port, a file or a folder that another rule's cases use at the same time.
 On your own computer a proof that passed is used again until something it reads changes. Its cases run every time. `sh scripts/proofs.sh --fresh` runs everything.
 
+A tool that installs itself on first use breaks when several cases start that install at once, as on a fresh computer. So install it once in `proofs/setup.sh`. A project whose cases call `cargo` pins its Rust in `rust-toolchain.toml` and has this line there, run in the project's root (rustup 1.28 or newer):
+
+```sh
+rustup toolchain install
+```
+
+The pull request check runs `setup.sh` before the rules. `scripts/proofs.sh` does not, so on your own fresh computer run `sh proofs/setup.sh` once first.
+
 | Tool | For | A pass means | It does not mean |
 |---|---|---|---|
 | TLA+ | State machines: orders of events, retries, restarts | No order of events breaks the rule, up to the size the config sets | Anything about larger sizes, or about your code |
