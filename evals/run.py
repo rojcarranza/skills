@@ -7,7 +7,7 @@
     python3 evals/run.py --keep-temp        other options go to claude plugin eval, and write no record
     python3 evals/run.py --check            say whether the record still holds, without a session
 
-Each run is a Claude session on your own sign-in: 42 for the whole suite. A change to the words of one skill or command
+Each run is a Claude session on your own sign-in: 57 for the whole suite. A change to the words of one skill or command
 asks for its own cases, and for those that check that the skills stay quiet. A change to a name or description, to this
 file, to eval-path/ or to plugin.json asks for every case.
 """

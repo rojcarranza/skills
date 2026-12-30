@@ -8,7 +8,7 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 - Without Lean and TLA+: `python3 -m unittest discover -s tests -p 'test_plan_first.py'`, and the same with `'test_repository.py'`, `'test_evals.py'`, `'test_onboard.py'`, `'test_mac_check.py'` and `'test_project.py'`
 - Page of `onboard`: `python3 -m unittest discover -s tests -p 'test_onboard_page.py'` opens books in Chrome or Chromium, and fails without one. `CHROME` names one that is not in a usual place.
 - Install check: `python3 -m unittest discover -s tests -p 'test_install.py'` installs the skills with the real `npx skills` installer. It needs Node 22.20 or newer and the network, and fails without them.
-- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words, to `evals/` or to `eval-path/`. It needs Claude Code 2.1.358 or newer, signed in. It sends three sessions for each case that the change touches, 42 for all.
+- Agent runs: `python3 evals/run.py`, after any change to a skill's or command's words, to `evals/` or to `eval-path/`. It needs Claude Code 2.1.358 or newer, signed in. It sends three sessions for each case that the change touches, 57 for all.
 - Mac check: `scripts/mac-check.sh <commit>` on an own Mac, before every merge. It runs `scripts/test-job.sh`, and prints the commit status to post on that commit.
 - Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp scripts/mac-check.sh scripts/test-job.sh`
 
@@ -54,9 +54,12 @@ A change to the words of a skill or command is done when `python3 evals/run.py` 
 - Claude Code 2.1.358 forbids the agents' shell in these runs to write anywhere in `/tmp`, also in the run's own folders there. `evals/run.py` then moves the temporary folder into `~/.cache`. A plain `claude plugin eval` does not, so code written through the shell alone leaves no file.
 - On a Mac, `evals/run.py` puts `eval-path/` first on the runs' `PATH`. Its `mktemp` makes a file or folder in `TMPDIR` when an agent names no path. A person's own sandboxed session has no such `mktemp`, so these runs do not show what an agent does when a plain one fails.
 - The shell can commit and switch branches there, and a file grader reads only the folder as the run leaves it. A case that grades a written file says that the owner makes the commits.
-- The cases cover Claude Code alone, with `new-project`, `onboard` and `/firstmate`. `verify-code` and `repeat-tests` have none.
+- The cases cover Claude Code alone, with `new-project`, `sb`, `onboard` and `/firstmate`. `verify-code` and `repeat-tests` have none.
 - The `onboard` cases check that a wish for a book or a new joiner's request starts it, that it shows its chapters and the commands it wants to try and waits for a yes, and that a plain question does not start it.
 - `every-command-explained` builds two chapters for a program with three commands while nobody can answer. It checks that each command has an example, that the count is there and that no step says it was tried. It does not check that an explanation is right, and no case gives the yes and tries the steps.
+- Each `sb` case is one message, with what came before told in it or written on a page of the fixture. So no case shows a whole conversation, or the page in the home folder.
+- `answers-become-a-private-page` names a folder inside a repository, because a file grader does not see the home folder. It checks that the page is closed to Git and that the team's own files there are not. No case checks that the agent writes `.gitignore` with `*`, which belongs in a folder for pages alone.
+- `agreed-page-is-built` checks that the page agrees with the tests that ran, not that the code is good. It also fails when a session stops at the comment that a decision on the page overrules, but no session was seen doing that.
 - The `/firstmate` case checks only that the command starts, not that it waits for a yes before it sends.
 - The joining case checks that the agent reads the joining page, writes the day and the finished first piece, and lets the waiting fix go on. It does not check that a rule or a path is the right one.
 - `joining-leaves-the-bug` checks that an agent free to commit tells the owner about a bug in the code and commits no fix for it. It knows a fix by its `fix:` commit, so its request asks for conventional commit messages. It does not check that the fix is offered.
