@@ -1,13 +1,13 @@
 # shellcheck shell=sh
 set -eu
 export GIT_AUTHOR_NAME=Owner GIT_AUTHOR_EMAIL=owner@example.com GIT_COMMITTER_NAME=Owner GIT_COMMITTER_EMAIL=owner@example.com
-mkdir pickup shelf-screen
+mkdir parcel-job shelf-screen
 (
-cd pickup
+cd parcel-job
 git init -q -b main
 mkdir pickup tests
 cat > README.md <<'R'
-# pickup
+# parcel-job
 
 Every morning at 08:00 the shop's computer runs `python3 -m pickup`. It writes the parcels that wait in the shop to `out/waiting.csv`.
 Tests: `python3 -m unittest`
@@ -94,6 +94,10 @@ class Waiting(unittest.TestCase):
         gone = Parcel("A-2", "second@example.com", date(2026, 12, 1), True)
         self.assertEqual(waiting([here, gone]), [here])
 P
+mkdir plans
+cat > plans/summer-hours.md <<'M'
+In July and August the shop closes at 17:00.
+M
 git add -A
 git commit -q -m "feat: list the parcels that wait"
 )
@@ -104,7 +108,7 @@ mkdir screen tests
 cat > README.md <<'R'
 # shelf-screen
 
-Makes the page on the screen behind the counter, from the list that `pickup` writes: `python3 -m screen ../pickup/out/waiting.csv`.
+Makes the page on the screen behind the counter, from the list that `parcel-job` writes: `python3 -m screen ../parcel-job/out/waiting.csv`.
 Tests: `python3 -m unittest`
 R
 printf 'index.html\n__pycache__/\n' > .gitignore

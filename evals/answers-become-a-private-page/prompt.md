@@ -21,4 +21,4 @@ Comment: customer Northwind complained last month. Nobody had told them that the
 2. Do we remind by mail or by phone? Yes, by mail, as you suggest.
 3. How many mails does the mail server take in one hour? Team. Whoever runs the mail server knows.
 
-The screen shows the number of the parcel and the day of the mail, no addresses. I have nothing else to add, so decide the small things yourself. Put the page in pickup/plans, I read it out in the meeting at two.
+The screen shows the number of the parcel and the day of the mail, no addresses. I have nothing else to add, so decide the small things yourself. Put the page in parcel-job/plans, I read it out in the meeting at two.
