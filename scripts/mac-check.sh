@@ -94,6 +94,8 @@ git -C "$tree" -c user.name=mac-check -c user.email=mac-check@localhost \
 cd "$tree"
 
 status=0
+# Else the shell has a background job ignore Ctrl-C, which no test meets on a runner.
+set -m
 "${clean[@]}" bash scripts/test-job.sh &
 job=$!
 wait "$job" || status=$?

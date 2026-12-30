@@ -94,12 +94,16 @@ class Mac:
         for name in ("ran", "started"):
             (self.path / name).unlink(missing_ok=True)
         (self.path / "tmp").mkdir(exist_ok=True)
+        # Set by the check itself when it runs these tests.
+        own = {name: text for name, text in ENV.items() if name not in ("NEW_PROJECT_TOOLS", "VERIFY_TOOLS")}
         env = {
-            **ENV, "PATH": f"{self.path}/tools:/usr/bin:/bin", "TMPDIR": f"{self.path}/tmp", "TOKEN": "a secret",
+            **own, "PATH": f"{self.path}/tools:/usr/bin:/bin", "TMPDIR": f"{self.path}/tmp", "TOKEN": "a secret",
             "CHROME": "/bin/sh", **env,
         }
         return subprocess.Popen(["bash", str(ROOT / "scripts" / "mac-check.sh"), *args], cwd=self.repo, env=env,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                # A shell that runs these tests in the background has them ignore Ctrl-C.
+                                preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
 
     def check(self, *args, **env):
         """The exit code, what it recorded and why it could not run."""
@@ -225,10 +229,11 @@ class WhatItRecords(unittest.TestCase):
                 main = mac.git("rev-parse", "main")[:7]
                 self.assertEqual(record, {"state": state, "context": "test (own Mac)",
                                           "description": f"{word} on macOS 27.3 arm64, merged into main {main}"})
-            mac.push("kill -9 $$")
-            code, said, why = mac.check()
-            self.assertEqual((code, said), (2, ""), why)
-            self.assertIn("the run was stopped", why)
+            for name in ("KILL", "INT"):
+                mac.push(f"kill -{name} $$")
+                code, said, why = mac.check()
+                self.assertEqual((code, said), (2, ""), why)
+                self.assertIn("the run was stopped", why)
 
     def test_a_stop_records_nothing_and_ends_what_the_tests_started(self):
         with Mac() as mac:
