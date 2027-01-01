@@ -66,14 +66,43 @@ joining() { # base, where the "Joined:" line is read
   [ -n "$(joined_at "$2")" ] && ! git cat-file -e "$1:scripts/plan-first.sh" 2>/dev/null
 }
 
-documents() {
-  if [ "$(size_at "$1")" = small ]; then echo "1:Idea:VISION.md"
-  else printf '%s\n' "1:Idea:VISION.md" "2:PRD:docs/PRD.md" \
-    "3:Design:docs/ARCHITECTURE.md" "4:Build plan:docs/BUILD-PLAN.md"
-  fi
+there_at() { if [ -n "$1" ]; then git cat-file -e "$1:$2" 2>/dev/null; else [ -e "$2" ]; fi; }
+
+# The two places a stage's document may have: the one in docs/internal/ counts where it is there.
+places() { # stage
+  case "$1" in
+    1) echo "VISION.md VISION.md" ;;
+    2) echo "docs/internal/prd.md docs/PRD.md" ;;
+    3) echo "docs/internal/architecture.md docs/ARCHITECTURE.md" ;;
+    4) echo "docs/internal/build-plan.md docs/BUILD-PLAN.md" ;;
+  esac
 }
-design_at() { if [ "$(size_at "$1")" = small ]; then echo VISION.md; else echo docs/ARCHITECTURE.md; fi; }
-plan_at() { if [ "$(size_at "$1")" = small ]; then echo VISION.md; else echo docs/BUILD-PLAN.md; fi; }
+file_at() { # ref, stage
+  both=$(places "$2")
+  if there_at "$1" "${both% *}"; then echo "${both% *}"; else echo "${both#* }"; fi
+}
+# A document that is not there yet goes by the name it has on the other side of the change.
+name_of() { # stage, ref, other ref
+  file=$(file_at "$2" "$1")
+  if there_at "$2" "$file"; then echo "$file"; else file_at "$3" "$1"; fi
+}
+# With two copies of a document nobody can tell which one the owner approved.
+one_place() { # ref
+  [ "$(size_at "$1")" != small ] || return 0
+  for stage in 2 3 4; do
+    both=$(places "$stage")
+    ! there_at "$1" "${both% *}" || ! there_at "$1" "${both#* }" ||
+      stop "${both#* } and ${both% *} are both there, and only one can be the document. Keep one of them."
+  done
+}
+
+documents() {
+  echo "1:Idea:VISION.md"
+  [ "$(size_at "$1")" = small ] ||
+    printf '%s\n' "2:PRD:$(file_at "$1" 2)" "3:Design:$(file_at "$1" 3)" "4:Build plan:$(file_at "$1" 4)"
+}
+design_at() { if [ "$(size_at "$1")" = small ]; then echo VISION.md; else file_at "$1" 3; fi; }
+plan_at() { if [ "$(size_at "$1")" = small ]; then echo VISION.md; else file_at "$1" 4; fi; }
 
 first_open() {
   documents "$1" | while IFS=: read -r number name file; do
@@ -291,32 +320,36 @@ status() {
   base=${1:-$(default_base)}
   if [ -n "$base" ]; then git rev-parse -q --verify "$base^{commit}" >/dev/null || stop "$base is not a commit"; fi
   on=${base:-the base branch}
+  one_place ""
   # With no commit yet nothing can be merged, so nothing is approved.
   open="1:Idea:VISION.md"
   [ -z "$base" ] || open=$(first_open "$base")
   # Until the idea is merged, its size is the one the draft names.
   case "$open" in 1:*) documents=$(documents "") ;; *) documents=$(documents "$base") ;; esac
 
-  printf '%s\n' "$documents" | while IFS=: read -r number name file; do
+  width=20
+  case "$documents$(documents "")" in *docs/internal/*) width=29 ;; esac
+  printf '%s\n' "$documents" | while IFS=: read -r number name _; do
+    file=$(name_of "$number" "" "$base"); old=$(file_at "$base" "$number")
     here=$(state_at "" "$file"); there=missing
-    [ -z "$base" ] || there=$(state_at "$base" "$file")
+    [ -z "$base" ] || there=$(state_at "$base" "$old")
     if [ "$there" = approved ]; then
       say=approved
       if [ "$here" = missing ]; then say="approved on $on, missing here"
       elif [ "$here" = draft ]; then say="approved on $on, reopened here"
-      elif [ "$(read_at "" "$file")" != "$(read_at "$base" "$file")" ]; then say="approved on $on, changed here"
+      elif [ "$(read_at "" "$file")" != "$(read_at "$base" "$old")" ]; then say="approved on $on, changed here"
       fi
     elif [ "$here" = approved ]; then say="waits for the owner to merge it"
     else say=$here
     fi
     marks=$(read_at "" "$file" | grep -c '\[NEEDS CLARIFICATION' || true)
     [ "$marks" = 0 ] || say="$say, $marks marked [NEEDS CLARIFICATION]"
-    printf '%s  %-10s  %-20s  %s\n' "$number" "$name" "$file" "$say"
+    printf "%s  %-10s  %-${width}s  %s\n" "$number" "$name" "$file" "$say"
   done
 
   joined=$(joined_at ""); sound "$joined"
   if [ -n "$open" ]; then
-    number=${open%%:*}; rest=${open#*:}; name=${rest%%:*}; file=${rest#*:}
+    number=${open%%:*}; rest=${open#*:}; name=${rest%%:*}; file=$(name_of "$number" "" "$base")
     meanwhile="Build nothing yet."
     if joining "$base" ""; then
       meanwhile="The project is joining with the code it has, so its fixes and features go on as usual."
@@ -349,12 +382,15 @@ problem() { problems="$problems$1$NL"; }
 judge_documents() {
   before=yes
   while IFS=: read -r number name file; do
-    there=$(state_at "$1" "$file"); here=$(state_at HEAD "$file")
+    there=$(state_at "$1" "$(file_at "$1" "$number")"); here=$(state_at HEAD "$file")
     if [ "$here" = approved ] && [ "$there" != approved ]; then
       [ "$before" = yes ] || problem "$file says approved, but the stage before it is not approved."
       if read_at HEAD "$file" | grep -q '\[NEEDS CLARIFICATION'; then
         problem "$file says approved and still has a [NEEDS CLARIFICATION] mark."
       fi
+    fi
+    # Also of a document that was approved before, or one that lost its table would read as one with no rule or piece.
+    if [ "$here" = approved ]; then
       if [ "$file" = "$(design_at HEAD)" ] && [ -z "$(rules_at HEAD)" ] && [ -z "$(no_rules_at HEAD)" ]; then
         problem "$file needs a \"Rules to prove\" section: a table of rules, or one line \"None: <why>\"."
       fi
@@ -408,6 +444,7 @@ guard() {
   base=${1:?the base branch, such as origin/main}
   git rev-parse -q --verify "$base^{commit}" >/dev/null || stop "$base is not a commit"
   from=$(git merge-base "$base" HEAD) || stop "HEAD and $base share no history"
+  one_place HEAD
   # --no-renames lists both names. Otherwise moving the check into docs/ would show only docs/.
   changed=$(git -c core.quotePath=false diff --name-only --no-renames "$from" HEAD)
 
@@ -428,9 +465,9 @@ EOF
     stop "the build plan was approved on $base after this branch began. Bring the branch up to date with $base."
   fi
   if [ -n "$open" ]; then
-    file=${open##*:}
-    [ -z "$check" ] || problem "$file is not approved on $base, so the check itself may not change:$NL$(printf '%s' "$check" | sed 's/^/    /')"
-    why="$file is not approved on $base, so nothing may be built yet. Not planning files:"
+    awaited=$(name_of "${open%%:*}" HEAD "$from")
+    [ -z "$check" ] || problem "$awaited is not approved on $base, so the check itself may not change:$NL$(printf '%s' "$check" | sed 's/^/    /')"
+    why="$awaited is not approved on $base, so nothing may be built yet. Not planning files:"
     ! joining "$base" HEAD ||
       why="The change that joins a project holds documents, proofs/ and the check alone. Merge the change to these files before it, on its own:"
     [ -z "$product" ] || problem "$why$NL$(printf '%s' "$product" | sed 's/^/    /')"
@@ -448,7 +485,7 @@ EOF
     printf 'Refused:\n%s' "$problems" | sed '2,$s/^\([^ ]\)/- \1/'
     exit 1
   fi
-  if [ -n "$open" ]; then echo "ok: this change holds planning files only. Next approval: ${open##*:}."
+  if [ -n "$open" ]; then echo "ok: this change holds planning files only. Next approval: $awaited."
   else echo "ok: the build plan is approved on $base."
   fi
 }
@@ -522,7 +559,8 @@ EOF
 ref=${2:-}
 # read_at finds nothing at a ref that is no commit, which would read as a design with no rules.
 case "${1:-status}" in rules | pieces | due)
-  [ -z "$ref" ] || git rev-parse -q --verify "$ref^{commit}" >/dev/null || stop "$ref is not a commit" ;;
+  [ -z "$ref" ] || git rev-parse -q --verify "$ref^{commit}" >/dev/null || stop "$ref is not a commit"
+  one_place "$ref" ;;
 esac
 case "${1:-status}" in
   status) status "$ref" ;;
