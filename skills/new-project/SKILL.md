@@ -33,6 +33,9 @@ A project that had code before it was planned joins these stages later. If its o
 A small idea has one planning document: `VISION.md`, with a "done when" list, its rules to prove and its pieces.
 Each document starts from its template in `assets/`.
 
+A project may keep the three documents under `docs/` in `docs/internal/` instead, as `prd.md`, `architecture.md` and `build-plan.md`, out of the way of people who only use it. Write to the place where the project has them, and never to both: the check refuses a document that is in two places. `VISION.md` stays at the top.
+To move them, move each file in one pull request and keep its rules, pieces and `Status:` line.
+
 ## Rules for every stage
 
 - Look up facts yourself. Ask the owner only for decisions, in numbered rounds, each question with the answer you recommend.

@@ -1,3 +1,5 @@
+import Rules.Planning
+
 /-!
 R4: In a project that joined with code, a change to code whose rule has no proof yet is refused until the rule is proved.
 
@@ -18,15 +20,6 @@ termination_by path name => path.length + name.length
 /-- A path under Covers is a file, a folder with all that is in it, or either with stars. -/
 def names (path file : String) : Bool :=
   path == file || file.startsWith (if path.endsWith "/" then path else path ++ "/") || glob path.toList file.toList
-
-/-- Files that are taken for planning. Every other file is code. -/
-def isPlanning (file : String) : Bool :=
-  if ["docs/", "proofs/", ".agents/skills/", ".claude/skills/"].any (file.startsWith ·) then true
-  else if ["scripts/plan-first.sh", "scripts/proofs.sh", ".github/workflows/plan-first.yml", "skills-lock.json"].contains file
-  then true
-  else if file.toList.contains '/' then false
-  else file.endsWith ".md" || file == "LICENSE" || file.startsWith "LICENSE." ||
-    ["NOTICE", ".gitignore", ".gitattributes"].contains file
 
 inductive Proof
   | missing

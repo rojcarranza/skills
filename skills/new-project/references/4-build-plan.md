@@ -1,6 +1,6 @@
 # Stage 4: build plan
 
-Writes `docs/BUILD-PLAN.md` from `assets/BUILD-PLAN.md`.
+Writes `docs/BUILD-PLAN.md`, or `docs/internal/build-plan.md` where the project keeps its documents there, from `assets/BUILD-PLAN.md`.
 It cuts the design into pieces that each merge on their own, each with a check that passes or fails, in the order they need each other.
 Its approval starts the build.
 
