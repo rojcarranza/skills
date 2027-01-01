@@ -1,0 +1,116 @@
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R2 TLA+ It ships after it is paid. ; R1 Lean It always adds up. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R2 TLA+ It ships after it is paid. ; R1 Lean It always adds up. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R2 TLA+ It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R2 TLA+ It ships after it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; no rule // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; no rule // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R2 Lean It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R2 Lean It ships after it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R2 TLA+ It ships before it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R2 TLA+ It ships before it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R3 TLA+ It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R3 TLA+ It ships after it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. ; R3 Lean It never goes below zero. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. ; R3 Lean It never goes below zero. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 TLA+ It ships after it is paid. ; R2 Lean It always adds up. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 TLA+ It ships after it is paid. ; R2 Lean It always adds up. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R2 TLA+ It ships after it is paid. ; R1 Lean It always adds up. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R2 TLA+ It ships after it is paid. ; R1 Lean It always adds up. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R2 TLA+ It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R2 TLA+ It ships after it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; no rule // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; no rule // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R2 Lean It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R2 Lean It ships after it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R2 TLA+ It ships before it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R2 TLA+ It ships before it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R3 TLA+ It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R3 TLA+ It ships after it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. ; R3 Lean It never goes below zero. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. ; R3 Lean It never goes below zero. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 TLA+ It ships after it is paid. ; R2 Lean It always adds up. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 TLA+ It ships after it is paid. ; R2 Lean It always adds up. // docs/notes.md
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R2 TLA+ It ships after it is paid. ; R1 Lean It always adds up. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R2 TLA+ It ships after it is paid. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; no rule // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R2 Lean It ships after it is paid. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R2 TLA+ It ships before it is paid. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R3 TLA+ It ships after it is paid. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. ; R3 Lean It never goes below zero. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 TLA+ It ships after it is paid. ; R2 Lean It always adds up. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R2 TLA+ It ships after it is paid. ; R1 Lean It always adds up. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R2 TLA+ It ships after it is paid. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; no rule // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R2 Lean It ships after it is paid. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R2 TLA+ It ships before it is paid. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R3 TLA+ It ships after it is paid. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. ; R3 Lean It never goes below zero. // src/app.ts
+inside ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs ; R1 TLA+ It ships after it is paid. ; R2 Lean It always adds up. // src/app.ts
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // src/app.ts
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs/notes.md
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R2 TLA+ It ships after it is paid. ; R1 Lean It always adds up. // src/app.ts
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R2 TLA+ It ships after it is paid. ; R1 Lean It always adds up. // docs/notes.md
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. // src/app.ts
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. // docs/notes.md
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R2 TLA+ It ships after it is paid. // src/app.ts
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R2 TLA+ It ships after it is paid. // docs/notes.md
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; no rule // src/app.ts
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; no rule // docs/notes.md
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 Lean It ships after it is paid. // src/app.ts
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 Lean It ships after it is paid. // docs/notes.md
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 TLA+ It ships before it is paid. // src/app.ts
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 TLA+ It ships before it is paid. // docs/notes.md
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R3 TLA+ It ships after it is paid. // src/app.ts
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R3 TLA+ It ships after it is paid. // docs/notes.md
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. ; R3 Lean It never goes below zero. // src/app.ts
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. ; R3 Lean It never goes below zero. // docs/notes.md
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 TLA+ It ships after it is paid. ; R2 Lean It always adds up. // src/app.ts
+vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 TLA+ It ships after it is paid. ; R2 Lean It always adds up. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R2 TLA+ It ships after it is paid. ; R1 Lean It always adds up. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R2 TLA+ It ships after it is paid. ; R1 Lean It always adds up. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R2 TLA+ It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R2 TLA+ It ships after it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; no rule // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; no rule // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 Lean It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 Lean It ships after it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 TLA+ It ships before it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 TLA+ It ships before it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R3 TLA+ It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R3 TLA+ It ships after it is paid. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. ; R3 Lean It never goes below zero. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. ; R3 Lean It never goes below zero. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 TLA+ It ships after it is paid. ; R2 Lean It always adds up. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // vision ; R1 TLA+ It ships after it is paid. ; R2 Lean It always adds up. // docs/notes.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // both ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // both ; R2 TLA+ It ships after it is paid. ; R1 Lean It always adds up. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // both ; R1 Lean It always adds up. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // both ; R2 TLA+ It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // both ; no rule // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // both ; R1 Lean It always adds up. ; R2 Lean It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // both ; R1 Lean It always adds up. ; R2 TLA+ It ships before it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // both ; R1 Lean It always adds up. ; R3 TLA+ It ships after it is paid. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // both ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. ; R3 Lean It never goes below zero. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // both ; R1 TLA+ It ships after it is paid. ; R2 Lean It always adds up. // src/app.ts
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. // Makefile
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. // README.md
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. // docs/app.ts ; proofs/a.py
+docs ; R1 Lean It always adds up. ; R2 TLA+ It ships after it is paid. // inside ; R1 Lean It always adds up. // docs/notes.md ; src/app.ts
+docs ; no rule // inside ; R1 Lean It always adds up. // src/app.ts
+docs ; no rule // inside ; no rule // src/app.ts

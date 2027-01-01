@@ -21,7 +21,7 @@ Tell the owner which page you followed. Ask them before scripts from a private p
 3. Prove its rules, as `proofs.md` says. For a Lean rule, write the definitions and the theorem before the product code: a rule that cannot be proved is a fault in the design, and it is cheaper to find first.
 4. Write the code and its tests.
 5. Tie each proof to the code: the same cases for a Lean rule, a replay of the broken order for a TLA+ rule.
-6. Mark the piece `[x]` in `docs/BUILD-PLAN.md`, in the same pull request. The check refuses product code that finishes no piece.
+6. Mark the piece `[x]` in the build plan, `docs/BUILD-PLAN.md` or `docs/internal/build-plan.md`, in the same pull request. The check refuses product code that finishes no piece.
 7. Run `sh scripts/plan-first.sh guard origin/main` and `sh scripts/proofs.sh`. Put the output of both in the pull request, with the output of the piece's own check.
 8. The owner merges it. Then stop, or start the next piece if they asked for that.
 

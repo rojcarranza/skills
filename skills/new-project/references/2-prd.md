@@ -1,6 +1,6 @@
 # Stage 2: PRD
 
-Writes `docs/PRD.md` from `assets/PRD.md`.
+Writes `docs/PRD.md`, or `docs/internal/prd.md` where the project keeps its documents there, from `assets/PRD.md`.
 It says what the product does, for whom, and how you will know it is done. It makes no technology choice.
 A small idea has none: its "done when" list is in `VISION.md`.
 

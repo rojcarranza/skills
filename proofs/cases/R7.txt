@@ -186,3 +186,10 @@ here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always hold
 proved-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [X] | 3 | Build it | R1, R2 |
 proved-R1 // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [ x ] | 3 | Build it | R 1 |
 here // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 | ; | [x] | 3 | Build it | R9 |
+inside // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+inside commit // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+twice-design // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+twice-plan // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+twice-design commit // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+twice-plan commit // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |
+twice-design draft // all // header ; | R1 | It always holds. | Lean | ; | R2 | It always holds. | TLA+ | // header ; | [ ] | 1 | Build it | R1 | ; | [ ] | 2 | Build it | R2 |

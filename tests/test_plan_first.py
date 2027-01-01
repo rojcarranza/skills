@@ -470,6 +470,144 @@ class DuringTheBuild(unittest.TestCase):
         self.assertIn("Bring the branch up to date", said)
 
 
+INSIDE = {
+    "docs/PRD.md": "docs/internal/prd.md",
+    "docs/ARCHITECTURE.md": "docs/internal/architecture.md",
+    "docs/BUILD-PLAN.md": "docs/internal/build-plan.md",
+}
+
+
+def inside(files):
+    """The same project with its documents in docs/internal/."""
+    return {INSIDE.get(name, name): text for name, text in files.items()}
+
+
+class TheTwoPlaces(unittest.TestCase):
+    """Intent: a project keeps its documents in docs/ or in docs/internal/, and a move from one to the other in a
+    pull request loses no rule, approval or piece."""
+
+    CODE = {"src/app.ts": "export {}\n"}
+
+    def move(self, edit=lambda files: files, code=None, start=documents, back=False):
+        """Judges the change that moves every document, with its edits and code."""
+        before, after = start(), edit({name: text.replace(*TICK_1) for name, text in start().items()})
+        if back:
+            before = inside(before)
+        else:
+            after = inside(after)
+        gone = {name: None for name in before if name not in after}
+        with Project({**CHECK, **OLD_CODE, **before}) as project:
+            project.branch({**after, **gone, **(code or {})})
+            return project.run("plan-first.sh", "guard", "main")
+
+    def test_every_stage_in_either_place(self):
+        for place in (dict, inside):
+            files = list(place(documents()).items())
+            for approved in range(4):
+                name, text = files[approved]
+                merged = dict(files[:approved])
+                stage = f"Stage {approved + 1} "
+                with self.subTest(name=name), Project({"README.md": "Shop\n", **merged}) as project:
+                    project.branch({name: text.replace(APPROVED, DRAFT)})
+                    self.assertRegex(project.run("plan-first.sh", "status")[1], f"{stage}.*: drafting {name}")
+                    self.assertIn(f"Next approval: {name}.", project.run("plan-first.sh", "guard", "main")[1])
+                    project.commit({name: text})
+                    said = project.run("plan-first.sh", "status")[1]
+                    self.assertRegex(said, f"{stage}.*: waiting for the owner to merge {name}")
+                    project.commit(self.CODE)
+                    code, said = project.run("plan-first.sh", "guard", "main")
+                    self.assertEqual(code, 1, said)
+                    self.assertIn(f"{name} is not approved on main", said)
+            with self.subTest("build", place=place), Project(dict(files)) as project:
+                plan = files[3][0]
+                project.branch({**self.CODE, plan: files[3][1].replace(*TICK_1)})
+                code, said = project.run("plan-first.sh", "guard", "main")
+                self.assertEqual(code, 0, said)
+                self.assertIn("Stage 5 Build: next is piece 2", project.run("plan-first.sh", "status")[1])
+                project.commit({plan: None})
+                self.assertIn(f"{plan}", project.run("plan-first.sh", "status", "main")[1].splitlines()[3])
+
+    def test_a_move_loses_nothing(self):
+        for back in (False, True):
+            for start in (documents, joined_documents):
+                with self.subTest(back=back, start=start.__name__):
+                    code, said = self.move(code={"src/ui.py": "2\n"}, start=start, back=back)
+                    self.assertEqual(code, 0, said)
+        with Project(documents()) as project:
+            before = [project.run("plan-first.sh", *words)[1] for words in (["rules"], ["pieces"], ["status"])]
+            project.branch({**{name: None for name in INSIDE}, **inside(documents())})
+            after = [project.run("plan-first.sh", *words)[1] for words in (["rules"], ["pieces"], ["status"])]
+        self.assertEqual(before[:2], after[:2])
+        self.assertEqual(before[2].splitlines()[-1], after[2].splitlines()[-1])
+        self.assertEqual([line.split()[-1] for line in after[2].splitlines()[:4]], ["approved"] * 4)
+
+    def test_a_move_that_loses_something_is_refused(self):
+        design, plan = "docs/ARCHITECTURE.md", "docs/BUILD-PLAN.md"
+        rule_2 = "| R2 | An order ships only after it is paid. | TLA+ |\n"
+        piece_3 = "| [ ] | 3 | Ship an order | 1 | R2 | unit tests | the check passes |\n"
+        for name, old, new, word in [
+            (design, rule_2, "", "Rule R2 is gone"),
+            (design, "only after it is paid", "after it is packed", "Rule R2 was changed"),
+            (plan, piece_3, "", "Piece 3 is gone"),
+            (plan, "| R1 |", "| none |", "Piece 2 no longer names rule R1"),
+        ]:
+            with self.subTest(word=word):
+                code, said = self.move(lambda files: {**files, name: files[name].replace(old, new)}, self.CODE)
+                self.assertEqual(code, 1, said)
+                self.assertIn(word, said)
+
+    def test_a_move_does_not_approve(self):
+        """The moved documents were drafts, so the change that moves and approves them may bring no code."""
+        draft = lambda: {**documents(DRAFT), "VISION.md": documents()["VISION.md"]}
+        code, said = self.move(lambda _: documents(), self.CODE, start=draft)
+        self.assertEqual(code, 1, said)
+        self.assertIn("docs/internal/prd.md is not approved on main", said)
+
+    def test_one_document_in_both_places_is_refused(self):
+        for old, new in INSIDE.items():
+            # An empty one counts too: nobody can tell which one is meant.
+            for text in (documents()[old], ""):
+                with self.subTest(new=new, text=text), Project(documents()) as project:
+                    project.branch({new: text})
+                    for words in (["guard", "main"], ["status"], ["rules"], ["pieces"], ["due"], ["rules", "HEAD"]):
+                        code, said = project.run("plan-first.sh", *words)
+                        self.assertEqual(code, 2, (words, said))
+                        self.assertIn(f"{old} and {new} are both there", said)
+                    code, said = project.run("proofs.sh")
+                    self.assertEqual(code, 2, said)
+                    project.commit({new: None})
+                    self.assertEqual(project.run("plan-first.sh", "guard", "main")[0], 0)
+
+    def test_a_small_idea_has_no_second_place(self):
+        """Its one document is VISION.md, so others with these names are its own."""
+        with Project({"VISION.md": SMALL}) as project:
+            project.branch({"docs/PRD.md": "Old\n", "docs/internal/prd.md": "New\n"})
+            self.assertEqual(project.run("plan-first.sh", "guard", "main")[0], 0)
+
+
+class ReadEveryTime(unittest.TestCase):
+    """Intent: a list the check cannot find is refused in every change, not only in the one that approves it."""
+
+    def test_an_approved_document_keeps_its_list(self):
+        design, plan = "docs/ARCHITECTURE.md", "docs/BUILD-PLAN.md"
+        alone = documents()
+        alone[design] = alone[design].replace("Rules to prove", "Rules to prove\n\nNone: one page.\n\n## Old").split("## Old")[0]
+        alone[plan] = alone[plan].replace("| R1 |", "| none |").replace("| R2 |", "| none |")
+        for base, name, old, new, word in [
+            (documents(), plan, "## Pieces", "## Parts", f'{plan} needs a "Pieces" table'),
+            (alone, design, "None: one page.", "", f'{design} needs a "Rules to prove" section'),
+        ]:
+            lost = {**base, name: base[name].replace(old, new)}
+            self.assertNotEqual(lost, base)
+            # The second project lost it before this check looked.
+            for start, change in ((base, lost), (lost, {"src/app.ts": "export {}\n"})):
+                with self.subTest(word=word, change=sorted(change)), Project(start) as project:
+                    project.branch(change)
+                    code, said = project.run("plan-first.sh", "guard", "main")
+                    self.assertEqual(code, 1, said)
+                    self.assertIn(word, said)
+
+
 class Joining(unittest.TestCase):
     """Intent: a project that already has code goes through the same stages, and joining never stops its work."""
 

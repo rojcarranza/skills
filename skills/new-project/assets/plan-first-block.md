@@ -1,6 +1,7 @@
 ## Plan first
 
 This project is planned before it is built, one stage at a time: `VISION.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/BUILD-PLAN.md`.
+The last three may be in `docs/internal/` instead, as `prd.md`, `architecture.md` and `build-plan.md`. Each has one place, never both.
 A project whose `VISION.md` says `Size: small` has that one document.
 
 - Run `sh scripts/plan-first.sh status` before you start. It names the open stage. Do that stage, then stop.

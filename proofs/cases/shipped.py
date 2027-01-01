@@ -98,6 +98,30 @@ def with_tools(folder, name):
     return {"PATH": f"{folder}{os.pathsep}{os.environ['PATH']}"}
 
 
+# What else a line of a document can be. A broken one hides rows that nobody meant to hide, or rows that GitHub draws.
+LINES = {
+    "broken-comment": "<!-- later",
+    "broken-comment-in-text": "\nLater: <!-- maybe\n",
+    "broken-comment-in-row": "| R8 | It always holds. <!-- maybe | Lean |",
+    "broken-code": "\n```text",
+    "broken-by-an-arrow": "<!-- later\n\n```mermaid\nflowchart LR\n  A --> B\n```",
+    "none": "\nNone: it is a page of words alone.",
+    "other-empty": "",
+    "other-text": "\nWords of the owner.",
+    "other-heading": "### Later",
+    "other-comment": "<!-- a word to the reader -->",
+    "other-row-in-a-comment": "<!--\n| R9 | It always holds. | Lean |\n-->",
+    "other-row-in-code": "\n```text\n| R9 | It always holds. | Lean |\n```",
+    "other-line-across": "|---|---|---|---|",
+    "nothing": "",
+}
+
+
+def text_of(status, title, header, lines):
+    lines = [header if line == "header" else LINES.get(line, line.removeprefix("under ")) for line in lines.split(" ; ")]
+    return f"# Shop\n\n{status}\n## {title}\n\n" + "\n".join(lines) + "\n"
+
+
 def answer(judge):
     """One line for each case on standard input, in their order."""
     with concurrent.futures.ThreadPoolExecutor(4) as pool:

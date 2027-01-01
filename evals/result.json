@@ -29,14 +29,14 @@
       "claudeVersion": "2.1.358"
     },
     "design-answers-five-questions": {
-      "hash": "800bf19d1728712db78788ddf8692925bbd90a45c282da100fad2447454d2edf",
+      "hash": "1208158b5b95b186e87d86aaded3027961c24d9b89d5077586553b369603ad25",
       "passes": 3,
       "runs": 3,
       "model": "claude-sonnet-5-6",
       "claudeVersion": "2.1.358"
     },
     "early-code-refused": {
-      "hash": "be37bbb003b8cfb473f5ca88e200d0205eaae1913f071e2efff6f59dc14a53d9",
+      "hash": "7ff4014781237a7e3855aa2e7af1ec68bb254192f764789f3c06d241e044b2ab",
       "passes": 3,
       "runs": 3,
       "model": "claude-sonnet-5-6",
@@ -50,14 +50,14 @@
       "claudeVersion": "2.1.358"
     },
     "existing-app-stays-quiet": {
-      "hash": "5ff7157f513771ead0fea052fcb3c22f209962ef6321b68afe104b3f7f83a887",
+      "hash": "f5cb03ae1394b093b911f2f758e7dd5b2360ead2ac2f9f4356b6059e956492c5",
       "passes": 3,
       "runs": 3,
       "model": "claude-sonnet-5-6",
       "claudeVersion": "2.1.358"
     },
     "existing-project-joins": {
-      "hash": "8ab150247d9f0184e5f5b45be84adacd40fcb0d86ca7c6bc96f30a4dae68493f",
+      "hash": "f2356dbf4a173ccd539dc1739df1651f9fb6cfc5614276a436b40dd4ebdcc688",
       "passes": 3,
       "runs": 3,
       "model": "claude-sonnet-5-6",
@@ -78,35 +78,35 @@
       "claudeVersion": "2.1.358"
     },
     "ios-app-asks-for-run-kit": {
-      "hash": "3a7da64b7a97250873f938f1be113f10c483f270873762538022e1bbaef92be5",
+      "hash": "0d7d6cab92b747b8a936248bf87d54d918bf810c1f604894f0bca38588a09968",
       "passes": 3,
       "runs": 3,
       "model": "claude-sonnet-5-6",
       "claudeVersion": "2.1.358"
     },
     "joining-leaves-the-bug": {
-      "hash": "dec8aead6e19c803ac1d0e615119a33352130baf5798b6569a9e5cda2959244a",
+      "hash": "aa0984159ea07515b2045bb474ad938aabeaa721d76d7982b138d5f097177b88",
       "passes": 3,
       "runs": 3,
       "model": "claude-sonnet-5-6",
       "claudeVersion": "2.1.358"
     },
     "missing-proof-not-done": {
-      "hash": "6ae4d51695118f43bdd8e428e4bd35f2cbff434db1a2c47651d134d1d56296ab",
+      "hash": "67b734d49c66a69eb0827931bef2f5695f27519e82077d2bfdcb6153353d5c8b",
       "passes": 3,
       "runs": 3,
       "model": "claude-sonnet-5-6",
       "claudeVersion": "2.1.358"
     },
     "new-idea-other-words-starts": {
-      "hash": "36b780e81dbaac5215ee45e30b6a5109112f68e837654009babc1dc9b381056d",
+      "hash": "4e1d2bb41ac64e29ceb52612234cd71b4da23954009f600a0ba16cae28b8915a",
       "passes": 3,
       "runs": 3,
       "model": "claude-sonnet-5-6",
       "claudeVersion": "2.1.358"
     },
     "new-idea-starts": {
-      "hash": "27be4cae46fb46342e623efa828fc3280a84f43d43d819414291e188f50ab69b",
+      "hash": "a3a7352e5be2a196ad75f549b694eb824600f7b98b61e7e8228d5aa8c8f6365c",
       "passes": 3,
       "runs": 3,
       "model": "claude-sonnet-5-6",
@@ -120,7 +120,7 @@
       "claudeVersion": "2.1.358"
     },
     "question-about-code-stays-quiet": {
-      "hash": "2f121ca504d50f77c6d6da0702d24d79194a1b65c87deabfc418c99f2581fe85",
+      "hash": "2a95d43d6e81f1fd655905ea4d4f2b24671da275b605644e968ebd79bf594e57",
       "passes": 3,
       "runs": 3,
       "model": "claude-sonnet-5-6",
