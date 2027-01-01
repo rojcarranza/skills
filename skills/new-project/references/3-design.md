@@ -1,6 +1,6 @@
 # Stage 3: design
 
-Writes `docs/ARCHITECTURE.md`, or `docs/internal/architecture.md` where the project keeps its documents there, from `assets/ARCHITECTURE.md`, and one record for each significant decision in `docs/decisions/` from `assets/decision.md`.
+Writes `docs/ARCHITECTURE.md`, or `docs/internal/architecture.md` where the project keeps its documents there, from `assets/ARCHITECTURE.md`, and one record for each significant decision in `docs/decisions/`, or `docs/internal/decisions/` beside such a design, from `assets/decision.md`.
 It says how the system delivers what the PRD asks, with the trade-offs and the ways you rejected.
 Where the solution has no real trade-off, a design of one page is enough. The rules to prove and the five questions stay in it.
 
@@ -14,7 +14,7 @@ Where the solution has no real trade-off, a design of one page is enough. The ru
 6. List any change the design needs in the PRD, and ask before you make it.
 7. Ask for approval, then stop.
 
-Keep that page under about 20 pages. Move the rest into `docs/design/`, one file for each area, and link it.
+Keep the design under about 20 pages. Move the rest into `docs/design/`, one file for each area, and link it.
 
 ## Rules to prove
 

@@ -557,11 +557,11 @@ class TheTwoPlaces(unittest.TestCase):
                 self.assertIn(word, said)
 
     def test_a_move_does_not_approve(self):
-        """The documents were drafts, so the change that moves them may bring no code."""
-        draft = lambda: documents(DRAFT)
+        """The moved documents were drafts, so the change that moves and approves them may bring no code."""
+        draft = lambda: {**documents(DRAFT), "VISION.md": documents()["VISION.md"]}
         code, said = self.move(lambda _: documents(), self.CODE, start=draft)
         self.assertEqual(code, 1, said)
-        self.assertIn("VISION.md is not approved on main", said)
+        self.assertIn("docs/internal/prd.md is not approved on main", said)
 
     def test_one_document_in_both_places_is_refused(self):
         for old, new in INSIDE.items():

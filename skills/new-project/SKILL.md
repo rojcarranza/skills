@@ -34,7 +34,7 @@ A small idea has one planning document: `VISION.md`, with a "done when" list, it
 Each document starts from its template in `assets/`.
 
 A project may keep the three documents under `docs/` in `docs/internal/` instead, as `prd.md`, `architecture.md` and `build-plan.md`, out of the way of people who only use it. Write to the place where the project has them, and never to both: the check refuses a document that is in two places. `VISION.md` stays at the top.
-To move them, move each file in one pull request and keep its rules, pieces and `Status:` line.
+To move them, move them all in one pull request and keep every rule, piece and `Status:` line. An older copy of `scripts/plan-first.sh` knows only `docs/`, so first bring this skill's newer one to the main branch, in a pull request of its own.
 
 ## Rules for every stage
 
