@@ -49,6 +49,8 @@ jobs:
           persist-credentials: false
       - name: Scripts of verify-code and onboard started from PowerShell
         run: python -m unittest discover -v -s tests -p 'test_powershell.py'
+      - name: A stopped proof check leaves nothing running
+        run: python -m unittest discover -v -s tests -p 'test_windows_stop.py'
       - name: Made-up projects leave no folder behind
         run: python -m unittest discover -v -s tests -p 'test_project.py'
       # The whole file takes too long on Windows, so only the tests whose own steps differ there.

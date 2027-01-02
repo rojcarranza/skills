@@ -100,7 +100,7 @@ class TheSpec(unittest.TestCase):
         """proofs/tla/CheckStops.tla, on up to four programs. TheStop plays its orders on the script."""
         right = (MODELS / "CheckStops.cfg").read_text()
         broken = [right.replace(f"{step} = TRUE", f"{step} = FALSE") for step in re.findall(r"(\w+) = TRUE", right)]
-        self.assertEqual(len(broken), 4)
+        self.assertEqual(len(broken), 5)
         reached = right.replace("StopsAll", "NothingIsLate")
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
             good, late, *others = pool.map(lambda config: tlc(TOOLS, MODELS / "CheckStops.tla", config), [right, reached, *broken])

@@ -12,7 +12,7 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 - Mac check: `scripts/mac-check.sh <commit>` on an own Mac, before every merge. It runs `scripts/test-job.sh`, and prints the commit status to post on that commit.
 - Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp scripts/mac-check.sh scripts/test-job.sh`
 
-`tests/test_saved_proofs.py` checks that `proofs.sh` runs rules at once and uses a saved proof only when nothing changed. Its rule is R13, and it runs the extra setups of `proofs/tla/SavedProofs.tla`, the spec of that rule. After a change to how that script saves or finds a proof, change the spec with it. It also runs `proofs/tla/CheckStops.tla`, the spec of how a stopped `proofs.sh` ends the programs it started. After a change to that, change that spec with it.
+`tests/test_saved_proofs.py` checks that `proofs.sh` runs rules at once and uses a saved proof only when nothing changed. Its rule is R13, and it runs the extra setups of `proofs/tla/SavedProofs.tla`, the spec of that rule. After a change to how that script saves or finds a proof, change the spec with it. It also runs `proofs/tla/CheckStops.tla`, the spec of how a stopped `proofs.sh` ends the programs it started. After a change to that, change that spec with it. `tests/test_windows_stop.py` plays it in Git Bash on Windows, and is skipped elsewhere.
 
 `tests/test_repeat_tests.py` checks `repeat.py` of `repeat-tests`, and two extra setups of `proofs/tla/RepeatStops.tla`, the spec of how it ends programs. After a change to that, change the spec with it. It uses the TLA+ tools that `test_proofs.py` or `scripts/proofs.sh` fetched.
 
@@ -22,7 +22,7 @@ The first run of `test_proofs.py` fetches Lean and the TLA+ tools into `~/.cache
 All three need Java 11 or newer.
 Every pull request runs the tests on Linux at GitHub and, before its merge, on an own Mac. GitHub often has no Mac to give, so its Macs test only main and tags.
 `scripts/test-job.sh` names every test file these jobs run. Add a new one there.
-On Windows a pull request runs `test_powershell.py`, which is skipped elsewhere, `test_project.py`, `test_tools_folder.py`, and the tests of `test_verify_code.py` whose own steps differ there.
+On Windows a pull request runs `test_powershell.py` and `test_windows_stop.py`, which are skipped elsewhere, `test_project.py`, `test_tools_folder.py`, and the tests of `test_verify_code.py` whose own steps differ there.
 
 ## Rules the code does not show
 

@@ -37,7 +37,7 @@ together() {
 # One file leaves a third or more of a Mac's processors idle, and one after another they once passed
 # GitHub's 30 minutes. Each group holds one file that starts several TLC at once, since two such files
 # together may need more memory than the 7 GB of GitHub's Mac.
-together "plan_first repository project mac_check" proofs onboard_page
+together "plan_first repository project mac_check windows_stop" proofs onboard_page
 together onboard evals verify_code saved_proofs
 # Alone, since its tests time programs and keep every processor busy themselves.
 together repeat_tests
