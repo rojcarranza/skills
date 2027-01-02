@@ -12,7 +12,7 @@ Agent skills that any coding agent can install, and what goes with them for Infi
 - Mac check: `scripts/mac-check.sh <commit>` on an own Mac, before every merge. It runs `scripts/test-job.sh`, and prints the commit status to post on that commit.
 - Shell lint: `shellcheck skills/*/scripts/*.sh skills/*/assets/proofs/cases/*.sh skills/*/assets/proofs/run/*.sh eval-path/mktemp scripts/mac-check.sh scripts/test-job.sh`
 
-`tests/test_saved_proofs.py` checks that `proofs.sh` runs rules at once and uses a saved proof only when nothing changed. Its rule is R13, and it runs the extra setups of `proofs/tla/SavedProofs.tla`, the spec of that rule. After a change to how that script saves or finds a proof, change the spec with it.
+`tests/test_saved_proofs.py` checks that `proofs.sh` runs rules at once and uses a saved proof only when nothing changed. Its rule is R13, and it runs the extra setups of `proofs/tla/SavedProofs.tla`, the spec of that rule. After a change to how that script saves or finds a proof, change the spec with it. It also runs `proofs/tla/CheckStops.tla`, the spec of how a stopped `proofs.sh` ends the programs it started. After a change to that, change that spec with it.
 
 `tests/test_repeat_tests.py` checks `repeat.py` of `repeat-tests`, and two extra setups of `proofs/tla/RepeatStops.tla`, the spec of how it ends programs. After a change to that, change the spec with it. It uses the TLA+ tools that `test_proofs.py` or `scripts/proofs.sh` fetched.
 

@@ -22,7 +22,7 @@ import unittest
 import unittest.mock
 import uuid
 
-from project import ROOT
+from project import ROOT, tlc
 
 SCRIPT = ROOT / "skills" / "repeat-tests" / "scripts" / "repeat.py"
 READINGS = ROOT / "tests" / "readings"
@@ -497,13 +497,7 @@ class TheSpec(unittest.TestCase):
     """What scripts/proofs.sh does not run: it takes one broken setup for each rule."""
 
     def tlc(self, config):
-        jar = next(TOOLS.glob("tla2tools-*.jar"))
-        with tempfile.TemporaryDirectory() as folder:
-            shutil.copy(MODELS / "RepeatStops.tla", folder)
-            shutil.copy(MODELS / config, f"{folder}/run.cfg")
-            return subprocess.run(
-                ["java", f"-Djava.io.tmpdir={folder}", "-cp", str(jar), "tlc2.TLC", "-config", "run.cfg", "RepeatStops.tla"],
-                cwd=folder, capture_output=True, text=True, timeout=300).stdout
+        return tlc(TOOLS, MODELS / "RepeatStops.tla", (MODELS / config).read_text())
 
     def test_looking_again_is_needed_and_a_late_program_is_reached(self):
         wanted = {

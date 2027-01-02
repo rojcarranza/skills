@@ -4,6 +4,8 @@ import json
 import os
 import pathlib
 import re
+import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -147,9 +149,37 @@ def refusing_own_temporary_folder(*allowed):
     return ["sandbox-exec", "-p", f"(version 1)(allow default){said}"]
 
 
-# The start of a command that macOS refuses every port, as Claude Code's sandbox does. Empty on other systems, where
-# that sandbox gives each command a network of its own, in which a program may listen.
-REFUSING_PORTS = ["sandbox-exec", "-p", "(version 1)(allow default)(deny network*)"] if sys.platform == "darwin" else []
+def a_port_is_refused():
+    with socket.socket() as port:
+        try:
+            port.bind(("127.0.0.1", 0))
+            port.listen()
+        except PermissionError:
+            return True
+    return False
+
+
+# Whether these tests themselves run where a program gets no port, as in Claude Code's sandbox on a Mac.
+NO_PORT_HERE = a_port_is_refused()
+# The start of a command that macOS refuses every port, as Claude Code's sandbox does. Empty inside that sandbox, since
+# macOS starts none in another, and on other systems, where that sandbox gives each command a network of its own, in
+# which a program may listen.
+REFUSING_PORTS = (["sandbox-exec", "-p", "(version 1)(allow default)(deny network*)"]
+                  if sys.platform == "darwin" and not NO_PORT_HERE else [])
+
+
+def tlc(tools, spec, config):
+    """What TLC says of a spec with this text as its setup. It starts as the shipped script starts it, so it needs no
+    port, which Claude Code's sandbox refuses on a Mac."""
+    start = re.search(r"<<'JAVA'\n(.*?\n)JAVA\n", CHECK["scripts/proofs.sh"], re.S)[1]
+    jar = next(pathlib.Path(tools).glob("tla2tools-*.jar"))
+    with tempfile.TemporaryDirectory() as folder:
+        shutil.copy(spec, folder)
+        pathlib.Path(folder, "run.cfg").write_text(config)
+        pathlib.Path(folder, "NoPort.java").write_text(start)
+        return subprocess.run(
+            ["java", f"-Djava.io.tmpdir={folder}", "-cp", str(jar), "NoPort.java", "-config", "run.cfg", spec.name],
+            cwd=folder, capture_output=True, text=True, timeout=300).stdout
 
 
 OLD_CODE = {name: "1\n" for name in ("src/refund.py", "src/ship/van.py", "src/dock.py", "src/ui.py")}
