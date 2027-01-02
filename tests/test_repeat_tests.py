@@ -22,7 +22,7 @@ import unittest
 import unittest.mock
 import uuid
 
-from project import ROOT, tlc
+from project import ROOT, programs, tlc
 
 SCRIPT = ROOT / "skills" / "repeat-tests" / "scripts" / "repeat.py"
 READINGS = ROOT / "tests" / "readings"
@@ -105,18 +105,6 @@ def until(true, seconds=90):
     return found
 
 
-def running():
-    """Every running process: {pid: (parent, its command)}."""
-    said = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,ppid=,stat=,args="], capture_output=True, text=True, errors="replace").stdout
-    found = {}
-    for line in said.splitlines():
-        # Load's program holds line ends, which macOS writes as they are.
-        if match := re.match(r"\s*(\d+)\s+(\d+)\s+(\S+)\s+(.*)", line):
-            if not match[3].startswith("Z"):
-                found[int(match[1])] = int(match[2]), match[4]
-    return found
-
-
 def gone(pid):
     try:
         os.kill(pid, 0)
@@ -126,7 +114,7 @@ def gone(pid):
 
 
 def under(front):
-    now = running()
+    now = programs()
     found, reach = {}, [front]
     while reach:
         parent = reach.pop()
@@ -161,7 +149,7 @@ class Fixture:
 
     def left(self):
         """What still runs from this folder, by the programs that name it in their command."""
-        return {pid: said for pid, (_, said) in running().items() if str(self.path) in said}
+        return {pid: said for pid, (_, said) in programs().items() if str(self.path) in said}
 
     def start(self, *args):
         (self.path / "tmp").mkdir(exist_ok=True)
@@ -457,7 +445,7 @@ class NothingStaysBehind(unittest.TestCase):
             said = run.communicate(timeout=WAIT)[0]
 
             def rest():
-                now = running()
+                now = programs()
                 return {**{p: s for p, s in started.items() if now.get(p, (0, ""))[1] == s}, **fixture.left()}
 
             if how == "SIGKILL":
@@ -470,6 +458,22 @@ class NothingStaysBehind(unittest.TestCase):
 
     def test_a_killed_script_leaves_no_program(self):
         self.every_moment({"SIGKILL": -9})
+
+    @unittest.skipUnless(sys.platform == "darwin", "only a Mac refuses ps in Claude Code's sandbox")
+    def test_these_tests_see_every_program_where_ps_is_refused(self):
+        """Intent: the proof check accepts R14 and R15 in that sandbox. These tests once ran only where ps works."""
+        with tempfile.TemporaryDirectory() as folder:
+            ps = pathlib.Path(folder, "ps")
+            ps.write_text(f"#!/bin/sh\n: >'{folder}/asked'\nexit 126\n")
+            ps.chmod(0o755)
+            with unittest.mock.patch.dict(os.environ, PATH=f"{folder}:{os.environ['PATH']}"):
+                code, said, left, started = self.stop("kill of the worker", "while tests run")
+            self.assertTrue(pathlib.Path(folder, "asked").exists())
+        kinds = {said.split("family.py ")[1] for said in started.values() if "family.py " in said}
+        # A "leaf" lives for two seconds, so none has to be there at that moment.
+        self.assertEqual(kinds - {"leaf"}, {"all", "deaf", "daemon", "bare", "forks"})
+        self.assertTrue(any("range(1000000)" in said for said in started.values()), "the load was not seen")
+        self.assertEqual((code, left), (2, {}), said)
 
     def every_moment(self, hows):
         """Bounded: each of these stops, with the exit code it gives, at each moment below, with two copies that each
