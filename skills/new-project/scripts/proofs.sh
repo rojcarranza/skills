@@ -50,16 +50,56 @@ case "$tools" in /* | [A-Za-z]:*) ;; *) tools=$PWD/$tools ;; esac
 # macOS's mktemp ignores TMPDIR unless it is given a path, and a sandbox may allow no other temporary folder.
 work=$(mktemp -d "${TMPDIR:-/tmp}/proofs.XXXXXX") || stop "cannot make a temporary folder in ${TMPDIR:-/tmp}"
 work=$(cd "$work" && pwd)
-running=""
-# A shell that ends leaves the programs it started in the background running, such as TLC.
-end_jobs() {
-  [ -n "$running" ] || return 0
-  # shellcheck disable=SC2046 # one argument for each process
-  kill $(ps -A -o pid= -o ppid= | awk -v root=$$ '
-    { parent[$1] = $2 }
-    END { for (id in parent) { up = parent[id]; while (up != root && up in parent && up != parent[up]) up = parent[up]; if (up == root) print id } }') 2>/dev/null || true
+# Each running program and the one that started it. Claude Code's sandbox on a Mac refuses ps, and a small Linux image has
+# none. One that ended and waits for its starter to notice, a Z, runs no more.
+processes() {
+  { ps -A -o stat= -o pid= -o ppid= 2>/dev/null || case "$(uname -s)" in
+    Darwin) lsof -bw -d cwd -F pR 2>/dev/null | awk '/^p/ { id = substr($0, 2) } /^R/ { print "-", id, substr($0, 2) }' ;;
+    Linux) sed -n 's/^\([0-9]*\) (.*) \([A-Za-z]\) \([0-9]*\) .*/\2 \1 \3/p' /proc/[0-9]*/stat 2>/dev/null ;;
+    *) echo "proofs: cannot list programs on this system, so some that the check started may still run" >&2 ;;
+  esac; } | awk '!/^Z/ { print $2, $3 }'
 }
-trap 'end_jobs; rm -rf "$work"' EXIT
+
+# Halts every program that this shell or one in ours started, and looks again until it finds no other. A halted program
+# starts none, so none is missed between the last look and the signal.
+halt() {
+  # shellcheck disable=SC2086 # one argument for each program
+  kill -s STOP $ours 2>/dev/null || true
+  found=yes
+  while [ -n "$found" ]; do
+    found=""
+    for id in $(processes | awk -v above="$$ $ours" '
+      BEGIN { split(above, ids, " "); for (at in ids) ours[ids[at]] }
+      { parent[$1] = $2 }
+      END { do { more = 0; for (id in parent) if (!(id in ours) && parent[id] in ours) { ours[id]; print id; more = 1 } } while (more) }'); do
+      # Those of the look itself have ended.
+      if kill -s STOP "$id" 2>/dev/null; then ours="$ours $id"; found=yes; fi
+    done
+  done
+}
+
+# shellcheck disable=SC2086 # one argument for each program
+tell() { { kill -s "$1" $ours; kill -s CONT $ours; } 2>/dev/null || true; }
+one_left() { for id in $ours; do if kill -0 "$id" 2>/dev/null; then return 0; fi; done; return 1; }
+one_runs() { processes | awk -v these="$ours" 'BEGIN { split(these, ids, " "); for (at in ids) ours[ids[at]] } $1 in ours { on = 1 } END { exit !on }'; }
+
+started=""
+# A shell that ends leaves the programs it started in the background running, such as TLC. Each gets half a second to
+# clean up and end, and no more, since Claude Code kills this check too, 1.3 seconds after it told it to stop.
+end_jobs() {
+  [ -n "$started" ] || return 0
+  ours=""
+  halt; tell TERM
+  looks=0
+  while one_left && [ "$looks" -lt 5 ]; do looks=$((looks + 1)); sleep 0.1; done
+  one_left || return 0
+  halt; tell KILL
+  # On a busy computer a killed program can take seconds to be gone.
+  looks=0
+  while one_runs && [ "$looks" -lt 100 ]; do looks=$((looks + 1)); sleep 0.1; done
+}
+# A second signal would end the clean-up halfway.
+trap 'trap "" HUP INT TERM; end_jobs; rm -rf "$work"' EXIT
 trap 'exit 2' HUP INT TERM
 
 # Two checks may start at once on a new computer, so each fetches under a name of its own.
@@ -613,7 +653,7 @@ processors=$(getconf _NPROCESSORS_ONLN 2>/dev/null) || processors=1
 # One part always runs, however small the computer is. A part that is too big for what is free holds back those after
 # it, or the short ones would keep it waiting to the end.
 waiting=$(sort -rn "$base/parts" | awk '{ print $2 }')
-used=0; count=0; lake=""
+used=0; count=0; lake=""; running=""; started=yes
 while [ -n "$waiting$running" ]; do
   still=""
   for job in $running; do
@@ -650,6 +690,7 @@ while [ -n "$waiting$running" ]; do
   [ -z "$running" ] || sleep 0.2
 done
 wait
+started=""
 
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 printf '## Proofs\n\nNo tool can tell whether a rule says what you meant. Hold the plain words beside the formal ones.\n' >>"$summary"

@@ -12,14 +12,16 @@ import itertools
 import os
 import pathlib
 import re
+import select
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
 
-from project import CHECK, ENV, ROOT, SKILL, Project, documents
+from project import CHECK, ENV, ROOT, SKILL, Project, documents, tlc
 from test_proofs import PLAN, PROOF, R1, R2, TOOLS, shop
 from test_proofs import setUpModule  # noqa: F401  fetches the tools
 
@@ -81,13 +83,7 @@ class TheSpec(unittest.TestCase):
     the tools and stops. scripts/proofs.sh takes one broken setup for each rule, so the others run here."""
 
     def tlc(self, config):
-        jar = next(pathlib.Path(TOOLS).glob("tla2tools-*.jar"))
-        with tempfile.TemporaryDirectory() as folder:
-            shutil.copy(MODELS / "SavedProofs.tla", folder)
-            shutil.copy(MODELS / config, f"{folder}/run.cfg")
-            return subprocess.run(
-                ["java", f"-Djava.io.tmpdir={folder}", "-cp", str(jar), "tlc2.TLC", "-config", "run.cfg", "SavedProofs.tla"],
-                cwd=folder, capture_output=True, text=True).stdout
+        return tlc(TOOLS, MODELS / "SavedProofs.tla", (MODELS / config).read_text())
 
     def test_the_rule_holds_and_each_step_that_keeps_it_is_needed(self):
         broken = ["R13.broken.cfg", *sorted(p.name for p in MODELS.glob("SavedProofs.*.cfg"))]
@@ -99,6 +95,19 @@ class TheSpec(unittest.TestCase):
         for config, said in zip(broken, others):
             wanted = "NothingIsReused" if "reached" in config else "R13"
             self.assertIn(f"Error: Invariant {wanted} is violated", said, config)
+
+    def test_a_stopped_check_leaves_nothing_in_any_order_and_needs_each_step(self):
+        """proofs/tla/CheckStops.tla, on up to four programs. TheStop plays its orders on the script."""
+        right = (MODELS / "CheckStops.cfg").read_text()
+        broken = [right.replace(f"{step} = TRUE", f"{step} = FALSE") for step in re.findall(r"(\w+) = TRUE", right)]
+        self.assertEqual(len(broken), 4)
+        reached = right.replace("StopsAll", "NothingIsLate")
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            good, late, *others = pool.map(lambda config: tlc(TOOLS, MODELS / "CheckStops.tla", config), [right, reached, *broken])
+        self.assertIn("No error has been found", good)
+        self.assertIn("Error: Invariant NothingIsLate is violated", late)
+        for config, said in zip(broken, others):
+            self.assertIn("Error: Invariant StopsAll is violated", said, config)
 
 
 class ReusedOnlyWhenNothingChanged(unittest.TestCase):
@@ -502,7 +511,8 @@ class SeveralAtOnce(unittest.TestCase):
 
     def test_a_part_that_is_killed_stops_the_check(self):
         """As when a computer out of memory ends it: the part never says that it ended."""
-        kill = 'kill -9 "$(ps -o ppid= -p $PPID | tr -d " ")"\n'
+        # Claude Code's sandbox refuses ps on a Mac, and lsof says the same there.
+        kill = 'above=$(ps -o ppid= -p $PPID || lsof -a -p $PPID -d cwd -F R | sed -n s/^R//p)\nkill -9 $above\n'
         with computer(several(2, cases={"R1": kill})) as (project, env, _):
             done = subprocess.run(["sh", "scripts/proofs.sh"], cwd=project.path, env=env, capture_output=True, text=True, timeout=240)
         self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
@@ -523,6 +533,58 @@ class SeveralAtOnce(unittest.TestCase):
                 # They sleep for 60 seconds, so in 20 none ends by itself.
                 self.assertTrue(within(20, lambda: not any(map(runs, programs))))
             self.assertEqual(os.listdir(temp), [])
+
+
+# What the two cases start: a program in a session of its own, and two that start others all the time, one of which takes
+# no signal. Each program ends by itself after half a minute, and these two start no more than 60 each.
+FORKS = "for _ in $(seq 60); do sleep 30 & sleep 0.05; done\nwait\n"
+FAMILY = {
+    "R1": "python3 -c 'import os, time; os.setsid(); time.sleep(30)' &\necho >\"$CASES_LOG.R1\"\n" + FORKS,
+    "R2": "trap '' HUP INT TERM\necho >\"$CASES_LOG.R2\"\n" + FORKS,
+}
+# A signal that a shell had the tests ignore would be ignored by the check too.
+TAKES_SIGNALS = """import os, signal, sys
+for number in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+    signal.signal(number, signal.SIG_DFL)
+os.execvp(sys.argv[1], sys.argv[1:])
+"""
+
+
+class TheStop(unittest.TestCase):
+    """Rule: once a stopped check has ended, none of the programs it started is running.
+
+    Bounded: each signal that stops it, when the first case runs and when both do, and each where ps works and
+    where it is refused, as in Claude Code's sandbox on a Mac. A second signal follows each time. In that
+    sandbox a stopped check once left its cases and TLC running, and these tests only ran where ps works."""
+
+    def stop(self, number, cases, refused):
+        """How the check ended, whether a program still ran then, and what was left in the temporary folder."""
+        with tempfile.TemporaryDirectory() as temp, computer(several(2, cases=FAMILY), TMPDIR=temp) as (project, env, folder):
+            # Slow, as on a busy computer, so that programs start others between the look and the signal.
+            stub(folder / "stub", "ps", "exit 126\n" if refused else '"$REAL" "$@" || exit\nsleep 0.1\n')
+            # Each program the check starts gets this end of the pipe, so the other end closes when the last has ended.
+            read, write = os.pipe()
+            try:
+                started = subprocess.Popen(
+                    [sys.executable, "-c", TAKES_SIGNALS, "sh", "scripts/proofs.sh"], cwd=project.path, env=env,
+                    pass_fds=[write], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                os.close(write)
+                self.assertTrue(within(60, lambda: len(list(folder.glob("cases.log.*"))) >= cases), "the cases did not start")
+                started.send_signal(number)
+                time.sleep(0.3)
+                started.send_signal(number)
+                code = started.wait(60)
+                return code, not select.select([read], [], [], 0)[0], os.listdir(temp)
+            finally:
+                os.close(read)
+
+    def test_no_stop_leaves_a_program(self):
+        stops = list(itertools.product((signal.SIGHUP, signal.SIGINT, signal.SIGTERM), (1, 2), (False, True)))
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            for stop, ended in zip(stops, pool.map(lambda stop: self.stop(*stop), stops)):
+                with self.subTest(signal=stop[0].name, cases=stop[1], ps_refused=stop[2]):
+                    self.assertEqual(ended, (2, False, []))
+        self.assertEqual(len(stops), 12)
 
 
 if __name__ == "__main__":

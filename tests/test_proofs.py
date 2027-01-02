@@ -11,10 +11,11 @@ import itertools
 import os
 import pathlib
 import shutil
+import sys
 import tempfile
 import unittest
 
-from project import CHECK, DRAFT, REFUSING_PORTS, SKILL, Project, contents, documents, run_workflow
+from project import CHECK, DRAFT, NO_PORT_HERE, REFUSING_PORTS, SKILL, Project, contents, documents, run_workflow
 
 STARTER = SKILL / "assets" / "proofs"
 SHOP = """#!/bin/sh
@@ -217,8 +218,10 @@ SCENARIOS = {
         1, "TLC refused it: Error: Invariant R2 is violated", args=("R2",), within=REFUSING_PORTS,
         edits=[(R2, "AskPayment = TRUE", "AskPayment = FALSE")],
     ),
+    # It needs the port, so where these tests themselves get none, the check has to say so.
     "a Java without a compiler": Scenario(
-        0, "ok       R2   TLA+  no order of events breaks it", args=("R2",), files=RUNTIME_ONLY,
+        *((1, "REFUSED  R2   TLA+  TLC could not start: ") if NO_PORT_HERE else (0, "ok       R2   TLA+  no order of events breaks it")),
+        args=("R2",), files=RUNTIME_ONLY,
     ),
     # Stands in for a full disk: the download arrives and cannot be put in its place.
     "a download that cannot be kept": Scenario(
@@ -332,7 +335,7 @@ class TheProofCheck(unittest.TestCase):
                     for word in scenario.words:
                         self.assertIn(word, said)
 
-    @unittest.skipUnless(REFUSING_PORTS, "only macOS refuses a program its port in Claude Code's sandbox")
+    @unittest.skipUnless(sys.platform == "darwin", "only macOS refuses a program its port in Claude Code's sandbox")
     def test_a_refused_port_is_not_blamed_on_the_spec(self):
         """Intent: where the check cannot do without the port, it says so and how the owner can allow it."""
         code, said = Scenario(1, args=("R2",), files=RUNTIME_ONLY, within=REFUSING_PORTS).run()
