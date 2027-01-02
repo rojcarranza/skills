@@ -6,10 +6,11 @@ import os
 import pathlib
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 
-from project import CHECK, ENV, ROOT, SKILL, Project, documents, refusing_own_temporary_folder, run_workflow
+from project import CHECK, ENV, ROOT, SKILL, Project, a_write_is_refused, documents, refusing_own_temporary_folder, run_workflow
 
 RUNBOOK = ROOT / "infinitary" / "new-project"
 PLAN = "docs/BUILD-PLAN.md"
@@ -223,6 +224,8 @@ class TheTemporaryFolder(unittest.TestCase):
         return done.returncode, done.stdout + done.stderr
 
     def test_a_script_runs_where_only_tmpdir_is_allowed(self):
+        """With no TMPDIR a script uses /tmp. Claude Code's sandbox refuses that too, so there it must say so."""
+        no_tmp = a_write_is_refused("/tmp")
         for script, (_, _, words) in self.SCRIPTS.items():
             with tempfile.TemporaryDirectory() as folder:
                 spaced = pathlib.Path(folder, "a b")
@@ -230,9 +233,26 @@ class TheTemporaryFolder(unittest.TestCase):
                 for tmpdir in (folder, f"{folder}/", str(spaced), "", None):
                     with self.subTest(script=script, tmpdir=tmpdir):
                         code, said = self.run_with(tmpdir, script)
-                        self.assertEqual(code, 0, said)
-                        self.assertIn(words, said)
+                        if no_tmp and not tmpdir:
+                            self.assertEqual(code, 2, said)
+                            self.assertIn("cannot make a temporary folder in /tmp", said)
+                        else:
+                            self.assertEqual(code, 0, said)
+                            self.assertIn(words, said)
                         self.assertEqual([os.listdir(folder), os.listdir(spaced)], [["a b"], []], "it left a folder")
+
+    def test_the_tests_start_no_sandbox_inside_one(self):
+        """macOS refuses it, so in Claude Code's sandbox every test that started one failed."""
+        inside = (
+            "import subprocess, sys; from project import refusing_own_temporary_folder as refusing; "
+            "sys.exit(subprocess.run([*refusing(), 'true']).returncode)"
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            done = subprocess.run(
+                [*refusing_own_temporary_folder(folder), sys.executable, "-B", "-c", inside],
+                cwd=ROOT / "tests", capture_output=True, text=True,
+            )
+        self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_a_tmpdir_that_is_not_there_stops_a_script(self):
         """Exit 2: the script could not judge, which is no refusal of the project."""

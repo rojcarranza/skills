@@ -138,12 +138,24 @@ def run_workflow(project, env=None):
     return True, said
 
 
+def a_write_is_refused(folder):
+    try:
+        with tempfile.TemporaryFile(dir=folder):
+            pass
+    except PermissionError:
+        return True
+    return False
+
+
 def refusing_own_temporary_folder(*allowed):
     """The start of a command that macOS refuses the person's own temporary folder, but for the folders named,
-    as Claude Code's sandbox does. Empty on other systems, whose mktemp follows TMPDIR."""
+    as Claude Code's sandbox does. Empty inside that sandbox, which refuses the folder already and in which macOS starts
+    no other, and on other systems, whose mktemp follows TMPDIR."""
     if sys.platform != "darwin":
         return []
     own = subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], check=True, capture_output=True, text=True).stdout.strip()
+    if a_write_is_refused(own):
+        return []
     # The last rule that fits a path decides.
     rules = [("deny", own), *(("allow", folder) for folder in allowed)]
     said = "".join(f"({word} file-write* (subpath {json.dumps(os.path.realpath(path))}))" for word, path in rules)
