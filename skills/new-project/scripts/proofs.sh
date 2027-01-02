@@ -39,6 +39,7 @@ stop() { echo "proofs: $*" >&2; exit 2; }
 began=$(date +%s)
 if [ "${1:-}" = --fresh ]; then NEW_PROJECT_FRESH=yes; shift; fi
 export NEW_PROJECT_FRESH="${NEW_PROJECT_FRESH:-}"
+export NEW_PROJECT_CHECK="$$.$began"
 
 here=$(cd "$(dirname "$0")" && pwd)
 script=$here/${0##*/}
@@ -51,17 +52,29 @@ case "$tools" in /* | [A-Za-z]:*) ;; *) tools=$PWD/$tools ;; esac
 work=$(mktemp -d "${TMPDIR:-/tmp}/proofs.XXXXXX") || stop "cannot make a temporary folder in ${TMPDIR:-/tmp}"
 work=$(cd "$work" && pwd)
 # Each running program and the one that started it. Claude Code's sandbox on a Mac refuses ps, and a small Linux image has
-# none. One that ended and waits for its starter to notice, a Z, runs no more.
+# none. One that ended and waits for its starter to notice, a Z, runs no more. Git Bash on Windows lists its programs
+# in /proc, but not which Windows program, such as java, started one of them. Each program inherits the check's mark in
+# its environment, so a marked one counts as started by the check.
 processes() {
-  { ps -A -o stat= -o pid= -o ppid= 2>/dev/null || case "$(uname -s)" in
+  { ps -A -o stat= -o pid= -o ppid= 2>/dev/null || case "$system" in
     Darwin) lsof -bw -d cwd -F pR 2>/dev/null | awk '/^p/ { id = substr($0, 2) } /^R/ { print "-", id, substr($0, 2) }' ;;
     Linux) sed -n 's/^\([0-9]*\) (.*) \([A-Za-z]\) \([0-9]*\) .*/\2 \1 \3/p' /proc/[0-9]*/stat 2>/dev/null ;;
+    MINGW* | MSYS* | CYGWIN*)
+      # sed fails when a program ends while it reads, and the marked ones are still to be listed then.
+      sed -n 's/^\([0-9]*\) (.*) \([A-Za-z]\) \([0-9]*\) .*/\2 \1 \3/p' /proc/[0-9]*/stat 2>/dev/null || true
+      grep -lsxzF "NEW_PROJECT_CHECK=$NEW_PROJECT_CHECK" /proc/[0-9]*/environ | awk -F / -v check="$$" '{ print "-", $3, check }' ;;
     *) echo "proofs: cannot list programs on this system, so some that the check started may still run" >&2 ;;
   esac; } | awk '!/^Z/ { print $2, $3 }'
 }
 
+# Whether it is a Windows program that Git Bash started, such as java. Git Bash ends one together with the Windows
+# programs it started, but no longer once it was halted.
+native() {
+  case "$system" in MINGW* | MSYS* | CYGWIN*) ! grep -qsE '(msys-2\.0|cygwin1)\.dll' "/proc/$1/maps" ;; *) return 1 ;; esac
+}
+
 # Halts every program that this shell or one in ours started, and looks again until it finds no other. A halted program
-# starts none, so none is missed between the last look and the signal.
+# starts none, so none is missed between the last look and the signal. A Windows program is ended here instead.
 halt() {
   # shellcheck disable=SC2086 # one argument for each program
   kill -s STOP $ours 2>/dev/null || true
@@ -70,10 +83,11 @@ halt() {
     found=""
     for id in $(processes | awk -v above="$$ $ours" '
       BEGIN { split(above, ids, " "); for (at in ids) ours[ids[at]] }
-      { parent[$1] = $2 }
-      END { do { more = 0; for (id in parent) if (!(id in ours) && parent[id] in ours) { ours[id]; print id; more = 1 } } while (more) }'); do
+      { id[NR] = $1; parent[NR] = $2 }
+      END { do { more = 0; for (at = 1; at <= NR; at++) if (!(id[at] in ours) && parent[at] in ours) { ours[id[at]]; print id[at]; more = 1 } } while (more) }'); do
       # Those of the look itself have ended.
-      if kill -s STOP "$id" 2>/dev/null; then ours="$ours $id"; found=yes; fi
+      if native "$id"; then signal=TERM; else signal=STOP; fi
+      if kill -s "$signal" "$id" 2>/dev/null; then ours="$ours $id"; found=yes; fi
     done
   done
 }
@@ -88,11 +102,13 @@ started=""
 # clean up and end, and no more, since Claude Code kills this check too, 1.3 seconds after it told it to stop.
 end_jobs() {
   [ -n "$started" ] || return 0
+  system=$(uname -s)
   ours=""
   halt; tell TERM
   looks=0
   while one_left && [ "$looks" -lt 5 ]; do looks=$((looks + 1)); sleep 0.1; done
-  one_left || return 0
+  # On Windows a marked program can run on after all that were found have ended, so look again there.
+  case "$system" in MINGW* | MSYS* | CYGWIN*) ;; *) one_left || return 0 ;; esac
   halt; tell KILL
   # On a busy computer a killed program can take seconds to be gone.
   looks=0
