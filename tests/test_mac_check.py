@@ -20,7 +20,7 @@ import tempfile
 import time
 import unittest
 
-from project import ENV, ROOT
+from project import ENV, ROOT, programs
 
 ADDRESS = "https://github.com/rojcarranza/skills"
 TOOLS = ("python3", "node", "npx", "java")
@@ -69,8 +69,7 @@ class Mac:
 
     def left(self):
         """The programs of this folder's test files that still run."""
-        listed = subprocess.run(["ps", "-A", "-o", "pid=,args="], capture_output=True, text=True, check=True).stdout
-        return [int(line.split()[0]) for line in listed.splitlines() if f"sleep({LIFE})" in line and str(self.path) in line]
+        return [pid for pid, (_, said) in programs().items() if f"sleep({LIFE})" in said and str(self.path) in said]
 
     def git(self, *args):
         return subprocess.run(["git", *args], cwd=self.repo, env=ENV, check=True, capture_output=True, text=True).stdout.strip()

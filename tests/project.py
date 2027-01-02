@@ -1,5 +1,6 @@
 """A made-up project in a throwaway Git repository, for the checks to judge."""
 
+import ctypes
 import json
 import os
 import pathlib
@@ -147,6 +148,41 @@ def refusing_own_temporary_folder(*allowed):
     rules = [("deny", own), *(("allow", folder) for folder in allowed)]
     said = "".join(f"({word} file-write* (subpath {json.dumps(os.path.realpath(path))}))" for word, path in rules)
     return ["sandbox-exec", "-p", f"(version 1)(allow default){said}"]
+
+
+def programs():
+    """Every running program: {pid: (the one that started it, its command)}. One that ended and waits for its starter to
+    notice runs no more. Claude Code's sandbox on a Mac refuses ps, so there lsof and the system itself say the same."""
+    found = {}
+    try:
+        said = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,ppid=,stat=,args="], capture_output=True, check=True,
+                              text=True, errors="replace").stdout
+    except (OSError, subprocess.CalledProcessError):
+        if sys.platform != "darwin":
+            raise
+        said = subprocess.run(["lsof", "-bw", "-d", "cwd", "-F", "pR"], capture_output=True, text=True).stdout
+        for pid, parent in re.findall(r"^p(\d+)\nR(\d+)$", said, re.M):
+            if command := mac_command(int(pid)):
+                found[int(pid)] = int(parent), command
+    else:
+        for line in said.splitlines():
+            # A line that does not fit is the rest of a command that holds line ends.
+            if match := re.match(r"\s*(\d+)\s+(\d+)\s+(\S+)\s+(.*)", line):
+                if not match[3].startswith("Z"):
+                    found[int(match[1])] = int(match[2]), match[4]
+    assert os.getpid() in found, "cannot list this computer's programs"
+    return found
+
+
+def mac_command(pid):
+    """A program's arguments in one line, as macOS keeps them. None once it has ended."""
+    size = ctypes.c_size_t(1 << 20)
+    kept = ctypes.create_string_buffer(size.value)
+    # CTL_KERN and KERN_PROCARGS2. It gives the number of arguments, the program's file, the arguments, the environment.
+    if ctypes.CDLL(None).sysctl((ctypes.c_int * 3)(1, 49, pid), 3, kept, ctypes.byref(size), None, ctypes.c_size_t(0)):
+        return None
+    number, text = int.from_bytes(kept.raw[:4], sys.byteorder), kept.raw[4:size.value]
+    return b" ".join(text.partition(b"\0")[2].lstrip(b"\0").split(b"\0")[:number]).decode(errors="replace")
 
 
 def a_port_is_refused():
